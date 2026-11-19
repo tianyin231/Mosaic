@@ -110,8 +110,12 @@ flutter doctor
 - 安装方式：`git clone --depth 1 --branch 3.50.0 https://github.com/flutter/flutter.git ~/development/flutter`，然后运行一次 `flutter --version`，它会自动下载 Dart SDK。
   不用 1.5 GB 的完整安装包：太慢，第一次下载时就超时失败过。`flutter --version` 显示 `channel [user-branch]` 是正常的，因为是按版本标签拉取的
 - 升级到新版本（三边一起升级）：`cd ~/development/flutter && git fetch --depth 1 origin tag <新版本> && git checkout <新版本>`
-- 这个环境只用来跑 `flutter analyze`、`flutter test`、`flutter create`、`flutter pub ...`，不用来构建或运行 App
-- Linux 和 Windows 共用同一个项目文件夹；在 Windows 上运行前，`flutter run` 会自动重新获取依赖。如果遇到奇怪的路径错误，手动跑一次 `flutter pub get`
+- 这个环境只用来做检查和测试，不用来构建或运行 App
+- **不要直接在项目文件夹里运行 `flutter` 命令。** 项目文件夹和 Windows 共用，`.dart_tool/` 里记录的是 Windows 的路径（比如 `flutterRoot: file:///E:/flutter/flutter`）。在 Linux 上一跑 flutter，就会被改成 Linux 路径，Windows 那边再运行时就可能出问题。所以：
+  - `bash tools/dev/check.sh`：把项目同步到 `~/.cache/mosaic-mirror`（不包括 `.dart_tool/`、`build/` 这些生成文件），在那里跑格式检查、analyze 和 test
+  - `bash tools/dev/pub.sh add <包名>`：在镜像目录里改依赖，再把 `pubspec.yaml` 和 `pubspec.lock` 拷回项目
+  - `dart format lib test` 不会碰 `.dart_tool/`，可以直接在项目文件夹里跑
+  - 镜像目录在 Linux 磁盘上，支持符号链接，所以也绕开了下面说的符号链接问题
 - 项目文件夹在 Windows 磁盘上，Linux 这边**不能设置可执行权限，也不能创建符号链接**（git 已自动设置 `core.symlinks=false`）
 - 所以提交检查钩子在 Linux 下走一个包装脚本：`.git/config` 里用 `includeIf "gitdir:/e/codexwork/new/"` 引入 `~/.config/git/mosaic-linux.gitconfig`，把 `core.hooksPath` 指向 `~/.config/git/mosaic-hooks/`（那里的 `commit-msg` 会转调项目里的 `tools/git-hooks/commit-msg`）。Windows 不匹配这个条件，直接使用 `tools/git-hooks`
 
@@ -138,7 +142,7 @@ flutter run -d <设备id>       # 第一次构建安卓版要下载 Gradle，会
 | 现象 | 原因 | 解决 |
 |---|---|---|
 | `Using Android SDK: C:\`，一大堆 `package.xml` 警告，提示 NDK 许可没同意 | 没设置 `ANDROID_HOME`，Flutter 在 Path 里找到 `C:\platform-tools\adb.exe`，就把它的上一级 `C:\` 当成了 SDK，并写进 `android/local.properties` 的 `sdk.dir` | `flutter config --android-sdk E:\Android_Studio_sdk`（已经执行过） |
-| `Package ndk not found` / `sdkmanager did not install NDK 28.2.13676358` | Gradle 自动下载 NDK 时调用的是新版 Android 命令行工具，它不认 `ndk;版本号` 这种写法 | 在 Android Studio 里手动安装：SDK Manager → SDK Tools → 勾选右下角 Show Package Details → NDK (Side by side) 选 28.2.13676358，再装上 CMake → Apply |
+| `Package ndk not found` / `sdkmanager did not install NDK 28.2.13676358` | Gradle 自动下载 NDK 时调用的是新版 Android 命令行工具，它不认 `ndk;版本号` 这种写法 | 在 Android Studio 里手动安装：SDK Manager → SDK Tools → 勾选右下角 Show Package Details → NDK (Side by side) 选 28.2.13676358，再装上 CMake → Apply（P0-8 时就是这样解决的） |
 | `flutter doctor` 提示 `Multiple adb binaries found` | 电脑上有两个不同版本的 adb，会互相抢着连手机，表现为手机突然断开、找不到设备 | 把 `C:\platform-tools` 从 Path 里去掉，换成 `E:\Android_Studio_sdk\platform-tools`（只是改 Path，不用删文件夹） |
 
 为什么一定要 NDK：Flutter 官方的 `path_provider_android` 和 `shared_preferences_android` 都依赖 `jni` 包，它在安卓上要编译一小段 C++ 代码。

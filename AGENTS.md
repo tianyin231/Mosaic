@@ -50,7 +50,7 @@
 
 ## 每次会话结束（必做）
 
-1. `dart format .` → `flutter analyze` 必须 0 个问题 → `flutter test` 全部通过
+1. `dart format lib test` → `bash tools/dev/check.sh` 全部通过（格式、`flutter analyze` 0 个问题、`flutter test`）
    （当前环境运行不了 Flutter 时，要明确告诉用户哪些地方没有验证）
 2. 列出**需要用户在 Windows 或手机上亲自确认**的地方（AI 看不到真机效果）
 3. 更新 `docs/PROGRESS.md`：做了什么、没做完什么、遇到了什么问题、下一步做什么
@@ -65,6 +65,17 @@
 - 需要用户拍板的事（命名、取舍、体验偏好），**给出推荐选项和理由**，不要只抛一个问题。
 
 ## 常用命令
+
+**AI 在 Linux 上：不要直接在项目文件夹里运行 `flutter` 命令**（原因见 `docs/SETUP.md` 第二节），改用：
+
+```bash
+bash tools/dev/check.sh              # 格式检查 + flutter analyze + flutter test（在镜像目录里跑）
+bash tools/dev/check.sh test/xxx     # 只跑指定的测试
+bash tools/dev/pub.sh add <包名>     # 增删依赖：在镜像目录里跑，再把 pubspec.yaml / pubspec.lock 拷回项目
+dart format lib test                 # 格式化可以直接在项目文件夹里跑
+```
+
+**用户在 Windows 上：**
 
 ```bash
 flutter pub get                    # 安装/更新依赖（切换环境后先跑一次）
@@ -99,5 +110,6 @@ dart run build_runner build --delete-conflicting-outputs   # 生成代码（P2 �
 - Windows 和 Android 的构建、运行都在 Windows 上进行；macOS 和 iOS 在 Mac 上进行（Phase 6）
 - Windows 端：Flutter 装在 `E:\flutter\flutter`，Android SDK 在 `E:\Android_Studio_sdk`（已装命令行工具和 API 36）
 - AI 端看不到 Windows，也没法调用 Windows 的命令。要确认 Windows 上的情况，可以查项目里留下的记录：`.dart_tool/package_config.json` 里的 `flutterRoot`、`android/local.properties`、`windows/flutter/ephemeral/`、`build/windows/`
-- 注意：Linux 和 Windows 两边都跑过 `flutter pub get` 的话，`.dart_tool/` 会被互相覆盖。**每次切换环境后，先跑一次 `flutter pub get`。**
+- **`.dart_tool/`、`build/`、`android/local.properties` 只归 Windows 使用。** AI 端通过 `tools/dev/` 下的脚本，在镜像目录 `~/.cache/mosaic-mirror` 里检查和测试，不去改动它们
+- AI 改了依赖（pubspec）之后，要提醒用户：在 Windows 上运行之前，先跑一次 `flutter pub get`
 - 换行符统一用 LF（由 `.gitattributes` 保证），`.bat` 和 `.cmd` 文件除外
