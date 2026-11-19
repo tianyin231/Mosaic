@@ -37,6 +37,8 @@ Android Studio 只能编译安卓版，**代替不了这一步**。App 的界面
 
 1. 下载（约 1.9 GB）：
    https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.50.0-stable.zip
+   国内网络慢的话用镜像（同一个文件）：
+   https://storage.flutter-io.cn/flutter_infra_release/releases/stable/windows/flutter_windows_3.50.0-stable.zip
 2. 解压到 `C:\dev\`，解压完应该有 `C:\dev\flutter\bin\flutter.bat` 这个文件
    - 不要放在 `C:\Program Files` 这种路径里带空格或者需要管理员权限的目录
    - 文件很多，用 7-Zip 或 Bandizip 解压会比系统自带的快很多
