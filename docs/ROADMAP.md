@@ -17,7 +17,7 @@
 
 - [x] **P0-1** 确定正式名称、Dart 包名（小写加下划线，如 `my_app`）、应用 ID（如 `com.yourname.myapp`）
 - [ ] **P0-2** Windows 开发环境：Flutter SDK、Visual Studio（勾选「使用 C++ 的桌面开发」）、Android Studio 和 Android SDK；`flutter doctor` 里 Windows 和 Android 两项全绿；把 Flutter 版本记进 PROGRESS
-- [ ] **P0-3** AI 会话环境（Linux）也装上 Flutter SDK，能跑 `flutter analyze` 和 `flutter test`
+- [x] **P0-3** AI 会话环境（Linux）也装上 Flutter SDK，能跑 `flutter analyze` 和 `flutter test`
 - [ ] **P0-4** `flutter create`，平台选 `windows,android,macos,ios`。⚠️ 文件夹名 `new` 是 Dart 关键字，必须用 `--project-name` 指定项目名
 - [ ] **P0-5** 按 ARCHITECTURE.md 建好目录结构；配置 `analysis_options.yaml`（lint 规则见 CONVENTIONS.md）
 - [ ] **P0-6** 引入 ADR-0004 里 Phase 0 的基础依赖，锁定版本

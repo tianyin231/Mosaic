@@ -95,6 +95,9 @@ flutter doctor
 ## 二、AI 会话环境（Linux，P0-3）
 
 - Flutter 装在 `~/development/flutter`，PATH 写在 `~/.zshrc` 里
+- 安装方式：`git clone --depth 1 --branch 3.50.0 https://github.com/flutter/flutter.git ~/development/flutter`，然后运行一次 `flutter --version`，它会自动下载 Dart SDK。
+  不用 1.5 GB 的完整安装包：太慢，第一次下载时就超时失败过。`flutter --version` 显示 `channel [user-branch]` 是正常的，因为是按版本标签拉取的
+- 升级到新版本（三边一起升级）：`cd ~/development/flutter && git fetch --depth 1 origin tag <新版本> && git checkout <新版本>`
 - 这个环境只用来跑 `flutter analyze`、`flutter test`、`flutter create`、`flutter pub ...`，不用来构建或运行 App
 - Linux 和 Windows 共用同一个项目文件夹；在 Windows 上运行前，`flutter run` 会自动重新获取依赖。如果遇到奇怪的路径错误，手动跑一次 `flutter pub get`
 - 项目文件夹在 Windows 磁盘上，Linux 这边**不能设置可执行权限，也不能创建符号链接**（git 已自动设置 `core.symlinks=false`）

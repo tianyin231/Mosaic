@@ -39,6 +39,15 @@
 10. **文档和代码一起改**：改了架构、规范或设计，就同时更新对应的文档。
 11. **经常提交**：每完成一个能运行的小步骤就提交，不要攒一大堆。用户已授权 AI 直接提交；**推送到远程仓库要先问用户**。
 
+## 容易写错的地方（新版本的变化，AI 的记忆里可能还是旧写法）
+
+- **从 Flutter 3.47 开始，Material 和 Cupertino 都拆成了独立的包**：
+  - Material：`import 'package:material_ui/material_ui.dart';`（**不要**写 `package:flutter/material.dart`）
+  - Cupertino：`import 'package:cupertino_ui/cupertino_ui.dart';`（**不要**写 `package:flutter/cupertino.dart`）
+  - 旧的写法已经弃用，`flutter analyze` 会报出来
+  - `package:flutter/widgets.dart`、`foundation.dart`、`services.dart`、`physics.dart` 等仍然在 Flutter 本体里，照常使用
+- 发现新的「版本变化导致的坑」，就补充到这里
+
 ## 每次会话结束（必做）
 
 1. `dart format .` → `flutter analyze` 必须 0 个问题 → `flutter test` 全部通过
