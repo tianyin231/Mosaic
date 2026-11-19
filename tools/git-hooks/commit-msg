@@ -1,0 +1,53 @@
+#!/bin/sh
+# 提交信息格式检查（约定式提交 Conventional Commits）
+# 规则说明见 docs/CONVENTIONS.md 第 11 节
+# 启用方法（每个新克隆的仓库执行一次）：git config core.hooksPath tools/git-hooks
+
+msg_file="$1"
+
+# 取第一行非空、非注释的内容作为标题
+subject=$(grep -v '^#' "$msg_file" | tr -d '\r' | grep -v '^[[:space:]]*$' | head -n 1)
+
+# 放行 git 自动生成的合并、回滚、fixup/squash 提交
+case "$subject" in
+  "Merge "* | "Revert \""* | "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
+esac
+
+types='feat|fix|perf|refactor|style|docs|test|build|ci|chore|revert'
+
+fail() {
+  echo ""
+  echo "✗ 提交信息格式不对：$1"
+  echo "  你写的是：$subject"
+  echo ""
+  echo "  正确格式：类型(范围): 说明"
+  echo "  例子：    fix(music): 修复切歌后进度条不归零"
+  echo "  类型：    feat fix perf refactor style docs test build ci chore revert"
+  echo "  详见 docs/CONVENTIONS.md 第 11 节"
+  echo ""
+  exit 1
+}
+
+[ -z "$subject" ] && fail "标题不能为空"
+
+if printf '%s\n' "$subject" | grep -Eq '^[A-Za-z]+(\([^)]*\))?!?：'; then
+  fail "冒号要用英文半角 \":\"，不能用中文全角 \"：\""
+fi
+
+if printf '%s\n' "$subject" | grep -Eq '^[A-Za-z]*[A-Z][A-Za-z]*(\([^)]*\))?!?:'; then
+  fail "类型要全部小写（比如 fix，不是 Fix）"
+fi
+
+if printf '%s\n' "$subject" | grep -Eq '^[a-z]+(\([^)]*\))?!?:([^ ]|$)'; then
+  fail "冒号后面要加一个空格，再写说明"
+fi
+
+if ! printf '%s\n' "$subject" | grep -Eq "^($types)(\([a-z0-9_,-]+\))?!?: [^ ]"; then
+  fail "类型不在允许的列表里，或者范围写法不对（范围只能用小写英文、数字、- 和 _）"
+fi
+
+if printf '%s\n' "$subject" | grep -Eq '(\.|。)$'; then
+  fail "标题末尾不要加句号"
+fi
+
+exit 0
