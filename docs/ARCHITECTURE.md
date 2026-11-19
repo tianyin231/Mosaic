@@ -180,12 +180,12 @@ class ModuleContext {
 
 | 包 | 用途 | 阶段 | 状态 |
 |---|---|---|---|
-| flutter_riverpod | 状态管理 | P0 | 计划 |
-| go_router | 路由 | P0 | 计划 |
-| shared_preferences | 设置存储 | P0 | 计划 |
-| path_provider | 应用目录 | P0 | 计划 |
-| logging | 日志 | P0 | 计划 |
-| uuid | 生成 ID（v7） | P0 | 计划 |
+| flutter_riverpod | 状态管理 | P0 | 已用 |
+| go_router | 路由 | P0 | 已用 |
+| shared_preferences | 设置存储 | P0 | 已用 |
+| path_provider | 应用目录 | P0 | 已用 |
+| logging | 日志 | P0 | 已用 |
+| uuid | 生成 ID（v7） | P0 | 已用 |
 | flutter_localizations / intl | 国际化 | P1 | 计划 |
 | phosphor_flutter | 图标 | P1 | 计划 |
 | window_manager | 桌面窗口控制 | P1 | 计划 |

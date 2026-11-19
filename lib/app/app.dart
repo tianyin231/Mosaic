@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:mosaic/app/router.dart';
+
 /// Mosaic 的根组件。
 ///
 /// Phase 0 只是一个占位外壳，用来确认项目能在各个平台上跑起来。
@@ -9,9 +11,10 @@ class MosaicApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return MaterialApp.router(
       title: 'Mosaic',
       debugShowCheckedModeBanner: false,
+      routerConfig: appRouter,
       themeMode: ThemeMode.system,
       // 设计系统（P1-2）完成前的临时主题：只关掉 Material 水波纹
       theme: ThemeData(splashFactory: NoSplash.splashFactory),
@@ -19,16 +22,6 @@ class MosaicApp extends StatelessWidget {
         brightness: Brightness.dark,
         splashFactory: NoSplash.splashFactory,
       ),
-      home: const _PlaceholderPage(),
     );
-  }
-}
-
-class _PlaceholderPage extends StatelessWidget {
-  const _PlaceholderPage();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(body: Center(child: Text('Mosaic')));
   }
 }
