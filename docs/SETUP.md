@@ -107,7 +107,21 @@ flutter doctor
 
 - Xcode、CocoaPods、Flutter（同一个版本）
 
-## 四、新克隆仓库之后要做的
+## 四、在 Windows 上第一次运行项目（P0-8）
+
+```powershell
+cd E:\codexwork\new
+flutter pub get
+flutter run -d windows        # 会弹出一个显示「Mosaic」的窗口；在终端按 q 退出
+flutter devices               # 找到安卓手机的设备 id
+flutter run -d <设备id>       # 第一次构建安卓版要下载 Gradle，会比较慢
+```
+
+- 如果 git 提示 `detected dubious ownership in repository`（因为这个仓库是在 Linux 那边创建的），运行一次：
+  `git config --global --add safe.directory E:/codexwork/new`
+- 安卓构建卡在下载 Gradle 或依赖上时，把卡住的那一段输出发给 AI，让它帮你配置镜像
+
+## 五、新克隆仓库之后要做的
 
 ```bash
 git config core.hooksPath tools/git-hooks   # 启用提交信息格式检查

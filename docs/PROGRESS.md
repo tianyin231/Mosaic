@@ -5,24 +5,30 @@
 
 ## 当前状态
 
-- **当前阶段：** Phase 0 · 项目地基（进行中）
-- **下一个任务：** P0-2 安装 Windows 开发环境（用户操作，步骤见 `docs/SETUP.md`）；P0-3 AI 环境安装 Flutter（AI 进行中）
-- **Flutter 版本：** 统一为 3.50.0 / Dart 3.14.0
-- **最近一次验证：** 无（还没有代码）
+- **当前阶段：** Phase 0 · 项目地基（P0-1、P0-3 到 P0-7 已完成）
+- **下一个任务：** P0-2 用户装 Windows 环境 → **P0-8** 在 Windows 和安卓手机上运行空壳 → P0-9 打 tag `phase-0`
+- **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境已安装；Windows 待安装）
+- **最近一次验证：** 2026-11-19，在 Linux 上：`flutter analyze` 0 个问题，`flutter test` 3/3 通过。**还没在 Windows 和安卓上运行过**
 
 ## 待用户决定 / 确认
 
-（暂无）
+- [ ] P0-2 完成后，把 `flutter doctor` 的完整输出发给 AI
+- [ ] P0-8：Windows 上能打开窗口并显示「Mosaic」；安卓手机上能装上并打开（浅色、深色都会跟随系统）
 
 ## 已知问题 / 技术债
 
-（暂无）
+- **风险（P1-6 时验证）**：项目文件夹在 Windows 磁盘上，Linux 端建不了符号链接。以后加入带 Windows 原生代码的插件（比如 window_manager）时，Linux 端的 `flutter pub get` 可能会因为建不了插件符号链接而报错。到时候先试；真的不行，就把 pub get 和构建放在 Windows 上做，Linux 端只跑 analyze 和 test
+- 临时代码（到对应任务时替换）：
+  - `lib/app/placeholder_page.dart`：占位页，P1-8 删除
+  - `lib/app/router.dart`：全局的 `appRouter`，P1-4 / P1-5 改成由模块注册表生成
+  - `lib/app/app.dart` 里的临时主题，P1-2 换成设计系统
+- `lib/` 下的空目录用 `.gitkeep` 占位，目录里有了真正的文件就删掉对应的 `.gitkeep`
 
 ## 性能基线
 
 | 日期 | 阶段 | 平台 | 冷启动 | 空闲内存 | 安装包体积 | 备注 |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| | | | | | | P0-8 时在 Windows 和安卓上记录第一条 |
 
 ## 会话日志
 
@@ -34,6 +40,20 @@
 - 需要用户确认的：
 - 下一步：
 -->
+
+### 2026-11-19 · P0-3 到 P0-7 · 搭好项目骨架
+
+- 做了什么：
+  - P0-3：AI 环境装好了 Flutter 3.50.0，方式是从 GitHub 浅克隆。1.5 GB 的完整安装包下载太慢、超时失败了
+  - P0-4：`flutter create` 生成了四个平台的项目，应用 ID `com.mosaic.mosaic`；`.gitignore` 补上了签名文件
+  - P0-5：更严格的 lint 规则（strict 类型检查 + CONVENTIONS 里的规则）；按 ARCHITECTURE 建好目录；示例计数器换成了占位外壳；版本号改为 0.1.0+1
+  - P0-6：依赖 flutter_riverpod 3.5.0、go_router 18.1.4、shared_preferences 2.5.6、path_provider 2.1.6、logging 1.3.0、uuid 4.6.0（material_ui 1.11.1 由模板带入）；移除了 cupertino_icons；接入了日志、ProviderScope 和路由
+  - P0-7：架构守卫测试 `test/architecture_test.dart`，用 5 种故意违规的写法验证过，都能拦住
+- 新发现：
+  - **Flutter 3.47 起，Material 和 Cupertino 拆成了独立的包 `material_ui` / `cupertino_ui`**，旧的 import 已经弃用。已写进 AGENTS.md「容易写错的地方」
+  - `flutter analyze` 会自动在 `analysis_options.yaml` 里加上排除平台目录的配置，属于正常现象
+- 需要用户确认的：见上面的「待用户决定 / 确认」
+- 下一步：用户完成 P0-2 → P0-8 真机运行 → P0-9
 
 ### 2026-11-19 · P0-1 · 确定名称，完善提交规范
 
