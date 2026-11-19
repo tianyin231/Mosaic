@@ -35,16 +35,26 @@ Android Studio 只能编译安卓版，**代替不了这一步**。App 的界面
 
 ### 4. 安装 Flutter SDK 3.50.0
 
+> **推荐用一键脚本。** 它会自动下载、校验、解压、配置 Path，顺便检查第 1 步的开发者模式、同意安卓许可，最后运行 flutter doctor。
+> 在 PowerShell 里运行：
+> ```powershell
+> powershell -ExecutionPolicy Bypass -File E:\codexwork\new\tools\setup\install-flutter-windows.ps1
+> ```
+> 默认装到 `E:\dev\flutter`，运行时可以改成别的位置；中途失败了就重新运行，已经完成的部分会跳过。
+> 用了脚本，就可以跳过下面的手动步骤，以及第 5 步的第 4 小步。
+
+**手动安装：**
+
 1. 下载（约 1.9 GB）：
    https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.50.0-stable.zip
    国内网络慢的话用镜像（同一个文件）：
    https://storage.flutter-io.cn/flutter_infra_release/releases/stable/windows/flutter_windows_3.50.0-stable.zip
-2. 解压到 `C:\dev\`，解压完应该有 `C:\dev\flutter\bin\flutter.bat` 这个文件
-   - 不要放在 `C:\Program Files` 这种路径里带空格或者需要管理员权限的目录
+2. 解压到任意一个**路径里没有空格和中文**的文件夹，不一定要 C 盘，比如 `E:\dev\` 或 `C:\dev\`。解压完应该能看到 `<那个文件夹>\flutter\bin\flutter.bat`
+   - 不要放在 `Program Files`（路径有空格，还需要管理员权限）、OneDrive（会去同步几万个文件）或者项目文件夹里
    - 文件很多，用 7-Zip 或 Bandizip 解压会比系统自带的快很多
 3. 把 Flutter 加进 PATH：
    - 开始菜单搜索「**编辑账户的环境变量**」并打开
-   - 在上半部分「用户变量」里选中 `Path` → 编辑 → 新建 → 填 `C:\dev\flutter\bin` → 一路点确定
+   - 在上半部分「用户变量」里选中 `Path` → 编辑 → 新建 → 填 `<那个文件夹>\flutter\bin`（比如 `E:\dev\flutter\bin`）→ 一路点确定
 4. **关掉所有 PowerShell 窗口**，重新打开一个，运行：
    ```powershell
    flutter --version
