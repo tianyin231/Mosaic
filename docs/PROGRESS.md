@@ -5,14 +5,13 @@
 
 ## 当前状态
 
-- **当前阶段：** Phase 0 · 项目地基（P0-1、P0-3 到 P0-7 已完成）
-- **下一个任务：** P0-2 用户装 Windows 环境 → **P0-8** 在 Windows 和安卓手机上运行空壳 → P0-9 打 tag `phase-0`
-- **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境已安装；Windows 待安装）
+- **当前阶段：** Phase 0 · 项目地基（P0-1 到 P0-7 已完成）
+- **下一个任务：** **P0-8** 在 Windows 和安卓手机上运行空壳 → P0-9 打 tag `phase-0`
+- **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境和 Windows 都已安装）
 - **最近一次验证：** 2026-11-19，在 Linux 上：`flutter analyze` 0 个问题，`flutter test` 3/3 通过。**还没在 Windows 和安卓上运行过**
 
 ## 待用户决定 / 确认
 
-- [ ] P0-2 完成后，把 `flutter doctor` 的完整输出发给 AI
 - [ ] P0-8：Windows 上能打开窗口并显示「Mosaic」；安卓手机上能装上并打开（浅色、深色都会跟随系统）
 
 ## 已知问题 / 技术债
@@ -40,6 +39,15 @@
 - 需要用户确认的：
 - 下一步：
 -->
+
+### 2026-11-19 · P0-2 · Windows 环境就绪（用户报告）
+
+- 用户报告：`flutter doctor -v` 的 Flutter、Windows、Visual Studio、Android 几项都通过了
+  - Flutter 3.50.0 / Dart 3.14.0，用的是 `E:\flutter\flutter` 下已有的 SDK，已加入用户 Path（没有用一键脚本）
+  - 编译工具：Visual Studio Build Tools（使用 C++ 的桌面开发）
+  - Android SDK 在 `E:\Android_Studio_sdk`，补齐了命令行工具和 API 36，许可已同意
+- AI 没法直接核实：项目里还没有 Windows 端留下的记录。等 P0-8 运行后，再通过编译产物核对
+- 下一步：P0-8
 
 ### 2026-11-19 · P0-3 到 P0-7 · 搭好项目骨架
 

@@ -97,5 +97,7 @@ dart run build_runner build --delete-conflicting-outputs   # 生成代码（P2 �
 - **Flutter 3.50.0 / Dart 3.14.0**，所有环境必须是同一个版本（搭建步骤见 `docs/SETUP.md`）
 - AI 会话运行在 Linux 环境里，项目路径是 `/e/codexwork/new`，和 Windows 上的 `E:\codexwork\new` 是同一个文件夹（已确认）
 - Windows 和 Android 的构建、运行都在 Windows 上进行；macOS 和 iOS 在 Mac 上进行（Phase 6）
+- Windows 端：Flutter 装在 `E:\flutter\flutter`，Android SDK 在 `E:\Android_Studio_sdk`（已装命令行工具和 API 36）
+- AI 端看不到 Windows，也没法调用 Windows 的命令。要确认 Windows 上的情况，可以查项目里留下的记录：`.dart_tool/package_config.json` 里的 `flutterRoot`、`android/local.properties`、`windows/flutter/ephemeral/`、`build/windows/`
 - 注意：Linux 和 Windows 两边都跑过 `flutter pub get` 的话，`.dart_tool/` 会被互相覆盖。**每次切换环境后，先跑一次 `flutter pub get`。**
 - 换行符统一用 LF（由 `.gitattributes` 保证），`.bat` 和 `.cmd` 文件除外
