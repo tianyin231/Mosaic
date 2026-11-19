@@ -20,11 +20,18 @@ Flutter 的插件需要创建符号链接，Windows 必须打开开发者模式�
 - 在 PowerShell 里运行 `git --version`，能显示版本号就说明装过了
 - 没装的话，从 https://git-scm.com/download/win 下载，安装时一路默认「下一步」
 
-### 3. 安装 Visual Studio（注意：不是 VS Code）
+### 3. 安装 Windows 的 C++ 编译工具（必需）
 
-- 下载 **Visual Studio Community**（免费）：https://visualstudio.microsoft.com/zh-hans/downloads/
-- 安装时勾选工作负载 **「使用 C++ 的桌面开发」**，右侧的默认组件不用改
-- 大约需要 10 GB 硬盘空间
+Flutter 的 Windows 版有一层 C++ 外壳（`windows/runner/`），必须用微软的 C++ 编译器（MSVC）、Windows SDK 和 CMake 编译成 exe。
+Android Studio 只能编译安卓版，**代替不了这一步**。App 的界面和流畅度由 Flutter 决定，跟这里装哪个版本无关。
+
+三种情况选一种：
+
+- **已经装过 Visual Studio**（开始菜单里搜得到「Visual Studio Installer」）：打开它 → 点已安装版本的「修改」→ 确认勾选了 **「使用 C++ 的桌面开发」** → 修改
+- **没装过，推荐装「生成工具」**：只有编译器，没有编辑器，更轻。到 https://visualstudio.microsoft.com/zh-hans/downloads/ 页面下方找 **「Visual Studio 生成工具」（Build Tools for Visual Studio）**，安装时勾选 **「使用 C++ 的桌面开发」**
+- 也可以装完整的 **Visual Studio Community**，效果一样，只是多了一个我们用不上的编辑器
+
+右侧的默认组件都不用改，大约需要 6–10 GB 硬盘空间。
 
 ### 4. 安装 Flutter SDK 3.50.0
 
@@ -44,6 +51,8 @@ Flutter 的插件需要创建符号链接，Windows 必须打开开发者模式�
 5. 关闭使用统计（可选）：`flutter config --no-analytics`
 
 ### 5. 安装 Android Studio
+
+> 已经装过 Android Studio 的话，跳过 1、2 步，**3、4 步还是要做**。
 
 1. 从 https://developer.android.com/studio 下载并安装
 2. 第一次启动时按向导选 **Standard**，让它自动下载 Android SDK
