@@ -133,6 +133,16 @@ flutter run -d <设备id>       # 第一次构建安卓版要下载 Gradle，会
   `git config --global --add safe.directory E:/codexwork/new`
 - 安卓构建卡在下载 Gradle 或依赖上时，把卡住的那一段输出发给 AI，让它帮你配置镜像
 
+### 安卓构建常见问题（P0-8 时遇到过）
+
+| 现象 | 原因 | 解决 |
+|---|---|---|
+| `Using Android SDK: C:\`，一大堆 `package.xml` 警告，提示 NDK 许可没同意 | 没设置 `ANDROID_HOME`，Flutter 在 Path 里找到 `C:\platform-tools\adb.exe`，就把它的上一级 `C:\` 当成了 SDK，并写进 `android/local.properties` 的 `sdk.dir` | `flutter config --android-sdk E:\Android_Studio_sdk`（已经执行过） |
+| `Package ndk not found` / `sdkmanager did not install NDK 28.2.13676358` | Gradle 自动下载 NDK 时调用的是新版 Android 命令行工具，它不认 `ndk;版本号` 这种写法 | 在 Android Studio 里手动安装：SDK Manager → SDK Tools → 勾选右下角 Show Package Details → NDK (Side by side) 选 28.2.13676358，再装上 CMake → Apply |
+| `flutter doctor` 提示 `Multiple adb binaries found` | 电脑上有两个不同版本的 adb，会互相抢着连手机，表现为手机突然断开、找不到设备 | 把 `C:\platform-tools` 从 Path 里去掉，换成 `E:\Android_Studio_sdk\platform-tools`（只是改 Path，不用删文件夹） |
+
+为什么一定要 NDK：Flutter 官方的 `path_provider_android` 和 `shared_preferences_android` 都依赖 `jni` 包，它在安卓上要编译一小段 C++ 代码。
+
 ## 五、新克隆仓库之后要做的
 
 ```bash
