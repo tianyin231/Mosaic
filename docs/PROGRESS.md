@@ -5,18 +5,21 @@
 
 ## 当前状态
 
-- **当前阶段：** Phase 0 · 项目地基（P0-1 到 P0-7 已完成）
-- **下一个任务：** **P0-8** 在 Windows 和安卓手机上运行空壳 → P0-9 打 tag `phase-0`
+- **当前阶段：** Phase 0 已完成（tag `phase-0`）→ 下一步进入 Phase 1 · 外壳与设计系统
+- **下一个任务：** **P1-1** 定视觉方向：先做一个可点击的界面原型，给用户确认
 - **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境和 Windows 都已安装）
-- **最近一次验证：** 2026-11-19，在 Linux 上：`flutter analyze` 0 个问题，`flutter test` 3/3 通过。**还没在 Windows 和安卓上运行过**
+- **最近一次验证：** 2026-11-19
+  - Linux 镜像目录：`bash tools/dev/check.sh` 全部通过（analyze 0 个问题，test 3/3）
+  - Windows：`flutter run -d windows` 成功（编出了 `mosaic.exe`）
+  - 安卓：在 22011211C（Android 16 / API 36）上 `flutter run` 成功
 
 ## 待用户决定 / 确认
 
-- [ ] P0-8：Windows 上能打开窗口并显示「Mosaic」；安卓手机上能装上并打开（浅色、深色都会跟随系统）
+（暂无）
 
 ## 已知问题 / 技术债
 
-- **风险（P1-6 时验证）**：项目文件夹在 Windows 磁盘上，Linux 端建不了符号链接。以后加入带 Windows 原生代码的插件（比如 window_manager）时，Linux 端的 `flutter pub get` 可能会因为建不了插件符号链接而报错。到时候先试；真的不行，就把 pub get 和构建放在 Windows 上做，Linux 端只跑 analyze 和 test
+- 建议用户把 Path 里的 `C:\platform-tools` 换成 `E:\Android_Studio_sdk\platform-tools`：两个不同版本的 adb 会互相抢着连手机（`flutter doctor` 有警告，不影响构建）
 - 临时代码（到对应任务时替换）：
   - `lib/app/placeholder_page.dart`：占位页，P1-8 删除
   - `lib/app/router.dart`：全局的 `appRouter`，P1-4 / P1-5 改成由模块注册表生成
@@ -27,7 +30,7 @@
 
 | 日期 | 阶段 | 平台 | 冷启动 | 空闲内存 | 安装包体积 | 备注 |
 |---|---|---|---|---|---|---|
-| | | | | | | P0-8 时在 Windows 和安卓上记录第一条 |
+| | | | | | | 调试版的体积没有参考价值（安卓调试版 APK 有 94 MB），所以第一条正式版基线放到 P1-12 记录 |
 
 ## 会话日志
 
@@ -39,6 +42,18 @@
 - 需要用户确认的：
 - 下一步：
 -->
+
+### 2026-11-19 · P0-8、P0-9 · 两个平台都跑起来了，Phase 0 完成
+
+- 做了什么：
+  - Windows：`flutter run -d windows` 一次就成功了
+  - 安卓：中间遇到两个问题，都解决了，原因和解决办法写在 SETUP.md 的「安卓构建常见问题」里
+    1. Flutter 把 SDK 认成了 `C:\`。原因是没设置 `ANDROID_HOME`，Flutter 根据 Path 里的 `C:\platform-tools\adb.exe` 去猜了位置。用 `flutter config --android-sdk E:\Android_Studio_sdk` 解决
+    2. NDK 28.2.13676358 没法自动安装：Gradle 调用的新版 Android 命令行工具不认这种包名。用户在 Android Studio 的 SDK Manager 里手动装上了 NDK 和 CMake
+  - 为什么一定要 NDK：`path_provider_android` 和 `shared_preferences_android` 都依赖 `jni`，它要在安卓上编译 C++ 代码
+  - 新增 `tools/dev/check.sh` 和 `tools/dev/pub.sh`：AI 端在 Linux 本地的镜像目录里检查和改依赖，不再改动 Windows 正在用的 `.dart_tool/`。这样之前记下的「Linux 端建不了符号链接」的风险也一并解决了
+  - 打了 tag `phase-0`
+- 下一步：P1-1。建议开一个新会话再开始 Phase 1
 
 ### 2026-11-19 · P0-2 · Windows 环境就绪（用户报告）
 

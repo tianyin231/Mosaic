@@ -22,8 +22,8 @@
 - [x] **P0-5** 按 ARCHITECTURE.md 建好目录结构；配置 `analysis_options.yaml`（lint 规则见 CONVENTIONS.md）
 - [x] **P0-6** 引入 ADR-0004 里 Phase 0 的基础依赖，锁定版本
 - [x] **P0-7** 架构守卫测试 `test/architecture_test.dart`：检查模块之间没有互相 import，core/design 没有反向依赖
-- [ ] **P0-8** 空壳 App 在 Windows 和安卓手机上都能跑起来
-- [ ] **P0-9** git 首次提交，打 tag `phase-0`
+- [x] **P0-8** 空壳 App 在 Windows 和安卓手机上都能跑起来
+- [x] **P0-9** git 首次提交，打 tag `phase-0`
 
 **阶段完成标准：** 双击就能在 Windows 上运行空壳，安卓手机上也能装上运行；AI 环境能跑检查和测试。
 
