@@ -1,0 +1,103 @@
+# 开发环境搭建
+
+> **统一版本：Flutter 3.50.0（stable）/ Dart 3.14.0**
+> Windows、Linux（AI 环境）、Mac 三边必须装同一个版本。
+> 升级 Flutter 要作为一个单独的任务来做：三边一起升级，并记进 PROGRESS.md。
+
+## 一、Windows（P0-2，需要你自己操作）
+
+按顺序做，一步做完再做下一步。遇到报错，把报错截图或复制给 AI。
+
+### 1. 打开「开发者模式」
+
+Flutter 的插件需要创建符号链接，Windows 必须打开开发者模式，否则之后会报错。
+
+- 按 `Win + R`，输入 `ms-settings:developers`，回车
+- 打开「开发人员模式」，弹窗点「是」
+
+### 2. 安装 Git（已经装过就跳过）
+
+- 在 PowerShell 里运行 `git --version`，能显示版本号就说明装过了
+- 没装的话，从 https://git-scm.com/download/win 下载，安装时一路默认「下一步」
+
+### 3. 安装 Visual Studio（注意：不是 VS Code）
+
+- 下载 **Visual Studio Community**（免费）：https://visualstudio.microsoft.com/zh-hans/downloads/
+- 安装时勾选工作负载 **「使用 C++ 的桌面开发」**，右侧的默认组件不用改
+- 大约需要 10 GB 硬盘空间
+
+### 4. 安装 Flutter SDK 3.50.0
+
+1. 下载（约 1.9 GB）：
+   https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.50.0-stable.zip
+2. 解压到 `C:\dev\`，解压完应该有 `C:\dev\flutter\bin\flutter.bat` 这个文件
+   - 不要放在 `C:\Program Files` 这种路径里带空格或者需要管理员权限的目录
+   - 文件很多，用 7-Zip 或 Bandizip 解压会比系统自带的快很多
+3. 把 Flutter 加进 PATH：
+   - 开始菜单搜索「**编辑账户的环境变量**」并打开
+   - 在上半部分「用户变量」里选中 `Path` → 编辑 → 新建 → 填 `C:\dev\flutter\bin` → 一路点确定
+4. **关掉所有 PowerShell 窗口**，重新打开一个，运行：
+   ```powershell
+   flutter --version
+   ```
+   应该显示 `Flutter 3.50.0`
+5. 关闭使用统计（可选）：`flutter config --no-analytics`
+
+### 5. 安装 Android Studio
+
+1. 从 https://developer.android.com/studio 下载并安装
+2. 第一次启动时按向导选 **Standard**，让它自动下载 Android SDK
+3. 打开 Android Studio → 欢迎页的 **More Actions** → **SDK Manager** → 切到 **SDK Tools** 标签页 → 勾选 **Android SDK Command-line Tools (latest)** → Apply
+4. 在 PowerShell 里运行下面这条命令，看到提问就一路输入 `y` 回车：
+   ```powershell
+   flutter doctor --android-licenses
+   ```
+
+### 6. 检查环境
+
+```powershell
+flutter doctor
+```
+
+把输出完整复制给 AI。需要这三项打勾 ✓：**Flutter**、**Windows Version / Visual Studio**、**Android toolchain**。
+**Chrome** 那一项打叉没关系（我们不做网页版）。
+
+### 7. 安卓手机打开 USB 调试
+
+1. 设置 → 关于手机 → 连续点 7 次「版本号」，直到提示「已进入开发者模式」
+   （小米/红米点「OS 版本」或「MIUI 版本」）
+2. 设置 → 搜索「开发者选项」→ 打开 **USB 调试**
+   - 小米/红米：还要打开 **USB 安装** 和 **USB 调试（安全设置）**（需要登录小米账号）
+   - 其他品牌如果 App 装不上，在开发者选项里找带「USB 安装」字样的开关
+3. 用数据线连上电脑，手机上弹出「允许 USB 调试吗？」→ 勾选「始终允许」→ 点允许
+4. PowerShell 运行 `flutter devices`，列表里能看到你的手机就成功了
+
+### 下载太慢或失败时
+
+在国内网络下可以设置镜像：按第 4 步里改 Path 的方法打开环境变量窗口，在「用户变量」里**新建**两个变量：
+
+| 变量名 | 值 |
+|---|---|
+| `PUB_HOSTED_URL` | `https://pub.flutter-io.cn` |
+| `FLUTTER_STORAGE_BASE_URL` | `https://storage.flutter-io.cn` |
+
+安卓构建（Gradle）下载慢的问题，等第一次构建时 AI 再帮你配置。
+
+## 二、AI 会话环境（Linux，P0-3）
+
+- Flutter 装在 `~/development/flutter`，PATH 写在 `~/.zshrc` 里
+- 这个环境只用来跑 `flutter analyze`、`flutter test`、`flutter create`、`flutter pub ...`，不用来构建或运行 App
+- Linux 和 Windows 共用同一个项目文件夹；在 Windows 上运行前，`flutter run` 会自动重新获取依赖。如果遇到奇怪的路径错误，手动跑一次 `flutter pub get`
+- 项目文件夹在 Windows 磁盘上，Linux 这边**不能设置可执行权限，也不能创建符号链接**（git 已自动设置 `core.symlinks=false`）
+- 所以提交检查钩子在 Linux 下走一个包装脚本：`.git/config` 里用 `includeIf "gitdir:/e/codexwork/new/"` 引入 `~/.config/git/mosaic-linux.gitconfig`，把 `core.hooksPath` 指向 `~/.config/git/mosaic-hooks/`（那里的 `commit-msg` 会转调项目里的 `tools/git-hooks/commit-msg`）。Windows 不匹配这个条件，直接使用 `tools/git-hooks`
+
+## 三、Mac（Phase 6 时再补充）
+
+- Xcode、CocoaPods、Flutter（同一个版本）
+
+## 四、新克隆仓库之后要做的
+
+```bash
+git config core.hooksPath tools/git-hooks   # 启用提交信息格式检查
+flutter pub get
+```
