@@ -25,21 +25,19 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  window_effect_ = std::make_unique<WindowEffect>(
+      flutter_controller_->engine()->messenger(), GetHandle());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
-  flutter_controller_->engine()->SetNextFrameCallback([&]() {
-    this->Show();
-  });
-
-  // Flutter can complete the first frame before the "show window" callback is
-  // registered. The following call ensures a frame is pending to ensure the
-  // window is shown. It is a no-op if the first frame hasn't completed yet.
-  flutter_controller_->ForceRedraw();
+  // The window is not shown here: the Dart side restores the saved size and
+  // position first and then shows it through window_manager
+  // (lib/core/platform/window/native_desktop_window.dart).
 
   return true;
 }
 
 void FlutterWindow::OnDestroy() {
+  window_effect_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
