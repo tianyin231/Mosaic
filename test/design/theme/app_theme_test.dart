@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:mosaic/app/placeholder_page.dart';
+import 'package:mosaic/app/dev/gallery_page.dart';
 import 'package:mosaic/app/app.dart';
 import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/design/theme/app_theme.dart';
@@ -100,7 +100,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    AppTokens tokens() => tester.element(find.byType(PlaceholderPage)).tokens;
+    AppTokens tokens() => tester.element(find.byType(GalleryPage)).tokens;
     expect(tokens().colors.accent, AppearanceSettings.defaultAccent);
 
     container

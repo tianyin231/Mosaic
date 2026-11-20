@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/app/router.dart';
 import 'package:mosaic/core/platform/form_factor.dart';
+import 'package:mosaic/design/theme/app_defaults.dart';
 import 'package:mosaic/design/theme/app_theme.dart';
 import 'package:mosaic/design/theme/appearance.dart';
 import 'package:mosaic/design/tokens/motion.dart';
@@ -39,6 +40,8 @@ class MosaicApp extends ConsumerWidget {
       ),
       themeAnimationDuration: AppMotion.standard,
       themeAnimationCurve: AppMotion.standardCurve,
+      builder: (context, child) =>
+          AppDefaults(child: child ?? const SizedBox.shrink()),
     );
   }
 }
