@@ -6,16 +6,20 @@
 ## 当前状态
 
 - **当前阶段：** Phase 1 · 外壳与设计系统（进行中）
-- **下一个任务：** **P1-2** 设计 tokens 和浅色/深色主题（数值全部来自定稿的 DESIGN.md）
+- **下一个任务：** **P1-3** 基础组件（GlassPanel、AppButton……），用 P1-2 的 tokens 搭
 - **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境和 Windows 都已安装）
-- **最近一次验证：** 2026-11-19
-  - Linux 镜像目录：`bash tools/dev/check.sh` 全部通过（analyze 0 个问题，test 3/3）
-  - Windows：`flutter run -d windows` 成功（编出了 `mosaic.exe`）
-  - 安卓：在 22011211C（Android 16 / API 36）上 `flutter run` 成功
+- **最近一次验证：**
+  - 2026-11-20 Linux 镜像目录：`bash tools/dev/check.sh` 全部通过（analyze 0 个问题，test 52/52）
+  - 2026-11-19（P0 时）：
+    - Windows：`flutter run -d windows` 成功（编出了 `mosaic.exe`）
+    - 安卓：在 22011211C（Android 16 / API 36）上 `flutter run` 成功
 
 ## 待用户决定 / 确认
 
-- [ ] 在原型里看一眼新加的「背景与透明」效果，并试一下「选择图片」能不能打开文件选择框。确认没问题再开始 P1-2
+- [ ] P1-2 的真机检查（pubspec.yaml 改了，加了字体，先跑一次 `flutter pub get`）：在 Windows 和安卓上各运行一次，看三处
+  1. 占位页中间的「Mosaic」是 Inter 字体（字母比原来的系统字体更圆润、紧凑）
+  2. 背景是浅灰 `#F4F4F6`；系统切到深色模式后变成深灰 `#141416`，文字变白
+  3. 运行不报错（终端里没有找不到字体之类的红字）
 - [ ] （可选）在 GitHub 建私有仓库做备份；推送前要先问用户
 
 ## 已知问题 / 技术债
@@ -24,7 +28,9 @@
 - 临时代码（到对应任务时替换）：
   - `lib/app/placeholder_page.dart`：占位页，P1-8 删除
   - `lib/app/router.dart`：全局的 `appRouter`，P1-4 / P1-5 改成由模块注册表生成
-  - `lib/app/app.dart` 里的临时主题，P1-2 换成设计系统
+  - `lib/app/app.dart` 里 `seeThrough` 先写死为 false（窗口不透明，透明度不生效），P1-6 做窗口材质、P1-7 做背景图时接上
+- 外观设置（`appearanceProvider`）现在只有默认值，重启后不保存，P1-7 做设置页时接上保存
+- 中文兜底字体（微软雅黑 UI、苹方、思源黑体）只能在真机上确认，Linux 测试环境里看不到效果。P1-3 有中文界面之后请用户确认汉字字形正常
 - `lib/` 下的空目录用 `.gitkeep` 占位，目录里有了真正的文件就删掉对应的 `.gitkeep`
 
 ## 性能基线
@@ -43,6 +49,25 @@
 - 需要用户确认的：
 - 下一步：
 -->
+
+### 2026-11-20 · P1-2 · 设计 tokens 和浅色/深色主题
+
+- 用户确认：原型里的「背景与透明」效果没问题
+- 用户提出远期想法「一切皆模块 + 创意工坊（以后可能联网，比如第三方客户端）」：只记录、不实现。写进了 ROADMAP 想法池，并在 ADR-0002 末尾加了「后续」说明
+- 做了什么：
+  - `lib/design/tokens/`：颜色、字体、间距和密度、圆角、阴影、动效（弹簧）、毛玻璃、布局断点、图标尺寸、强调色预设
+  - `lib/design/theme/`：`AppTheme.build()` 生成主题；`AppTokens`（ThemeExtension）挂在主题上，界面里用 `context.tokens` 取；`appearanceProvider` 存外观设置（纯数据，以后好导出成主题文件）
+  - `lib/core/platform/form_factor.dart`：设备形态（电脑/手机）
+  - 打包 Inter 字体（4 个字重，约 1.6 MB），许可证登记到「关于」页的开源许可里
+  - 强调色的派生算法（按钮底色、按钮文字、当文字用的颜色）照搬原型的 JS 代码，测试里用原型算出的 10 种预设 × 浅色/深色共 20 组结果做标准答案，全部一致
+  - 主题切换的过渡动画用 standard（220ms）
+- 做的决定（已写进 DESIGN.md）：
+  - 字号按设备形态区分（Windows/macOS 用电脑档，安卓/iOS 用手机档），导航布局仍按窗口宽度区分
+  - 卡片描边照原型用浅色黑 5%、深色白 6%（DESIGN 原来写的是 separator，和原型对不上）；补记了分段控件选中块的颜色和阴影
+- 发现的坑（已写进 DESIGN.md 第 6 节，P1-3 要处理）：Flutter 的 BoxShadow 会画在组件下面，半透明组件会被阴影弄脏，CSS 不会
+- 没有加新的依赖包
+- 需要用户确认的：见上面「待用户决定 / 确认」
+- 下一步：P1-3 基础组件
 
 ### 2026-11-19 · P1-1 · 视觉方案定稿
 

@@ -30,7 +30,7 @@
 ## Phase 1 · 外壳与设计系统
 
 - [x] **P1-1** 定视觉方向：做一个可以点击的界面原型（浅色/深色 × 桌面/手机），用户确认后，把定稿的数值写回 DESIGN.md（原型：https://claude.ai/artifact/GRqBYjumDPpscbco6qvbxb）
-- [ ] **P1-2** 设计 tokens（颜色、字体、间距、圆角、阴影、动效）和浅色/深色主题，通过 `ThemeExtension` 提供
+- [x] **P1-2** 设计 tokens（颜色、字体、间距、圆角、阴影、动效）和浅色/深色主题，通过 `ThemeExtension` 提供
 - [ ] **P1-3** 基础组件：GlassPanel、AppButton、AppIconButton、AppListTile、AppSwitch、SegmentedControl、AppTextField、Sheet、ContextMenu、Toast。每个组件都要有悬停、按下、禁用三种状态
 - [ ] **P1-4** 模块协议：AppModule、ModuleRegistry、ModuleContext；模块的启用、禁用、排序（要持久化保存）；懒初始化
 - [ ] **P1-5** 响应式外壳：宽屏用完整侧栏，中屏用图标侧栏，窄屏用底部 Dock，按窗口宽度自动切换；加上页面切换动画

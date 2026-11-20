@@ -25,12 +25,12 @@ lib/
   core/
     module/                 AppModule 协议、ModuleRegistry、ModuleContext、各种注册表
     services/               公共服务（设置、文件、媒体、安全存储……）
-    platform/               平台差异封装（唯一允许出现 Platform.isXxx 的地方）
+    platform/               平台差异封装（唯一允许出现 Platform.isXxx 的地方），比如设备形态 form_factor.dart
     log/                    日志
     utils/                  通用小工具
   design/
-    tokens/                 颜色、字体、间距、圆角、阴影、动效
-    theme/                  浅色/深色主题、ThemeExtension、主题设置
+    tokens/                 颜色、字体、间距、圆角、阴影、动效、毛玻璃、布局断点
+    theme/                  AppTheme（生成主题）、AppTokens（ThemeExtension）、外观设置
     components/             通用组件（GlassPanel、AppButton……）
   l10n/                     界面文案（ARB 文件）
   modules/
@@ -40,6 +40,8 @@ lib/
     files/                  文件
     video/                  视频
     authenticator/          2FA
+assets/
+  fonts/inter/              Inter 字体和它的许可证（OFL.txt）
 test/                       目录结构和 lib/ 一一对应
 docs/
 ```

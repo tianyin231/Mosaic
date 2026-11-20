@@ -3,7 +3,7 @@
 > 目标：像 macOS 那样克制、精致、流畅，但不是一个像素一个像素地照抄苹果。
 > **P1-1 已定稿（2026-11-19）**：用户在可点击原型里确认了这套方案（https://claude.ai/artifact/GRqBYjumDPpscbco6qvbxb），原型里用的就是本文件的数值。
 > 标着「用户可调」的项都会出现在 App 的设置页里，本文件记录的是它们的默认值和范围。
-> 代码里一律通过 tokens 引用，不写死。
+> 代码里一律通过 tokens 引用，不写死。怎么在代码里取用见第 13 节。
 
 ## 1. 原则
 
@@ -50,7 +50,7 @@
 
 ## 3. 字体
 
-- 字母和数字：**Inter**（打包进 App，OFL 许可）
+- 字母和数字：**Inter**（打包进 App，OFL 许可）。只带 400/500/600/700 四个字重的静态字体文件，不用可变字体（Flutter 的 fontWeight 不会自动调节可变字体的粗细）
 - 中文：用系统字体兜底（Windows 用 Microsoft YaHei UI，安卓用系统默认，苹果用 PingFang SC）
 - 时间、进度、验证码用**等宽数字**（`FontFeature.tabularFigures()`），数字跳动时不会左右晃
 - 20 号及以上的大字，字距稍微收紧（-0.2 到 -0.4）
@@ -63,6 +63,9 @@
 | body | 14/20 | 16/22 | 400 | 正文 |
 | callout | 13/18 | 15/20 | 400 | 次要信息 |
 | caption | 11/14 | 12/16 | 500 | 标签、时间 |
+
+- **用电脑档还是手机档，按设备形态决定**：Windows、macOS 用电脑档，安卓、iOS 用手机档。和导航布局不同（导航按窗口宽度），因为字号取决于离屏幕多远、用鼠标还是手指；电脑窗口拖窄后变成 Dock 布局，字号仍然是电脑档
+- 行距上下平均分配（和网页一样），文字在行内垂直居中
 
 ## 4. 间距（4 点网格）
 
@@ -99,12 +102,15 @@
 | 层级 | 用在哪 | 浅色 | 深色 |
 |---|---|---|---|
 | 0 | 页面内容 | 无 | 无 |
-| 1 | 卡片 | `0 1 2` 黑 5% + separator 描边 | 只有描边 |
+| 1 | 卡片 | `0 1 2` 黑 5% + 1px 黑 5% 描边 | 只有 1px 白 6% 描边 |
 | 2 | 浮层（菜单、Dock、迷你播放条） | `0 8 24` 黑 12% | `0 8 24` 黑 45% + 顶部高光 |
 | 3 | 弹窗、Sheet | `0 20 48` 黑 18% | `0 20 48` 黑 55% + 顶部高光 |
 | 窗口 | 桌面窗口 | `0 30 80` 黑 22% + 1px 黑 10% 描边 | `0 30 80` 黑 55% + 1px 白 10% 描边 |
 
 深色模式下阴影不明显，主要靠描边和高光表现层次。
+
+- 分段控件的选中块（thumb）：浅色是白色 + `0 1 2` 黑 12% + 0.5px 黑 6% 描边；深色是 `#3A3A3F` + `0 1 2` 黑 40%
+- ⚠️ Flutter 的 BoxShadow 会画满整个形状（组件下面也有），CSS 的阴影只画在外面。半透明的卡片和浮层直接用 BoxShadow 会被阴影弄脏，要用「挖掉中间、只画外面」的阴影
 
 ## 7. 材质、背景与透明
 
@@ -206,3 +212,23 @@
 - 不用纯黑 `#000` 或纯白 `#FFF` 做大面积背景（以后可以加一个「OLED 纯黑」可选主题）
 - **不用苹果的 SF 字体、SF Symbols 图标、系统壁纸等素材**：它们的许可只允许用在苹果平台上，而我们要上 Windows 和安卓
 - 一个界面最多只有一个强调色的主按钮
+
+## 13. 代码里怎么用
+
+所有 tokens 在 `lib/design/` 里，第 2–10 节的每个数值都能在这里找到：
+
+| 要用什么 | 写法 | 说明 |
+|---|---|---|
+| 颜色 | `context.tokens.colors.textSecondary` | 随浅色/深色、强调色、透明度变化 |
+| 字体 | `context.tokens.text.headline` | 不带颜色，默认继承 textPrimary；等宽数字加 `AppTypography.tabularFigures` |
+| 圆角 | `context.tokens.radii.lg` | 已经乘过用户的圆角比例；嵌套用 `AppRadii.nested()` |
+| 阴影 | `context.tokens.shadows.floating` | 描边颜色在 colors 里（cardStroke、separator） |
+| 毛玻璃 | `context.tokens.glass.dock` / `.blurSigma` | `blurs` 为 false 时不要用 BackdropFilter |
+| 密度 | `context.tokens.density.desktopListRow` | 随「界面密度」变化 |
+| 间距 | `AppSpacing.lg` | 固定值 |
+| 动效 | `AppMotion.standard`、`AppMotion.snappy` | 固定值 |
+| 布局 | `AppLayout.navStyleFor(width)`、`AppLayout.pageInset(formFactor)` | 固定值 |
+| 图标尺寸 | `AppIconSizes.toolbar` | 固定值 |
+
+- 主题由 `AppTheme.build()` 生成，外观设置在 `appearanceProvider` 里（P1-7 接上保存）
+- 强调色的派生颜色：`accent`（色块）、`accentFill` + `onAccent`（按钮底色和文字）、`accentInk`（当文字或图标用）、`accentSoft`（选中底色）
