@@ -21,7 +21,7 @@ lib/
     app.dart                根组件：主题、路由
     router.dart             把各个模块的路由组装进 go_router
     module_list.dart        内置模块清单（唯一 import 各个模块的地方）
-    shell/                  侧栏、Dock、标题栏、命令面板、外壳挂件的位置
+    shell/                  外壳：app_shell（按宽度选布局）、side_nav（侧栏）、dock、branch_switcher（模块切换动画）、module_gate
     dev/                    开发用页面（组件预览），以后放进调试入口
   core/
     module/                 AppModule 协议、ModuleRegistry、ModuleContext、各种注册表
@@ -138,7 +138,9 @@ class ModuleContext {
 - 用 go_router，路由由模块清单生成（`app/router.dart` 的 `routerProvider`）
 - 每个模块的路由外面包一层 ShellRoute + `ModuleGate`：先初始化模块再显示页面；初始化失败显示「重试」
 - 被关掉的模块的路由重定向到首页（`redirect` + 开关变化时 `refreshListenable` 触发重新检查）
-- P1-5：外壳用 `StatefulShellRoute` 保住各模块的页面状态（切走再切回来，滚动位置不丢）
+- 外壳用 `StatefulShellRoute`：首页和每个模块各是一个分支（`shellBranchIdsProvider` 决定顺序，**包括被关掉的模块**，这样分支编号不会变），切走再切回来页面状态不丢
+- 分支第一次被打开时才创建（所以模块也是那时才初始化）；被关掉的模块，它的分支页面直接销毁
+- 导航入口（`shellDestinations`）= 首页 + 打开着的模块（按用户顺序）；再点一次当前模块回到它的第一页
 - 路由前缀统一是 `/<模块id>`，比如 `/music/album/:albumId`
 - 用哪种导航按**窗口宽度**决定（断点见 DESIGN.md），不按平台决定
 
