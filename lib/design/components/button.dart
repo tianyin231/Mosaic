@@ -1,15 +1,13 @@
-import 'package:material_ui/material_ui.dart' show Tooltip;
 import 'package:flutter/widgets.dart';
 
 import 'package:mosaic/core/platform/form_factor.dart';
-import 'package:mosaic/design/components/app_shape.dart';
 import 'package:mosaic/design/components/pressable.dart';
 import 'package:mosaic/design/components/surface.dart';
+import 'package:mosaic/design/components/tooltip.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/colors.dart';
 import 'package:mosaic/design/tokens/controls.dart';
 import 'package:mosaic/design/tokens/layout.dart';
-import 'package:mosaic/design/tokens/motion.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 
 /// 按钮的样式。一个界面里最多只有一个 [primary]（DESIGN.md 第 12 节）。
@@ -173,16 +171,8 @@ class AppIconButton extends StatelessWidget {
     final c = t.colors;
     final mobile = t.formFactor == FormFactor.mobile;
     final box = size ?? ControlSizes.of(t.formFactor).iconButton;
-    return Tooltip(
+    return AppTooltip(
       message: tooltip,
-      waitDuration: AppMotion.tooltipDelay,
-      excludeFromSemantics: true,
-      decoration: ShapeDecoration(
-        color: c.bgElevated,
-        shape: _tooltipShape(t),
-        shadows: t.shadows.floating,
-      ),
-      textStyle: t.text.caption.copyWith(color: c.textPrimary),
       child: Pressable(
         onPressed: onPressed,
         focusNode: focusNode,
@@ -222,9 +212,6 @@ class AppIconButton extends StatelessWidget {
       ),
     );
   }
-
-  static ShapeBorder _tooltipShape(AppTokens t) =>
-      AppShape.border(t.radii.sm, side: BorderSide(color: t.colors.separator));
 }
 
 const Color _transparent = Color(0x00000000);
