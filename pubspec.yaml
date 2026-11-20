@@ -63,6 +63,7 @@ flutter:
   assets:
     # 字体许可证，「关于」页的开源许可里会显示（lib/design/theme/font_licenses.dart）
     - assets/fonts/inter/OFL.txt
+    - assets/fonts/phosphor/LICENSE.txt
 
   # Inter 字体（SIL OFL 1.1）。中文用系统字体兜底，见 docs/DESIGN.md 第 3 节
   fonts:
@@ -76,3 +77,11 @@ flutter:
           weight: 600
         - asset: assets/fonts/inter/Inter-Bold.ttf
           weight: 700
+
+    # 图标字体 Phosphor（MIT），用法见 lib/design/icons/app_icons.dart
+    - family: Phosphor
+      fonts:
+        - asset: assets/fonts/phosphor/Phosphor.ttf
+    - family: PhosphorFill
+      fonts:
+        - asset: assets/fonts/phosphor/Phosphor-Fill.ttf

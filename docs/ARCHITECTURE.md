@@ -191,7 +191,7 @@ class ModuleContext {
 | logging | 日志 | P0 | 已用 |
 | uuid | 生成 ID（v7） | P0 | 已用 |
 | flutter_localizations / intl | 国际化 | P1 | 计划 |
-| phosphor_flutter | 图标 | P1 | 计划 |
+| ~~phosphor_flutter~~ | 图标：和 Flutter 3.50 不兼容，改为自带 Phosphor 字体（ADR-0005） | P1 | 不用 |
 | window_manager | 桌面窗口控制 | P1 | 计划 |
 | flutter_acrylic | Windows Mica/Acrylic、macOS vibrancy | P1 | 候选 |
 | hotkey_manager | 全局快捷键 | P1/P2 | 候选 |

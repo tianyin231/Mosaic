@@ -38,3 +38,6 @@
 - **Provider**：比较老，功能不如 Riverpod
 - **Isar / Hive**：维护状态不稳定；对曲库这类关系型查询，SQLite 更合适
 - **freezed / json_serializable**：会增加代码生成步骤；我们手写模型类就够了
+
+## 后续
+- 2026-11-20：phosphor_flutter 和 Flutter 3.50 不兼容，图标改为自带 Phosphor 字体，见 ADR-0005

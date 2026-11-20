@@ -1,0 +1,76 @@
+# App 用到的 Phosphor 图标（名字和 https://phosphoricons.com 上的一致，小写加连字符）。
+# 每个名字会生成两个常量：普通版（如 house）和实心版（如 houseFill，选中状态用）。
+# 加图标：在这里加一行，然后运行 python3 tools/dev/icons/gen_icons.py
+
+# 导航和模块
+house
+music-notes
+folder-simple
+film-strip
+shield-check
+gear-six
+squares-four
+sidebar-simple
+
+# 通用操作
+magnifying-glass
+x
+x-circle
+check
+check-circle
+plus
+minus
+trash
+copy
+pencil-simple
+share-network
+download-simple
+upload-simple
+arrow-left
+arrow-clockwise
+dots-three
+dots-three-vertical
+list
+sliders-horizontal
+funnel
+star
+heart
+bell
+info
+warning
+warning-circle
+question
+lock-simple
+eye
+eye-slash
+
+# 箭头
+caret-down
+caret-up
+caret-left
+caret-right
+
+# 外观
+sun
+moon
+palette
+image
+
+# 文件
+file
+file-text
+file-pdf
+folder-open
+
+# 媒体
+play
+pause
+skip-back
+skip-forward
+shuffle
+repeat
+repeat-once
+queue
+waveform
+speaker-high
+speaker-x

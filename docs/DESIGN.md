@@ -188,7 +188,8 @@
 
 ## 10. 图标
 
-- 用 `phosphor_flutter`：平时用 Regular，选中时用 Fill
+- 用 Phosphor 图标（自带字体，见 ADR-0005）：平时用普通版，选中时用实心版（`AppIcons.house` / `AppIcons.houseFill`）
+- 要用新图标：在 `tools/dev/icons/icons.txt` 里加名字，运行 `python3 tools/dev/icons/gen_icons.py`
 - 尺寸：桌面列表 16，工具栏 20，手机导航 24
 
 ## 11. 平台适配
