@@ -22,6 +22,7 @@ lib/
     router.dart             把各个模块的路由组装进 go_router
     module_list.dart        内置模块清单（唯一 import 各个模块的地方）
     shell/                  侧栏、Dock、标题栏、命令面板、外壳挂件的位置
+    dev/                    开发用页面（组件预览），以后放进调试入口
   core/
     module/                 AppModule 协议、ModuleRegistry、ModuleContext、各种注册表
     services/               公共服务（设置、文件、媒体、安全存储……）
@@ -31,7 +32,8 @@ lib/
   design/
     tokens/                 颜色、字体、间距、圆角、阴影、动效、毛玻璃、布局断点
     theme/                  AppTheme（生成主题）、AppTokens（ThemeExtension）、外观设置
-    components/             通用组件（GlassPanel、AppButton……）
+    components/             基础组件（GlassPanel、AppButton……，清单见 DESIGN.md 第 14 节）
+    icons/                  AppIcons：Phosphor 图标常量（由 tools/dev/icons/ 生成）
   l10n/                     界面文案（ARB 文件）
   modules/
     home/                   首页（小组件墙），核心模块，不能关闭
@@ -42,6 +44,7 @@ lib/
     authenticator/          2FA
 assets/
   fonts/inter/              Inter 字体和它的许可证（OFL.txt）
+  fonts/phosphor/           Phosphor 图标字体和许可证（ADR-0005）
 test/                       目录结构和 lib/ 一一对应
 docs/
 ```

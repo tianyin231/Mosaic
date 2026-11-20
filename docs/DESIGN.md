@@ -37,6 +37,8 @@
 | success | `#2DB55D` | `#3DD06C` | 成功 |
 | warning | `#E8930C` | `#FFB340` | 警告 |
 | danger | `#E5484D` | `#FF6369` | 危险操作 |
+| dangerInk | danger 往黑调 | danger 往白调 | 危险色当文字或图标用，和卡片底色对比度 ≥ 4.5（算法同 accentInk） |
+| knob | `#FFFFFF` | `#FFFFFF` | 开关的圆形滑块（阴影 `0 1 3` 黑 25%） |
 
 - 强调色预设：蓝 `#0A7AFF`、靛 `#5856D6`、紫 `#A259FF`、粉 `#FF4F8B`、红 `#FF453A`、橙 `#FF8A00`、黄 `#FFC400`、绿 `#30C25A`、青 `#20B2C8`、石墨 `#8E8E93`
 - **用户可调：外观模式**：浅色 / 深色 / 跟随系统，默认跟随系统
@@ -166,10 +168,16 @@
 | snappy | 弹簧 | 响应 0.30s，阻尼比 0.90 | 按钮、开关、选中 |
 | smooth | 弹簧 | 响应 0.45s，阻尼比 1.00 | 页面切换、展开收起 |
 | bouncy | 弹簧 | 响应 0.50s，阻尼比 0.75 | Dock 图标等少数有趣味的地方 |
+| sheet | 时长 | 460ms，popoverCurve | Sheet 弹出和收起（原型） |
+| popover | 时长 | 240ms，popoverCurve | 居中弹窗、命令面板（原型） |
+| popoverCurve | 曲线 | `cubic-bezier(0.32, 0.72, 0, 1)` | 开始快、结束很柔和 |
+| tooltipDelay | 时长 | 600ms | 鼠标停在图标按钮上多久显示文字提示 |
+| toastDuration | 时长 | 2000ms | 轻提示显示多久 |
 
 - 换算成 Flutter 的 `SpringDescription(mass: 1, ...)`：
   `stiffness = (2π / 响应)²`，`damping = 4π × 阻尼比 / 响应`
-- 按下反馈：缩小到 0.97，稍微变暗，松手时用 snappy 弹回
+- 按下反馈：缩小到 0.97，稍微变暗，松手时用 snappy 弹回（整行的列表项、菜单项不缩放，只变色）
+- 弹窗和菜单出现时：淡入，并从 0.96 放大到 1；菜单用 micro（120ms）
 - 手势驱动的动画（拖 Sheet、滑播放页）要跟手；松手后按手势的速度接上弹簧动画
 - 系统打开「减少动态效果」时，位移和缩放改成淡入淡出
 - 页面切换：同一个模块内横向推入；切换模块时淡入，并从 0.98 轻微放大到 1
@@ -230,6 +238,58 @@
 | 动效 | `AppMotion.standard`、`AppMotion.snappy` | 固定值 |
 | 布局 | `AppLayout.navStyleFor(width)`、`AppLayout.pageInset(formFactor)` | 固定值 |
 | 图标尺寸 | `AppIconSizes.toolbar` | 固定值 |
+| 图标 | `AppIcons.house` / `AppIcons.houseFill` | 见第 10 节 |
+| 控件尺寸 | `ControlSizes.of(t.formFactor).buttonHeight` | 见第 14 节 |
 
 - 主题由 `AppTheme.build()` 生成，外观设置在 `appearanceProvider` 里（P1-7 接上保存）
 - 强调色的派生颜色：`accent`（色块）、`accentFill` + `onAccent`（按钮底色和文字）、`accentInk`（当文字或图标用）、`accentSoft`（选中底色）
+- App 最外层包了 `AppDefaults`（在 `MaterialApp.builder` 里），提供默认文字样式。我们不用 Material 的 Scaffold，少了它文字会显示成红字黄下划线
+
+## 14. 基础组件
+
+代码在 `lib/design/components/`，组件预览页（`lib/app/dev/`）里能看到全部组件和各种状态。
+**写界面时优先用这些组件**，不要再用 Material 的按钮、开关、列表项。
+
+| 组件 | 文件 | 说明 |
+|---|---|---|
+| Pressable | pressable.dart | 所有可点击东西的底层：悬停、按下（缩放）、键盘焦点、禁用、读屏、触感 |
+| AppSurface / GlassPanel | surface.dart | 带圆角的面（底色、描边、高光、只画在外面的阴影）；毛玻璃浮层分 bar / sidebar / popover 三种 |
+| AppButton | button.dart | primary（强调色）、secondary（默认，浅灰）、plain（强调色文字）、destructive（红字） |
+| AppIconButton | button.dart | 只有图标，必须给 tooltip；选中时变强调色，可以换实心图标 |
+| AppListTile | list_tile.dart | 图标 + 标题 + 副标题 + 右侧内容；行高跟密度；选中用 accentSoft |
+| AppSwitch | switch.dart | 可点可拖，打开是 accentFill，关闭是 fillStrong |
+| SegmentedControl | segmented_control.dart | 每段等宽，选中块用 snappy 弹簧滑动 |
+| AppTextField | text_field.dart | 浅灰底，聚焦时有强调色焦点框；可选左侧图标、清空按钮 |
+| showAppSheet | sheet.dart | 窄屏：底部悬浮卡片，可下拖关闭；宽屏：居中弹窗 |
+| AppContextMenu / showAppMenu | context_menu.dart | 电脑右键、手机长按；自动避开屏幕边缘 |
+| AppToast | toast.dart | 底部轻提示，2 秒后消失，新的替换旧的 |
+
+### 14.1 状态规则（所有组件统一）
+
+| 状态 | 透明底的东西（图标按钮、列表项、菜单项） | 有底色的按钮 |
+|---|---|---|
+| 平时 | 透明 | fill / accentFill |
+| 悬停 | fill | fillStrong / accentFillHover |
+| 按下 | fillStrong | 再深一点 / accentFillPressed，并缩小到 0.97 |
+| 选中 | accentSoft（列表）或强调色图标 | — |
+| 禁用 | 整体不透明度 40% | 同左 |
+| 键盘焦点 | 外面 2px 强调色框，离控件 2px；只在用键盘操作时出现 | 同左 |
+
+- 底色变化用 micro（120ms）渐变
+- 输入框只要聚焦就显示焦点框（鼠标点进去也显示）
+
+### 14.2 尺寸（`ControlSizes`）
+
+| | 电脑 | 手机 | 来源 |
+|---|---|---|---|
+| 按钮高度 / 左右内边距 | 32 / 14 | 44 / 18 | 原型 |
+| 图标按钮边长 | 28 | 44 | 原型（手机按最小点击区域） |
+| 输入框高度 | 32 | 44 | |
+| 分段控件高度 | 30（含 2px 内边距） | 36 | 原型 |
+| 开关 宽 × 高 | 40 × 24 | 50 × 30 | 原型；滑块直径 = 高 − 4 |
+| 菜单项高度 | 28 | 44 | |
+| 轻提示最小高度 | 40 | 48 | |
+
+- 分段控件每段最小宽 56；菜单宽 180–280；Sheet 拖动条 38 × 5；宽屏弹窗最宽 480；手机 Sheet 最高占屏幕 90%
+- 文字：按钮和分段控件用 callout 600（选中）/ 500；列表标题 body 500，副标题 caption 400；菜单 callout
+

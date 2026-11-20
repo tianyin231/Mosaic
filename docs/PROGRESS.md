@@ -6,31 +6,42 @@
 ## 当前状态
 
 - **当前阶段：** Phase 1 · 外壳与设计系统（进行中）
-- **下一个任务：** **P1-3** 基础组件（GlassPanel、AppButton……），用 P1-2 的 tokens 搭
+- **下一个任务：** **P1-4** 模块协议（AppModule、ModuleRegistry、ModuleContext；启用、禁用、排序并保存）
 - **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境和 Windows 都已安装）
 - **最近一次验证：**
-  - 2026-11-20 Linux 镜像目录：`bash tools/dev/check.sh` 全部通过（analyze 0 个问题，test 52/52）
+  - 2026-11-20 Linux 镜像目录：`bash tools/dev/check.sh` 全部通过（analyze 0 个问题，test 95/95）
   - 2026-11-19（P0 时）：
     - Windows：`flutter run -d windows` 成功（编出了 `mosaic.exe`）
     - 安卓：在 22011211C（Android 16 / API 36）上 `flutter run` 成功
 
 ## 待用户决定 / 确认
 
-- [ ] P1-2 的真机检查（pubspec.yaml 改了，加了字体，先跑一次 `flutter pub get`）：在 Windows 和安卓上各运行一次，看三处
-  1. 占位页中间的「Mosaic」是 Inter 字体（字母比原来的系统字体更圆润、紧凑）
-  2. 背景是浅灰 `#F4F4F6`；系统切到深色模式后变成深灰 `#141416`，文字变白
-  3. 运行不报错（终端里没有找不到字体之类的红字）
+- [ ] P1-2、P1-3 的真机检查（pubspec.yaml 改了，加了字体，先跑一次 `flutter pub get`）。打开后首页是「组件预览」，在 Windows 和安卓上各看一遍：
+  1. 文字：英文和数字是 Inter，汉字正常（Windows 上应该是微软雅黑），没有方框或日文字形
+  2. 图标都能显示（不是方框或问号）
+  3. 外观：点「浅色 / 深色」整页切换，有渐变过渡；换强调色、密度、圆角、毛玻璃，组件跟着变
+  4. 按钮和图标按钮：鼠标悬停变色（Windows）、按下有轻微缩小再弹回；图标按钮停一会儿出现文字提示
+  5. 开关：可以点，也可以按住滑块左右拖；分段控件的选中块滑动顺滑
+  6. 输入框：点进去有蓝色焦点框，输入后出现清空按钮
+  7. 毛玻璃区块：底部那条玻璃能透出后面模糊的彩色背景
+  8. 弹出层：「打开 Sheet」（Windows 是居中弹窗，手机是从底部出来、能往下拖关闭）、「显示轻提示」、在灰色区域点右键（手机上长按）出菜单
+  9. 圆角看起来顺滑（用的是连续曲率圆角，如果某个平台边缘发虚或有锯齿，告诉我，可以一键退回普通圆角）
+  10. Windows 上按 Tab 键能在控件之间移动，有一圈蓝色焦点框，回车或空格能触发
 - [ ] （可选）在 GitHub 建私有仓库做备份；推送前要先问用户
 
 ## 已知问题 / 技术债
 
 - 建议用户把 Path 里的 `C:\platform-tools` 换成 `E:\Android_Studio_sdk\platform-tools`：两个不同版本的 adb 会互相抢着连手机（`flutter doctor` 有警告，不影响构建）
 - 临时代码（到对应任务时替换）：
-  - `lib/app/placeholder_page.dart`：占位页，P1-8 删除
+  - `lib/app/dev/`：组件预览页临时当首页，P1-5 / P1-8 之后改成从调试入口打开
   - `lib/app/router.dart`：全局的 `appRouter`，P1-4 / P1-5 改成由模块注册表生成
   - `lib/app/app.dart` 里 `seeThrough` 先写死为 false（窗口不透明，透明度不生效），P1-6 做窗口材质、P1-7 做背景图时接上
 - 外观设置（`appearanceProvider`）现在只有默认值，重启后不保存，P1-7 做设置页时接上保存
-- 中文兜底字体（微软雅黑 UI、苹方、思源黑体）只能在真机上确认，Linux 测试环境里看不到效果。P1-3 有中文界面之后请用户确认汉字字形正常
+- 中文兜底字体（微软雅黑 UI、苹方、思源黑体）只能在真机上确认（见上面的真机检查）
+- 组件里有几处读屏文字直接写了中文（「清空」「关闭」「关闭菜单」），P1-11 做国际化时移进 ARB 文件
+- 轻提示在手机布局下离底部的距离是估的（给 Dock 留了 96），P1-5 做好 Dock 后按实际高度调整
+- Sheet 里如果放了能滚动的长列表，滚到顶部再往下拖不会关闭 Sheet（iOS 会），以后需要时再做
+- 建议：把这次用的「截图检查」做成工具（`tools/dev/` 下的脚本）：在 Linux 测试环境里加载真实字体，把页面渲染成 PNG，AI 自己能先看一眼界面效果。这次是临时在镜像目录里做的，没有提交
 - `lib/` 下的空目录用 `.gitkeep` 占位，目录里有了真正的文件就删掉对应的 `.gitkeep`
 
 ## 性能基线
@@ -49,6 +60,23 @@
 - 需要用户确认的：
 - 下一步：
 -->
+
+### 2026-11-20 · P1-3 · 基础组件
+
+- 做了什么：
+  - 图标：phosphor_flutter 和 Flutter 3.50 不兼容（`IconData` 变成了 final class），改为自带 Phosphor 官方字体 + 脚本生成 `AppIcons`，写了 ADR-0005
+  - `lib/design/components/`：Pressable（统一的点击底层）、AppSurface / GlassPanel、AppButton、AppIconButton、AppListTile、AppSwitch、SegmentedControl、AppTextField、showAppSheet、AppContextMenu、AppToast。悬停、按下、禁用、键盘焦点四种状态都有
+  - 组件尺寸照原型（按钮 32、开关 40×24、分段控件 26+4……），手机上可点的都放大到 44；写进 DESIGN.md 第 14 节
+  - tokens 补充：dangerInk、knob、accentFillHover/Pressed、Sheet 和浮层的动画时长和曲线（原型里的 460ms / 240ms）
+  - 组件预览页临时当首页，页面上能直接改外观设置
+  - 新增 `AppDefaults`：App 外层提供默认文字样式（不用 Scaffold 时，Flutter 会把文字显示成红字黄下划线，截图时发现的）
+  - 测试从 52 个增加到 95 个，覆盖点击、悬停、拖动、键盘、读屏、弹出和关闭
+  - 在 Linux 测试环境里加载真实字体把预览页渲染成截图检查过：浅色/深色 × 电脑/手机，以及菜单、Sheet、弹窗的样子
+- 遇到的问题：
+  - Flutter 的悬停回调在「触屏模式」下不触发，改成直接监听鼠标进出
+  - 组件被移除时手势会补发「取消」，那时不能再刷新界面，已处理
+- 需要用户确认的：见上面「待用户决定 / 确认」
+- 下一步：P1-4 模块协议
 
 ### 2026-11-20 · P1-2 · 设计 tokens 和浅色/深色主题
 
