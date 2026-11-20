@@ -26,7 +26,8 @@ lib/
   core/
     module/                 AppModule 协议、ModuleRegistry、ModuleContext、各种注册表
     services/               公共服务（设置、文件、媒体、安全存储……）
-    platform/               平台差异封装（唯一允许出现 Platform.isXxx 的地方），比如设备形态 form_factor.dart
+    platform/               平台差异封装（唯一允许出现 Platform.isXxx 的地方）：设备形态 form_factor.dart、
+                            系统判断 platform_info.dart、桌面窗口 window/（ADR-0006）
     log/                    日志
     utils/                  通用小工具
   design/
@@ -47,6 +48,7 @@ assets/
   fonts/phosphor/           Phosphor 图标字体和许可证（ADR-0005）
 test/                       目录结构和 lib/ 一一对应
 docs/
+windows/runner/window_effect.cpp   Windows 窗口材质（云母、亚克力、透明），Dart 通过 mosaic/window_effect 通道调用
 ```
 
 每个模块内部的结构：
@@ -196,8 +198,9 @@ class ModuleContext {
 | uuid | 生成 ID（v7） | P0 | 已用 |
 | flutter_localizations / intl | 国际化 | P1 | 计划 |
 | ~~phosphor_flutter~~ | 图标：和 Flutter 3.50 不兼容，改为自带 Phosphor 字体（ADR-0005） | P1 | 不用 |
-| window_manager | 桌面窗口控制 | P1 | 计划 |
-| flutter_acrylic | Windows Mica/Acrylic、macOS vibrancy | P1 | 候选 |
+| window_manager | 桌面窗口控制（0.5.x，不要升到 0.6+，原因见 ADR-0006） | P1 | 已用 |
+| screen_retriever | 判断屏幕位置（恢复窗口位置时用） | P1 | 已用 |
+| ~~flutter_acrylic~~ | 窗口材质：没人维护，改为自己写（ADR-0006） | P1 | 不用 |
 | hotkey_manager | 全局快捷键 | P1/P2 | 候选 |
 | drift、drift_flutter、drift_dev、build_runner | 数据库 | P2 | 计划 |
 | media_kit 系列 / just_audio | 播放引擎 | P2 | 候选（P2-1 验证） |

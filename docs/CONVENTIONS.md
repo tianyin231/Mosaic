@@ -8,6 +8,7 @@
   `prefer_final_locals`、`always_declare_return_types`、`unawaited_futures`、`cancel_subscriptions`、`close_sinks`
 - 标识符用英文，注释可以用中文。公开的类和方法写 `///` 文档注释，说明「做什么、为什么」
 - 单个文件尽量不超过 300 行，单个 `build` 方法尽量不超过 80 行，超了就拆
+- **Windows 原生代码（`windows/runner/` 下的 C++）只能用 ASCII 字符，注释用英文**：编译选项是 `/W4 /WX`（警告当错误），又没开 UTF-8，中文注释在中文 Windows 上可能直接编译失败。AI 端编译不了 C++，改完要请用户在 Windows 上编译验证
 - 能加 `const` 的都加；优先用 `StatelessWidget` 或 `ConsumerWidget`
 
 ## 2. 命名
