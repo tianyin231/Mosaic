@@ -182,6 +182,7 @@ class _PressableState extends State<Pressable>
       selected: widget.selected,
       toggled: widget.toggled,
       label: widget.semanticLabel,
+      onTap: _enabled ? _activate : null,
       // 悬停只看鼠标进出；FocusableActionDetector 自带的悬停回调在触屏模式下不触发
       child: MouseRegion(
         cursor: _enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
