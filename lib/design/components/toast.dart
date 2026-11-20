@@ -126,10 +126,10 @@ class _ToastViewState extends State<_ToastView>
     final sizes = ControlSizes.of(t.formFactor);
     final media = MediaQuery.of(context);
     final dock = AppLayout.navStyleFor(media.size.width) == NavStyle.dock;
-    // 手机布局下要留出底部 Dock 的位置（Dock 在 P1-5 做好后再按实际高度调整）
+    // 手机布局下显示在 Dock 上方
     final bottom =
         media.viewPadding.bottom +
-        (dock ? AppSpacing.xxxl * 2 : AppSpacing.xxl);
+        (dock ? AppLayout.dockClearance : AppSpacing.xxl);
     final curved = CurvedAnimation(
       parent: _anim,
       curve: AppMotion.standardCurve,
