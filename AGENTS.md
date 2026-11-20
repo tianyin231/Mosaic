@@ -46,6 +46,9 @@
   - Cupertino：`import 'package:cupertino_ui/cupertino_ui.dart';`（**不要**写 `package:flutter/cupertino.dart`）
   - 旧的写法已经弃用，`flutter analyze` 会报出来
   - `package:flutter/widgets.dart`、`foundation.dart`、`services.dart`、`physics.dart` 等仍然在 Flutter 本体里，照常使用
+- **Flutter 3.50 里 `IconData` 是 `final class`**，不能被继承。继承了它的第三方图标包（比如 phosphor_flutter）会编译失败。图标用 `AppIcons`（ADR-0005）
+- **Riverpod 3**：`Override` 类型不在 `flutter_riverpod.dart` 里，要 `import 'package:flutter_riverpod/misc.dart' show Override;`；`FutureProvider` 出错时默认会自动重试，不想重试要传 `retry: (_, _) => null`
+- **flutter_test**：`containsSemantics` 已弃用，改用 `isSemantics`；不用 Scaffold 的页面要有 DefaultTextStyle（App 里由 `AppDefaults` 提供），否则文字是红字黄下划线
 - 发现新的「版本变化导致的坑」，就补充到这里
 
 ## 每次会话结束（必做）

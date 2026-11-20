@@ -73,61 +73,56 @@ modules/<id>/
 | `design/` | `core/` | `modules/`、`app/` |
 | `core/` | 只用第三方包 | `design/`、`modules/`、`app/` |
 
-## 4. 模块协议（草图，P1-4 实现时以代码为准，并同步更新这里）
+## 4. 模块协议（P1-4 已实现，代码在 `lib/core/module/`）
 
 ```dart
 abstract class AppModule {
-  /// 全局唯一，定下来就永远不改。数据目录、设置键、路由前缀都依赖它。
+  /// 全局唯一：一个小写英文单词（可以带数字），定下来就永远不改。
+  /// 数据目录、设置的命名空间、路由前缀都依赖它。shell / app / core / design 是保留字
   String get id;
 
-  String title(BuildContext context);   // 显示名（从 l10n 里取）
+  String title(BuildContext context);   // 显示名（P1-11 之后从 l10n 里取）
   IconData get icon;
-  IconData get selectedIcon;
+  IconData get selectedIcon => icon;
 
-  /// 核心模块（首页、设置）返回 false，不能被关闭
-  bool get canDisable => true;
+  bool get canDisable => true;          // 核心模块（首页、设置）返回 false
+  bool get enabledByDefault => true;    // 第一次安装时是否打开
 
-  /// 模块的页面。路径必须以 '/$id' 开头
+  /// 模块的页面。每条路由的路径必须是 '/$id' 或以 '/$id/' 开头
   List<RouteBase> get routes;
 
-  /// 可以放到首页的小组件
-  List<HomeWidgetSpec> get homeWidgets => const [];
-
-  /// 进入命令面板和快捷键的命令
-  List<AppCommand> get commands => const [];
-
-  /// 能打开的文件类型（「用…打开」）
-  List<FileHandler> get fileHandlers => const [];
-
-  /// 给全局搜索提供结果（可选）
-  SearchProvider? get searchProvider => null;
-
-  /// 挂在外壳上的常驻组件，比如迷你播放条（可选）
-  Widget? buildShellAccessory(BuildContext context) => null;
-
-  /// 在设置页里显示的设置分区（可选）
-  Widget? buildSettingsSection(BuildContext context) => null;
-
-  /// 第一次真正用到时才调用（懒初始化）：打开数据库、恢复状态等
-  Future<void> init(ModuleContext ctx) async {}
-  Future<void> dispose() async {}
+  /// 第一次真正用到时才调用（懒初始化）；调用前数据目录已经建好
+  Future<void> init(ModuleContext context) async {}
+  Future<void> dispose() async {}       // 被关掉或 App 退出时
 }
 
-/// 外壳交给模块的「工具箱」
+/// 外壳交给模块的「工具箱」，页面和控制器用 ref.watch(moduleContextProvider('<id>')) 取
 class ModuleContext {
   final String moduleId;
   final Directory dataDir;          // <应用数据目录>/modules/<id>/
-  final ModuleSettings settings;    // 读写设置时自动加上 "<id>." 前缀
-  final Logger log;
-  final FileOpener files;           // 把文件交给能处理它的模块
-  final CommandBus commands;        // 执行命令（包括别的模块注册的命令）
+  final ScopedSettings settings;    // 读写设置时自动加上 "<id>." 前缀
+  final Logger log;                 // 名字是 module.<id>
 }
 ```
 
-**模块的生命周期：** 已注册（编译进 App）→ 已启用（用户开关，持久化保存）→ 已初始化（第一次进入，或首页小组件第一次需要它时）
+**以后的任务会继续给 AppModule 加可选能力**（都有默认实现，已有模块不用改）：
+首页小组件 `homeWidgets`（P1-8）、命令 `commands` 和全局搜索 `searchProvider`（P1-9）、
+「用…打开」`fileHandlers`（P3）、外壳挂件 `buildShellAccessory`（P2，迷你播放条）、
+设置分区 `buildSettingsSection`（P1-7）。ModuleContext 也会加上 FileOpener、CommandBus。
+
+**模块的生命周期：** 已注册（编译进 App）→ 已启用（用户开关，持久化保存）→ 已初始化（第一次进入它的页面，或首页小组件第一次需要它时）
+
+| 代码 | 作用 |
+|---|---|
+| `ModuleRegistry`（`moduleRegistryProvider`） | 全部模块；创建时检查 id 格式、重复、路由前缀，写错了启动就报错 |
+| `ModuleLayout`（`moduleLayoutProvider`） | 用户的顺序和开关，存在 `shell.moduleOrder`、`shell.disabledModules`；新模块排最后，已删除的模块忽略，核心模块永远打开 |
+| `enabledModulesProvider` | 打开着的模块，按用户顺序。导航、首页、命令面板从这里取 |
+| `ModuleRuntime`（`moduleRuntimeProvider`） | 懒初始化（同时多次请求只初始化一次，失败可重试），模块被关掉时 dispose，App 退出时全部 dispose |
+| `moduleReadyProvider(id)` | 页面显示前等模块初始化好（`app/shell/module_gate.dart` 用它） |
 
 - 禁用的模块：不出现在导航里、不初始化、它的路由重定向到首页、它的小组件和命令都不显示
 - 「懒加载」指的是**运行时延迟初始化**，不是动态加载代码（原因见 ADR-0002）
+- 启动时 `main.dart` 先准备好设置存储、数据目录、模块清单，再通过 ProviderScope 的 overrides 交给 App；测试用 `test/helpers/app_harness.dart` 的 `testAppOverrides()`
 
 ## 5. 模块之间怎么协作
 
@@ -140,7 +135,10 @@ class ModuleContext {
 
 ## 6. 路由与导航
 
-- 用 go_router；外壳用 `StatefulShellRoute` 保住各模块的页面状态（切走再切回来，滚动位置不丢）
+- 用 go_router，路由由模块清单生成（`app/router.dart` 的 `routerProvider`）
+- 每个模块的路由外面包一层 ShellRoute + `ModuleGate`：先初始化模块再显示页面；初始化失败显示「重试」
+- 被关掉的模块的路由重定向到首页（`redirect` + 开关变化时 `refreshListenable` 触发重新检查）
+- P1-5：外壳用 `StatefulShellRoute` 保住各模块的页面状态（切走再切回来，滚动位置不丢）
 - 路由前缀统一是 `/<模块id>`，比如 `/music/album/:albumId`
 - 用哪种导航按**窗口宽度**决定（断点见 DESIGN.md），不按平台决定
 
@@ -170,8 +168,9 @@ class ModuleContext {
 
 | 服务 | 作用 | 阶段 |
 |---|---|---|
-| SettingsService | 带命名空间的键值设置 | P1 |
-| ModuleRegistry | 模块清单、启用状态、排序 | P1 |
+| SettingsService | 带命名空间的键值设置（`core/services/settings/`） | P1 ✅ |
+| ModuleRegistry / ModuleLayout / ModuleRuntime | 模块清单、启用状态、排序、懒初始化（`core/module/`） | P1 ✅ |
+| AppPaths | 应用数据目录、每个模块的数据目录（`core/services/app_paths.dart`） | P1 ✅ |
 | CommandRegistry / CommandBus | 汇总和执行命令 | P1 |
 | HomeWidgetRegistry | 首页小组件 | P1 |
 | SearchService | 汇总全局搜索结果 | P1 |
