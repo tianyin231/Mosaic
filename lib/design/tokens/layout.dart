@@ -26,6 +26,9 @@ abstract final class AppLayout {
   /// 桌面标题栏 + 工具栏的高度（原型：52）
   static const double titleBarHeight = 52;
 
+  /// macOS 系统红绿灯按钮占的宽度（要留出空白）
+  static const double nativeButtonsWidth = 64;
+
   /// 手机 Dock 离屏幕底部（安全区以上）的距离
   static const double dockBottomGap = 16;
 

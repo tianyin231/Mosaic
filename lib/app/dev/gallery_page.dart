@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/app/dev/gallery_sections.dart';
+import 'package:mosaic/core/platform/window/desktop_window.dart';
 import 'package:mosaic/design/components/pressable.dart';
 import 'package:mosaic/design/components/segmented_control.dart';
 import 'package:mosaic/design/components/surface.dart';
@@ -194,6 +195,36 @@ class _AppearanceControls extends ConsumerWidget {
             onChanged: (v) => update((s) => s.copyWith(glassStrength: v)),
           ),
         ),
+        // 窗口相关的设置只在电脑上有
+        if (ref.watch(desktopWindowProvider) != null) ...[
+          GalleryRow(
+            label: '窗口材质（不支持的系统会自动退回不透明）',
+            child: SegmentedControl<WindowMaterial>(
+              segments: const [
+                AppSegment(value: WindowMaterial.opaque, label: '不透明'),
+                AppSegment(value: WindowMaterial.mica, label: '云母'),
+                AppSegment(value: WindowMaterial.acrylic, label: '亚克力'),
+                AppSegment(value: WindowMaterial.transparent, label: '透明'),
+              ],
+              selected: s.windowMaterial,
+              onChanged: (v) => update((s) => s.copyWith(windowMaterial: v)),
+            ),
+          ),
+          GalleryRow(
+            label: '窗口按钮',
+            child: SegmentedControl<WindowControlsStyle>(
+              segments: const [
+                AppSegment(value: WindowControlsStyle.macDots, label: 'mac 圆点'),
+                AppSegment(
+                  value: WindowControlsStyle.windows,
+                  label: 'Windows 原生',
+                ),
+              ],
+              selected: s.windowControls,
+              onChanged: (v) => update((s) => s.copyWith(windowControls: v)),
+            ),
+          ),
+        ],
       ],
     );
   }

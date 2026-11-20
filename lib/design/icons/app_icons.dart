@@ -236,6 +236,10 @@ abstract final class AppIcons {
   static const IconData speakerX = IconData(0xe45c, fontFamily: _regular);
   static const IconData speakerXFill = IconData(0xe45c, fontFamily: _fill);
 
+  /// square
+  static const IconData square = IconData(0xe45e, fontFamily: _regular);
+  static const IconData squareFill = IconData(0xe45e, fontFamily: _fill);
+
   /// squares-four
   static const IconData squaresFour = IconData(0xe464, fontFamily: _regular);
   static const IconData squaresFourFill = IconData(0xe464, fontFamily: _fill);

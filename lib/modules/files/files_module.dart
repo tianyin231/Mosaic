@@ -38,10 +38,13 @@ class _ComingSoonPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const EmptyState(
-      icon: AppIcons.folderSimple,
-      title: '文件 · 即将推出',
-      message: '浏览和预览本地文件：图片、文本、PDF',
+    // SafeArea：手机布局下避开底部的 Dock
+    return const SafeArea(
+      child: EmptyState(
+        icon: AppIcons.folderSimple,
+        title: '文件 · 即将推出',
+        message: '浏览和预览本地文件：图片、文本、PDF',
+      ),
     );
   }
 }

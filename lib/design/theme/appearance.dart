@@ -1,8 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:mosaic/core/platform/window/desktop_window.dart';
 import 'package:mosaic/design/tokens/accent_presets.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+
+/// 窗口按钮的样子（DESIGN.md 第 11 节）。枚举名会用来保存设置，定下来就不要改。
+enum WindowControlsStyle {
+  /// 左上角三个彩色圆点（关闭、最小化、最大化），默认
+  macDots,
+
+  /// 右上角 Windows 风格的三个按钮
+  windows,
+}
 
 /// 外观设置：设置页里「外观」和「透明度」相关的几项（DESIGN.md 第 2、4、5、7 节）。
 ///
@@ -17,6 +27,8 @@ class AppearanceSettings {
     this.cornerScale = 1.0,
     this.density = UiDensity.comfortable,
     this.transparency = 0.30,
+    this.windowMaterial = WindowMaterial.acrylic,
+    this.windowControls = WindowControlsStyle.macDots,
   });
 
   static const Color defaultAccent = Color(0xFF0A7AFF);
@@ -39,6 +51,12 @@ class AppearanceSettings {
   /// 透明度，0–0.9，默认 0.3。窗口不透明又没有背景图时不起作用（DESIGN.md 7.2）
   final double transparency;
 
+  /// 窗口材质（只在电脑上有），默认亚克力（DESIGN.md 7.3）
+  final WindowMaterial windowMaterial;
+
+  /// 窗口按钮的样子（只在 Windows 和 Linux 上有；macOS 始终用系统的红绿灯）
+  final WindowControlsStyle windowControls;
+
   AppearanceSettings copyWith({
     ThemeMode? themeMode,
     Color? accent,
@@ -46,6 +64,8 @@ class AppearanceSettings {
     double? cornerScale,
     UiDensity? density,
     double? transparency,
+    WindowMaterial? windowMaterial,
+    WindowControlsStyle? windowControls,
   }) {
     return AppearanceSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -54,6 +74,8 @@ class AppearanceSettings {
       cornerScale: cornerScale ?? this.cornerScale,
       density: density ?? this.density,
       transparency: transparency ?? this.transparency,
+      windowMaterial: windowMaterial ?? this.windowMaterial,
+      windowControls: windowControls ?? this.windowControls,
     );
   }
 
@@ -65,7 +87,9 @@ class AppearanceSettings {
       other.glassStrength == glassStrength &&
       other.cornerScale == cornerScale &&
       other.density == density &&
-      other.transparency == transparency;
+      other.transparency == transparency &&
+      other.windowMaterial == windowMaterial &&
+      other.windowControls == windowControls;
 
   @override
   int get hashCode => Object.hash(
@@ -75,6 +99,8 @@ class AppearanceSettings {
     cornerScale,
     density,
     transparency,
+    windowMaterial,
+    windowControls,
   );
 }
 

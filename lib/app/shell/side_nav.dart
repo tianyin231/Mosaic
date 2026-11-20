@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/app/shell/shell_destinations.dart';
+import 'package:mosaic/app/shell/window_controls.dart';
+import 'package:mosaic/core/platform/window/desktop_window.dart';
 import 'package:mosaic/core/services/settings/settings.dart';
 import 'package:mosaic/design/components/pressable.dart';
 import 'package:mosaic/design/components/surface.dart';
@@ -67,23 +69,9 @@ class Sidebar extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 标题区：P1-6 在这里放窗口按钮（mac 圆点）并支持拖动窗口
-                  SizedBox(
+                  const SizedBox(
                     height: AppLayout.titleBarHeight,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                      ),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          'Mosaic',
-                          style: t.text.callout.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
+                    child: _SidebarTitleArea(),
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
@@ -134,6 +122,38 @@ class Sidebar extends ConsumerWidget {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// 侧栏顶部的标题区：可以拖动窗口；左上角放「mac 圆点」窗口按钮，或者显示 App 名字。
+class _SidebarTitleArea extends ConsumerWidget {
+  const _SidebarTitleArea();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens;
+    final placement = windowButtonsPlacement(ref);
+    final window = ref.watch(desktopWindowProvider);
+    final Widget leading = switch (placement) {
+      WindowButtonsPlacement.leftDots => const MacWindowDots(),
+      // macOS 的红绿灯由系统画在这个位置，留出空白
+      _ when window?.usesNativeButtons ?? false => const SizedBox(
+        width: AppLayout.nativeButtonsWidth,
+      ),
+      _ => Text(
+        'Mosaic',
+        style: t.text.callout.copyWith(fontWeight: FontWeight.w600),
+      ),
+    };
+    return Row(
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: AppSpacing.sm),
+          child: leading,
+        ),
+        const Expanded(child: WindowDragArea()),
       ],
     );
   }
@@ -207,7 +227,7 @@ class _SidebarItem extends StatelessWidget {
 }
 
 /// 图标侧栏（窗口宽度 600–1000）：只有图标，鼠标停留时显示名字。
-class NavRail extends StatelessWidget {
+class NavRail extends ConsumerWidget {
   const NavRail({
     super.key,
     required this.destinations,
@@ -220,14 +240,23 @@ class NavRail extends StatelessWidget {
   final ValueChanged<ShellDestination> onSelect;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dots = windowButtonsPlacement(ref) == WindowButtonsPlacement.leftDots;
     return GlassPanel(
       kind: GlassKind.sidebar,
       child: SizedBox(
         width: AppLayout.railWidth,
         child: Column(
           children: [
-            const SizedBox(height: AppLayout.titleBarHeight),
+            SizedBox(
+              height: AppLayout.titleBarHeight,
+              child: Stack(
+                children: [
+                  const Positioned.fill(child: WindowDragArea()),
+                  if (dots) const Center(child: MacWindowDots()),
+                ],
+              ),
+            ),
             Expanded(
               child: ListView(
                 children: [

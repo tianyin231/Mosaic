@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mosaic/app/shell/dock.dart';
 import 'package:mosaic/app/shell/shell_destinations.dart';
 import 'package:mosaic/app/shell/side_nav.dart';
+import 'package:mosaic/app/shell/window_controls.dart';
+import 'package:mosaic/core/platform/window/desktop_window.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 
@@ -34,20 +36,30 @@ class AppShell extends ConsumerWidget {
         .where((d) => d.branchIndex == navigationShell.currentIndex)
         .firstOrNull;
 
-    // 最底层是「窗口」：P1-6 / P1-7 换成窗口材质和背景图
+    // 最底层是「窗口」：窗口能透出桌面（云母、亚克力、透明）时不画底色，
+    // 让系统材质露出来；否则是实色。P1-7 会在这里加背景图
     return ColoredBox(
-      color: t.colors.bgBase,
+      color: t.seeThrough ? const Color(0x00000000) : t.colors.bgBase,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final style = AppLayout.navStyleFor(constraints.maxWidth);
           if (style == NavStyle.dock) {
-            return _DockLayout(
+            final dock = _DockLayout(
               dock: Dock(
                 destinations: destinations,
                 current: current,
                 onSelect: _select,
               ),
               child: navigationShell,
+            );
+            // 电脑窗口拖窄成手机布局时，顶部还要留一条标题栏：拖动窗口、放窗口按钮
+            if (ref.watch(desktopWindowProvider) == null) return dock;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _NarrowTitleBar(),
+                Expanded(child: dock),
+              ],
             );
           }
           return Row(
@@ -83,15 +95,18 @@ class AppShell extends ConsumerWidget {
   }
 }
 
-/// 内容区顶部的工具栏：现在只有标题。P1-6 让它可以拖动窗口、放窗口按钮，P1-9 放搜索框。
-class _Toolbar extends StatelessWidget {
+/// 内容区顶部的工具栏：标题 + 可以拖动窗口的空白；「Windows 原生」样式的窗口按钮放在最右边。
+/// P1-9 在中间放搜索框。
+class _Toolbar extends ConsumerWidget {
   const _Toolbar({required this.title});
 
   final String title;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
+    final caption =
+        windowButtonsPlacement(ref) == WindowButtonsPlacement.rightCaption;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: t.colors.content,
@@ -99,18 +114,56 @@ class _Toolbar extends StatelessWidget {
       ),
       child: SizedBox(
         height: AppLayout.titleBarHeight,
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: AppLayout.pageInset(t.formFactor),
-          ),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Semantics(
-              header: true,
-              child: Text(title, style: t.text.headline),
+        child: Row(
+          children: [
+            Expanded(
+              child: WindowDragArea(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: AppLayout.pageInset(t.formFactor),
+                  ),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Semantics(
+                      header: true,
+                      child: Text(title, style: t.text.headline),
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
+            if (caption) const WindowsCaptionButtons(),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+/// 电脑窗口很窄（Dock 布局）时顶部的标题栏：只有窗口按钮和拖动区域。
+class _NarrowTitleBar extends ConsumerWidget {
+  const _NarrowTitleBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final placement = windowButtonsPlacement(ref);
+    final native = ref.watch(desktopWindowProvider)?.usesNativeButtons ?? false;
+    return SizedBox(
+      height: AppLayout.titleBarHeight,
+      child: Row(
+        children: [
+          if (placement == WindowButtonsPlacement.leftDots)
+            Padding(
+              padding: EdgeInsets.only(
+                left: AppLayout.pageInset(context.tokens.formFactor),
+              ),
+              child: const MacWindowDots(),
+            ),
+          if (native) const SizedBox(width: AppLayout.nativeButtonsWidth),
+          const Expanded(child: WindowDragArea()),
+          if (placement == WindowButtonsPlacement.rightCaption)
+            const WindowsCaptionButtons(),
+        ],
       ),
     );
   }

@@ -12,6 +12,9 @@ gear-six
 squares-four
 sidebar-simple
 
+# 窗口按钮
+square
+
 # 通用操作
 magnifying-glass
 x

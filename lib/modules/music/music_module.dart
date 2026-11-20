@@ -38,10 +38,13 @@ class _ComingSoonPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const EmptyState(
-      icon: AppIcons.musicNotes,
-      title: '音乐 · 即将推出',
-      message: '本地音乐库、歌词、后台播放',
+    // SafeArea：手机布局下避开底部的 Dock
+    return const SafeArea(
+      child: EmptyState(
+        icon: AppIcons.musicNotes,
+        title: '音乐 · 即将推出',
+        message: '本地音乐库、歌词、后台播放',
+      ),
     );
   }
 }

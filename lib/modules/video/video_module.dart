@@ -38,10 +38,13 @@ class _ComingSoonPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const EmptyState(
-      icon: AppIcons.filmStrip,
-      title: '视频 · 即将推出',
-      message: '本地视频、字幕、倍速、手势调节',
+    // SafeArea：手机布局下避开底部的 Dock
+    return const SafeArea(
+      child: EmptyState(
+        icon: AppIcons.filmStrip,
+        title: '视频 · 即将推出',
+        message: '本地视频、字幕、倍速、手势调节',
+      ),
     );
   }
 }

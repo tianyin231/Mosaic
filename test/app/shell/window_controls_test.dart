@@ -1,0 +1,136 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:mosaic/app/app.dart';
+import 'package:mosaic/app/shell/window_controls.dart';
+import 'package:mosaic/core/platform/window/desktop_window.dart';
+import 'package:mosaic/design/icons/app_icons.dart';
+import 'package:mosaic/design/theme/app_tokens.dart';
+import 'package:mosaic/design/theme/appearance.dart';
+
+import '../../helpers/app_harness.dart';
+import '../../helpers/fake_desktop_window.dart';
+import '../../helpers/fake_module.dart';
+
+void main() {
+  Future<ProviderContainer> pumpApp(
+    WidgetTester tester, {
+    DesktopWindow? window,
+    Size size = const Size(1280, 800),
+  }) async {
+    tester.view.physicalSize = size * tester.view.devicePixelRatio;
+    addTearDown(tester.view.resetPhysicalSize);
+    final c = ProviderContainer(
+      overrides: [
+        ...testAppOverrides(modules: [FakeModule('music')]),
+        desktopWindowProvider.overrideWithValue(window),
+      ],
+    );
+    addTearDown(c.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: c, child: const MosaicApp()),
+    );
+    await tester.pumpAndSettle();
+    return c;
+  }
+
+  testWidgets('手机上（没有窗口）不画窗口按钮', (tester) async {
+    await pumpApp(tester);
+    expect(find.byType(MacWindowDots), findsNothing);
+    expect(find.byType(WindowsCaptionButtons), findsNothing);
+  });
+
+  testWidgets('默认是左上角的 mac 圆点，三个按钮各管各的', (tester) async {
+    final window = FakeDesktopWindow();
+    await pumpApp(tester, window: window);
+    expect(find.byType(MacWindowDots), findsOneWidget);
+    expect(find.byType(WindowsCaptionButtons), findsNothing);
+
+    await tester.tap(find.bySemanticsLabel('最小化'));
+    await tester.tap(find.bySemanticsLabel('最大化'));
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('还原'));
+    await tester.tap(find.bySemanticsLabel('关闭'));
+    expect(window.calls, [
+      'minimize',
+      'toggleMaximize',
+      'toggleMaximize',
+      'close',
+    ]);
+  });
+
+  testWidgets('选「Windows 原生」时，按钮在右上角；最大化后图标变成「还原」', (tester) async {
+    final window = FakeDesktopWindow();
+    final c = await pumpApp(tester, window: window);
+    c
+        .read(appearanceProvider.notifier)
+        .update((s) => s.copyWith(windowControls: WindowControlsStyle.windows));
+    await tester.pumpAndSettle();
+    expect(find.byType(WindowsCaptionButtons), findsOneWidget);
+    expect(find.byType(MacWindowDots), findsNothing);
+
+    expect(find.byIcon(AppIcons.square), findsOneWidget);
+    await tester.tap(find.byIcon(AppIcons.square));
+    await tester.pump();
+    expect(find.byIcon(AppIcons.copy), findsOneWidget);
+  });
+
+  testWidgets('macOS 用系统自己的按钮，我们不画', (tester) async {
+    await pumpApp(tester, window: FakeDesktopWindow(usesNativeButtons: true));
+    expect(find.byType(MacWindowDots), findsNothing);
+    expect(find.byType(WindowsCaptionButtons), findsNothing);
+  });
+
+  testWidgets('按住标题栏拖动会拖动窗口，双击最大化', (tester) async {
+    final window = FakeDesktopWindow();
+    await pumpApp(tester, window: window);
+    final title = find.byType(WindowDragArea).first;
+    await tester.drag(title, const Offset(50, 20));
+    expect(window.calls, contains('startDragging'));
+
+    await tester.tap(title);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+    expect(window.calls, contains('toggleMaximize'));
+  });
+
+  testWidgets('窗口拖窄成 Dock 布局时，顶部还有标题栏和窗口按钮', (tester) async {
+    await pumpApp(
+      tester,
+      window: FakeDesktopWindow(),
+      size: const Size(400, 800),
+    );
+    expect(find.byType(MacWindowDots), findsOneWidget);
+  });
+
+  group('窗口材质', () {
+    testWidgets('默认请求亚克力；系统支持时窗口透出桌面，底色不画', (tester) async {
+      final window = FakeDesktopWindow();
+      await pumpApp(tester, window: window);
+      expect(window.materialRequests.first, (WindowMaterial.acrylic, false));
+      final t = tester.element(find.text('组件预览')).tokens;
+      expect(t.seeThrough, isTrue);
+      expect(t.colors.content.a, lessThan(1));
+    });
+
+    testWidgets('系统不支持（比如 Windows 10 选云母）时退回不透明', (tester) async {
+      final window = FakeDesktopWindow(supported: const {});
+      await pumpApp(tester, window: window);
+      final t = tester.element(find.text('组件预览')).tokens;
+      expect(t.seeThrough, isFalse);
+      expect(t.colors.content.a, 1);
+    });
+
+    testWidgets('切到深色时，材质跟着换成深色', (tester) async {
+      final window = FakeDesktopWindow();
+      final c = await pumpApp(tester, window: window);
+      c
+          .read(appearanceProvider.notifier)
+          .update((s) => s.copyWith(themeMode: ThemeMode.dark));
+      await tester.pumpAndSettle();
+      expect(window.materialRequests.last, (WindowMaterial.acrylic, true));
+    });
+  });
+}

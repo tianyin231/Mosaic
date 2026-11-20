@@ -38,10 +38,13 @@ class _ComingSoonPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const EmptyState(
-      icon: AppIcons.shieldCheck,
-      title: '验证器 · 即将推出',
-      message: '两步验证码，加密保存在本机，不联网',
+    // SafeArea：手机布局下避开底部的 Dock
+    return const SafeArea(
+      child: EmptyState(
+        icon: AppIcons.shieldCheck,
+        title: '验证器 · 即将推出',
+        message: '两步验证码，加密保存在本机，不联网',
+      ),
     );
   }
 }

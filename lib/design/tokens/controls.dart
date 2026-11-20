@@ -105,4 +105,13 @@ class ControlSizes {
 
   /// 侧栏右边拖动改宽度的区域宽度
   static const double resizeHandleWidth = 8;
+
+  /// 「mac 圆点」窗口按钮：直径、间距、悬停时显示的符号大小（原型：12、8）
+  static const double windowDot = 12;
+  static const double windowDotGap = 8;
+  static const double windowDotGlyph = 8;
+
+  /// 「Windows 原生」窗口按钮：宽度（高度和标题栏一样）、符号大小
+  static const double captionButtonWidth = 46;
+  static const double captionGlyph = 12;
 }

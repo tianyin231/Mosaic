@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mosaic/app/router.dart';
 import 'package:mosaic/app/theme_crossfade.dart';
 import 'package:mosaic/core/platform/form_factor.dart';
+import 'package:mosaic/core/platform/window/desktop_window.dart';
 import 'package:mosaic/design/theme/app_defaults.dart';
 import 'package:mosaic/design/theme/app_theme.dart';
 import 'package:mosaic/design/theme/appearance.dart';
@@ -21,9 +22,13 @@ class MosaicApp extends ConsumerStatefulWidget {
 class _MosaicAppState extends ConsumerState<MosaicApp>
     with WidgetsBindingObserver {
   final GlobalKey<ThemeCrossfadeState> _crossfade = GlobalKey();
-  AppearanceSettings? _themesFor;
+  (AppearanceSettings, bool)? _themesFor;
   late ThemeData _light;
   late ThemeData _dark;
+
+  /// 系统实际用上的窗口材质（不支持时会退回不透明）
+  WindowMaterial _appliedMaterial = WindowMaterial.opaque;
+  (WindowMaterial, bool)? _requestedMaterial;
 
   @override
   void initState() {
@@ -37,20 +42,45 @@ class _MosaicAppState extends ConsumerState<MosaicApp>
     super.dispose();
   }
 
-  /// 跟随系统时，系统切换了浅色/深色：在界面换色之前拍下旧画面
+  /// 系统切换了浅色/深色：跟随系统时在界面换色之前拍下旧画面；窗口材质的底色也要跟着换
   @override
   void didChangePlatformBrightness() {
     if (ref.read(appearanceProvider).themeMode == ThemeMode.system) {
       _crossfade.currentState?.captureBeforeChange();
     }
+    setState(() {});
   }
 
-  /// 外观设置变了才重新生成主题；没变时传同一个主题对象，别的原因引起的重建不会白白换主题。
+  bool _isDark(ThemeMode mode) => switch (mode) {
+    ThemeMode.light => false,
+    ThemeMode.dark => true,
+    ThemeMode.system =>
+      WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+          Brightness.dark,
+  };
+
+  /// 把窗口材质交给系统（只在电脑上）。设置或浅色/深色变了才重新设置。
+  void _syncWindowMaterial(AppearanceSettings appearance) {
+    final window = ref.read(desktopWindowProvider);
+    if (window == null) return;
+    final request = (appearance.windowMaterial, _isDark(appearance.themeMode));
+    if (request == _requestedMaterial) return;
+    _requestedMaterial = request;
+    window.setMaterial(request.$1, dark: request.$2).then((applied) {
+      if (!mounted || _requestedMaterial != request) return;
+      if (applied != _appliedMaterial) {
+        setState(() => _appliedMaterial = applied);
+      }
+    });
+  }
+
+  /// 外观设置或窗口材质变了才重新生成主题；没变时传同一个主题对象，别的原因引起的重建不会白白换主题。
   void _updateThemes(AppearanceSettings appearance) {
-    if (appearance == _themesFor) return;
-    _themesFor = appearance;
-    // 窗口材质（P1-6）和背景图（P1-7）还没做，窗口是不透明的，所以透明度先不生效
-    const seeThrough = false;
+    // 窗口能透出桌面（材质不是「不透明」）时，透明度才生效。P1-7 加上背景图后，有背景图时也算
+    final seeThrough = _appliedMaterial != WindowMaterial.opaque;
+    final key = (appearance, seeThrough);
+    if (key == _themesFor) return;
+    _themesFor = key;
     final formFactor = currentFormFactor;
     _light = AppTheme.build(
       brightness: Brightness.light,
@@ -79,6 +109,7 @@ class _MosaicAppState extends ConsumerState<MosaicApp>
     });
     final appearance = ref.watch(appearanceProvider);
     final router = ref.watch(routerProvider);
+    _syncWindowMaterial(appearance);
     _updateThemes(appearance);
 
     return MaterialApp.router(
