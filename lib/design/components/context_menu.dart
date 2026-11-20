@@ -277,6 +277,7 @@ class _MenuItemView extends StatelessWidget {
         return DisabledFade(
           disabled: !item.enabled,
           child: AnimatedSurface(
+            stateKey: states.key,
             radius: radius,
             color: active ? c.fillStrong : const Color(0x00000000),
             child: SizedBox(

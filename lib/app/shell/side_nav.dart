@@ -164,6 +164,7 @@ class _SidebarItem extends StatelessWidget {
           visible: states.contains(WidgetState.focused),
           radius: t.radii.md,
           child: AnimatedSurface(
+            stateKey: (states.key, selected),
             radius: t.radii.md,
             color: selected
                 ? c.fillStrong
@@ -274,6 +275,7 @@ class _RailItem extends StatelessWidget {
               visible: states.contains(WidgetState.focused),
               radius: t.radii.md,
               child: AnimatedSurface(
+                stateKey: (states.key, selected),
                 radius: t.radii.md,
                 color: selected
                     ? c.fillStrong

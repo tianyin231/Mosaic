@@ -72,6 +72,7 @@ class AppButton extends StatelessWidget {
             visible: states.contains(WidgetState.focused),
             radius: t.radii.sm,
             child: AnimatedSurface(
+              stateKey: states.key,
               radius: t.radii.sm,
               color: bg,
               child: SizedBox(
@@ -191,6 +192,7 @@ class AppIconButton extends StatelessWidget {
               visible: states.contains(WidgetState.focused),
               radius: t.radii.sm,
               child: AnimatedSurface(
+                stateKey: states.key,
                 radius: t.radii.sm,
                 color: bg,
                 child: SizedBox.square(

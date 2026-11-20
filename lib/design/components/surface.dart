@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -84,28 +85,72 @@ class AppSurface extends StatelessWidget {
   }
 }
 
-/// 底色变化时用 micro（120ms）渐变过去，不是一下跳变。悬停、按下这类状态变化用它。
-class AnimatedSurface extends StatelessWidget {
+/// 交互状态变化时（悬停、按下、选中……），底色用 micro（120ms）渐变过去，不是一下跳变。
+///
+/// 只有 [stateKey] 变了才播放渐变。如果只是颜色变了、状态没变（比如切换浅色/深色时
+/// 整个主题在渐变），颜色直接跟上，不再叠一层动画——否则主题渐变的每一帧都会让
+/// 每个按钮重新开始一段动画，切换主题时会卡。
+class AnimatedSurface extends StatefulWidget {
   const AnimatedSurface({
     super.key,
     required this.radius,
     required this.color,
+    this.stateKey,
     this.child,
   });
 
   final double radius;
   final Color color;
+
+  /// 交互状态，比如 `(states.key, selected)`。为 null 时从不播放渐变
+  final Object? stateKey;
+
   final Widget? child;
 
   @override
+  State<AnimatedSurface> createState() => _AnimatedSurfaceState();
+}
+
+class _AnimatedSurfaceState extends State<AnimatedSurface>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _anim = AnimationController(
+    vsync: this,
+    duration: AppMotion.micro,
+    value: 1,
+  );
+  late Color _from = widget.color;
+
+  Color _shown(Color target) => _anim.isAnimating
+      ? Color.lerp(_from, target, AppMotion.microCurve.transform(_anim.value))!
+      : target;
+
+  @override
+  void didUpdateWidget(AnimatedSurface oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.stateKey != widget.stateKey &&
+        widget.stateKey != null &&
+        oldWidget.color != widget.color) {
+      _from = _shown(oldWidget.color);
+      _anim.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return TweenAnimationBuilder<Color?>(
-      tween: ColorTween(end: color),
-      duration: AppMotion.micro,
-      curve: AppMotion.microCurve,
-      builder: (context, value, child) =>
-          AppSurface(radius: radius, color: value, child: child),
-      child: child,
+    return AnimatedBuilder(
+      animation: _anim,
+      builder: (context, child) => AppSurface(
+        radius: widget.radius,
+        color: _shown(widget.color),
+        child: child,
+      ),
+      child: widget.child,
     );
   }
 }
@@ -196,6 +241,64 @@ ui.ImageFilter _glassFilter(double sigma, double saturation) {
   );
 }
 
+/// 一个尺寸 + 圆角对应的各种路径，算一次以后缓存起来。
+///
+/// 主题渐变、悬停变色时，每一帧都要重画，但形状本身没变。
+/// 高光和阴影裁剪要做路径「相减」运算，比较耗时，所以只算一次。
+class _Geometry {
+  _Geometry(Size size, this.radius) : rect = Offset.zero & size {
+    shape = AppShape.path(rect, radius);
+  }
+
+  final Rect rect;
+  final double radius;
+  late final Path shape;
+
+  /// 描边：沿着往里缩 0.5px 的轮廓画 1px 的线，正好是贴着内边缘的 1px（不用做相减运算）
+  late final Path stroke = AppShape.path(
+    rect.deflate(0.5),
+    math.max(0, radius - 0.5),
+  );
+
+  /// 形状减去「往下挪 1px 的形状」= 顶部一条贴着圆角走的细线
+  late final Path highlight = Path.combine(
+    PathOperation.difference,
+    shape,
+    shape.shift(const Offset(0, 1)),
+  );
+
+  final Map<double, Path> _shadowClips = {};
+  final Map<(Offset, double), Path> _shadowShapes = {};
+
+  /// 阴影的裁剪区：一个足够大的矩形挖掉形状本身
+  Path shadowClip(double reach) => _shadowClips[reach] ??= Path.combine(
+    PathOperation.difference,
+    Path()..addRect(rect.inflate(reach + 1)),
+    shape,
+  );
+
+  /// 某一层阴影的形状（按偏移和扩散调整过）
+  Path shadowShape(Offset offset, double spread) =>
+      _shadowShapes[(offset, spread)] ??= AppShape.path(
+        rect.shift(offset).inflate(spread),
+        math.max(0, radius + spread),
+      );
+
+  static final LinkedHashMap<(double, double, double), _Geometry> _cache =
+      LinkedHashMap();
+  static const int _cacheLimit = 256;
+
+  /// 取缓存（最近用过的留下，最多 256 个）。
+  static _Geometry of(Size size, double radius) {
+    final key = (size.width, size.height, radius);
+    final hit = _cache.remove(key);
+    if (hit != null) return _cache[key] = hit;
+    final created = _cache[key] = _Geometry(size, radius);
+    if (_cache.length > _cacheLimit) _cache.remove(_cache.keys.first);
+    return created;
+  }
+}
+
 /// 画底色、描边和顶部高光。这三样都在形状里面，内容盖在它们上面。
 class _FacePainter extends CustomPainter {
   const _FacePainter({
@@ -213,28 +316,21 @@ class _FacePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    final rect = Offset.zero & size;
-    final shape = AppShape.path(rect, radius);
+    final g = _Geometry.of(size, radius);
     if (color != null && color!.a > 0) {
-      canvas.drawPath(shape, Paint()..color = color!);
+      canvas.drawPath(g.shape, Paint()..color = color!);
     }
     if (strokeColor != null && strokeColor!.a > 0) {
-      final inner = AppShape.path(rect.deflate(1), math.max(0, radius - 1));
       canvas.drawPath(
-        Path.combine(PathOperation.difference, shape, inner),
-        Paint()..color = strokeColor!,
+        g.stroke,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = strokeColor!,
       );
     }
     if (highlightColor != null && highlightColor!.a > 0) {
-      // 形状减去「往下挪 1px 的形状」= 顶部一条贴着圆角走的细线
-      canvas.drawPath(
-        Path.combine(
-          PathOperation.difference,
-          shape,
-          shape.shift(const Offset(0, 1)),
-        ),
-        Paint()..color = highlightColor!,
-      );
+      canvas.drawPath(g.highlight, Paint()..color = highlightColor!);
     }
   }
 
@@ -256,7 +352,7 @@ class _OuterShadowPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    final rect = Offset.zero & size;
+    final g = _Geometry.of(size, radius);
     var reach = 0.0;
     for (final s in shadows) {
       reach = math.max(
@@ -265,19 +361,9 @@ class _OuterShadowPainter extends CustomPainter {
       );
     }
     canvas.save();
-    canvas.clipPath(
-      Path.combine(
-        PathOperation.difference,
-        Path()..addRect(rect.inflate(reach + 1)),
-        AppShape.path(rect, radius),
-      ),
-    );
+    canvas.clipPath(g.shadowClip(reach.ceilToDouble()));
     for (final s in shadows) {
-      final r = rect.shift(s.offset).inflate(s.spreadRadius);
-      canvas.drawPath(
-        AppShape.path(r, math.max(0, radius + s.spreadRadius)),
-        s.toPaint(),
-      );
+      canvas.drawPath(g.shadowShape(s.offset, s.spreadRadius), s.toPaint());
     }
     canvas.restore();
   }

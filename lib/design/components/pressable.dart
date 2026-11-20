@@ -284,3 +284,9 @@ class DisabledFade extends StatelessWidget {
       ? Opacity(opacity: ControlSizes.disabledOpacity, child: child)
       : child;
 }
+
+/// 把一组状态变成一个可以比较的数字（同样的状态得到同样的数字）。
+/// 给 AnimatedSurface 的 stateKey 用。
+extension WidgetStatesKey on Set<WidgetState> {
+  int get key => fold(0, (k, state) => k | (1 << state.index));
+}

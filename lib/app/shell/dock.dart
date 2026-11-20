@@ -126,6 +126,7 @@ class _DockItem extends StatelessWidget {
           visible: states.contains(WidgetState.focused),
           radius: ControlSizes.dockItemHeight / 2,
           child: AnimatedSurface(
+            stateKey: (states.key, selected),
             radius: ControlSizes.dockItemHeight / 2,
             color: selected
                 ? c.fillStrong
