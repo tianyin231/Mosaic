@@ -1,27 +1,44 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/app/router.dart';
+import 'package:mosaic/core/platform/form_factor.dart';
+import 'package:mosaic/design/theme/app_theme.dart';
+import 'package:mosaic/design/theme/appearance.dart';
+import 'package:mosaic/design/tokens/motion.dart';
 
-/// Mosaic 的根组件。
+/// Mosaic 的根组件：根据外观设置生成浅色/深色主题，挂上路由。
 ///
-/// Phase 0 只是一个占位外壳，用来确认项目能在各个平台上跑起来。
-/// Phase 1 会接入设计系统的主题（P1-2）、响应式外壳（P1-5）和模块注册表（P1-4）。
-class MosaicApp extends StatelessWidget {
+/// 之后会接入响应式外壳（P1-5）和模块注册表（P1-4）。
+class MosaicApp extends ConsumerWidget {
   const MosaicApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appearance = ref.watch(appearanceProvider);
+    final formFactor = currentFormFactor;
+    // 窗口材质（P1-6）和背景图（P1-7）还没做，窗口是不透明的，所以透明度先不生效
+    const seeThrough = false;
+
     return MaterialApp.router(
       title: 'Mosaic',
       debugShowCheckedModeBanner: false,
       routerConfig: appRouter,
-      themeMode: ThemeMode.system,
-      // 设计系统（P1-2）完成前的临时主题：只关掉 Material 水波纹
-      theme: ThemeData(splashFactory: NoSplash.splashFactory),
-      darkTheme: ThemeData(
-        brightness: Brightness.dark,
-        splashFactory: NoSplash.splashFactory,
+      themeMode: appearance.themeMode,
+      theme: AppTheme.build(
+        brightness: Brightness.light,
+        settings: appearance,
+        formFactor: formFactor,
+        seeThrough: seeThrough,
       ),
+      darkTheme: AppTheme.build(
+        brightness: Brightness.dark,
+        settings: appearance,
+        formFactor: formFactor,
+        seeThrough: seeThrough,
+      ),
+      themeAnimationDuration: AppMotion.standard,
+      themeAnimationCurve: AppMotion.standardCurve,
     );
   }
 }

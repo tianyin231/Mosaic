@@ -1,0 +1,226 @@
+import 'dart:ui';
+
+import 'package:flutter/foundation.dart';
+
+import 'package:mosaic/design/tokens/color_math.dart';
+
+/// 颜色 tokens（DESIGN.md 第 2 节）。
+///
+/// 用 [AppColors.resolve] 按「浅色/深色 + 强调色 + 透明度」算出一整套颜色。
+/// 界面代码通过 `context.tokens.colors` 取色，不要直接写颜色值。
+@immutable
+class AppColors {
+  const AppColors({
+    required this.bgBase,
+    required this.bgSurface,
+    required this.bgElevated,
+    required this.content,
+    required this.card,
+    required this.cardStroke,
+    required this.windowStroke,
+    required this.scrim,
+    required this.separator,
+    required this.highlight,
+    required this.fill,
+    required this.fillStrong,
+    required this.thumb,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.textTertiary,
+    required this.accent,
+    required this.accentFill,
+    required this.onAccent,
+    required this.accentInk,
+    required this.accentSoft,
+    required this.success,
+    required this.warning,
+    required this.danger,
+  });
+
+  /// 按设置算出一整套颜色。
+  ///
+  /// - [accent]：用户选的强调色（深色模式下会自动和白色混合 12% 提亮）
+  /// - [transparency]：**实际生效的**透明度，0–0.9。窗口不透明又没有背景图时应传 0（DESIGN.md 7.2）
+  factory AppColors.resolve({
+    required Brightness brightness,
+    required Color accent,
+    double transparency = 0,
+  }) {
+    final dark = brightness == Brightness.dark;
+    final t = transparency.clamp(0.0, 0.9);
+    final bgBase = dark ? const Color(0xFF141416) : const Color(0xFFF4F4F6);
+    final bgSurface = dark ? const Color(0xFF1E1E21) : const Color(0xFFFFFFFF);
+    final textPrimary = dark
+        ? const Color(0xFFF2F2F4)
+        : const Color(0xFF1C1C1E);
+
+    final accentColors = _AccentColors.resolve(
+      accent: accent,
+      dark: dark,
+      surface: bgSurface,
+      darkText: const Color(0xFF1C1C1E),
+    );
+
+    return AppColors(
+      bgBase: bgBase,
+      bgSurface: bgSurface,
+      bgElevated: dark ? const Color(0xFF28282C) : const Color(0xFFFFFFFF),
+      content: bgBase.withValues(alpha: 1 - t),
+      card: bgSurface.withValues(alpha: 1 - t * 0.25),
+      cardStroke: dark ? const Color(0x0FFFFFFF) : const Color(0x0D000000),
+      windowStroke: dark ? const Color(0x1AFFFFFF) : const Color(0x1A000000),
+      scrim: dark ? const Color(0x73000000) : const Color(0x2E000000),
+      separator: dark ? const Color(0x17FFFFFF) : const Color(0x14000000),
+      highlight: dark ? const Color(0x12FFFFFF) : const Color(0x99FFFFFF),
+      fill: dark ? const Color(0x12FFFFFF) : const Color(0x0D000000),
+      fillStrong: dark ? const Color(0x21FFFFFF) : const Color(0x17000000),
+      thumb: dark ? const Color(0xFF3A3A3F) : const Color(0xFFFFFFFF),
+      textPrimary: textPrimary,
+      textSecondary: dark ? const Color(0xFFA0A0A8) : const Color(0xFF6B6B72),
+      textTertiary: dark ? const Color(0xFF6A6A72) : const Color(0xFFA5A5AD),
+      accent: accentColors.base,
+      accentFill: accentColors.fill,
+      onAccent: accentColors.on,
+      accentInk: accentColors.ink,
+      accentSoft: accentColors.base.withValues(alpha: dark ? 0.22 : 0.12),
+      success: dark ? const Color(0xFF3DD06C) : const Color(0xFF2DB55D),
+      warning: dark ? const Color(0xFFFFB340) : const Color(0xFFE8930C),
+      danger: dark ? const Color(0xFFFF6369) : const Color(0xFFE5484D),
+    );
+  }
+
+  /// 窗口和页面的最底层（不透明）
+  final Color bgBase;
+
+  /// 卡片、列表区域（不透明）
+  final Color bgSurface;
+
+  /// 弹窗、菜单
+  final Color bgElevated;
+
+  /// 内容区底色 = bgBase × (1 − 透明度)（DESIGN.md 7.1 第 3 层）
+  final Color content;
+
+  /// 卡片 = surface × (1 − 透明度 × 0.25)
+  final Color card;
+
+  /// 卡片的 1px 描边（原型：浅色黑 5%，深色白 6%）
+  final Color cardStroke;
+
+  /// 桌面窗口的 1px 描边
+  final Color windowStroke;
+
+  /// 弹窗后面的遮罩
+  final Color scrim;
+
+  /// 分割线、浮层描边
+  final Color separator;
+
+  /// 浮层顶部 1px 高光
+  final Color highlight;
+
+  /// 按钮和输入框的底色、悬停
+  final Color fill;
+
+  /// 按下、侧栏选中项、进度条底
+  final Color fillStrong;
+
+  /// 分段控件里的选中块
+  final Color thumb;
+
+  final Color textPrimary;
+  final Color textSecondary;
+
+  /// 提示、禁用
+  final Color textTertiary;
+
+  /// 强调色本身（深色模式下已提亮）。用于选中指示、进度条、开关等「色块」
+  final Color accent;
+
+  /// 强调色按钮的底色：白字对比度不够时，会比 [accent] 稍深一点
+  final Color accentFill;
+
+  /// 强调色按钮上的文字和图标颜色
+  final Color onAccent;
+
+  /// 强调色当文字或图标用时的颜色，和卡片底色对比度 ≥ 4.5
+  final Color accentInk;
+
+  /// 选中的列表项、图标底色
+  final Color accentSoft;
+
+  final Color success;
+  final Color warning;
+  final Color danger;
+
+  /// 浅色和深色之间的过渡（切换主题时的动画会用到）。
+  static AppColors lerp(AppColors a, AppColors b, double t) {
+    Color c(Color x, Color y) => Color.lerp(x, y, t)!;
+    return AppColors(
+      bgBase: c(a.bgBase, b.bgBase),
+      bgSurface: c(a.bgSurface, b.bgSurface),
+      bgElevated: c(a.bgElevated, b.bgElevated),
+      content: c(a.content, b.content),
+      card: c(a.card, b.card),
+      cardStroke: c(a.cardStroke, b.cardStroke),
+      windowStroke: c(a.windowStroke, b.windowStroke),
+      scrim: c(a.scrim, b.scrim),
+      separator: c(a.separator, b.separator),
+      highlight: c(a.highlight, b.highlight),
+      fill: c(a.fill, b.fill),
+      fillStrong: c(a.fillStrong, b.fillStrong),
+      thumb: c(a.thumb, b.thumb),
+      textPrimary: c(a.textPrimary, b.textPrimary),
+      textSecondary: c(a.textSecondary, b.textSecondary),
+      textTertiary: c(a.textTertiary, b.textTertiary),
+      accent: c(a.accent, b.accent),
+      accentFill: c(a.accentFill, b.accentFill),
+      onAccent: c(a.onAccent, b.onAccent),
+      accentInk: c(a.accentInk, b.accentInk),
+      accentSoft: c(a.accentSoft, b.accentSoft),
+      success: c(a.success, b.success),
+      warning: c(a.warning, b.warning),
+      danger: c(a.danger, b.danger),
+    );
+  }
+}
+
+/// 强调色的派生颜色（DESIGN.md 第 2 节「强调色按钮的文字颜色」）。
+class _AccentColors {
+  const _AccentColors(this.base, this.fill, this.on, this.ink);
+
+  factory _AccentColors.resolve({
+    required Color accent,
+    required bool dark,
+    required Color surface,
+    required Color darkText,
+  }) {
+    const white = ColorMath.white;
+    final opaque = accent.withValues(alpha: 1);
+    final base = dark ? ColorMath.mix(opaque, white, 0.12) : opaque;
+
+    var fill = base;
+    var on = white;
+    if (ColorMath.contrast(white, base) >= 4.5) {
+      on = white;
+    } else if (ColorMath.luminance(base) >= 0.3 &&
+        ColorMath.contrast(darkText, base) >= 4.5) {
+      on = darkText;
+    } else {
+      fill = ColorMath.towards(base, white, 4.5, ColorMath.black);
+    }
+
+    final ink = ColorMath.towards(
+      base,
+      surface,
+      4.5,
+      dark ? white : ColorMath.black,
+    );
+    return _AccentColors(base, fill, on, ink);
+  }
+
+  final Color base;
+  final Color fill;
+  final Color on;
+  final Color ink;
+}

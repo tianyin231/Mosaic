@@ -1,0 +1,57 @@
+import 'package:mosaic/core/platform/form_factor.dart';
+
+/// 导航方式，按窗口宽度决定（DESIGN.md 第 9 节）。
+enum NavStyle {
+  /// 宽度 < 600：底部悬浮 Dock
+  dock,
+
+  /// 600 ≤ 宽度 < 1000：图标侧栏
+  rail,
+
+  /// 宽度 ≥ 1000：完整侧栏
+  sidebar,
+}
+
+/// 布局 tokens：断点、侧栏宽度、页面边距、最小点击区域（DESIGN.md 第 4、9 节）。
+abstract final class AppLayout {
+  /// 小于这个宽度用 Dock
+  static const double dockMaxWidth = 600;
+
+  /// 达到这个宽度用完整侧栏
+  static const double sidebarMinWidth = 1000;
+
+  static const double railWidth = 64;
+  static const double sidebarWidth = 220;
+  static const double sidebarMinDragWidth = 200;
+  static const double sidebarMaxDragWidth = 280;
+
+  /// 阅读类页面的内容最大宽度
+  static const double readableMaxWidth = 720;
+
+  /// 按窗口宽度选导航方式。只看宽度，不看平台。
+  static NavStyle navStyleFor(double width) {
+    if (width < dockMaxWidth) return NavStyle.dock;
+    if (width < sidebarMinWidth) return NavStyle.rail;
+    return NavStyle.sidebar;
+  }
+
+  /// 页面左右边距：手机 16，桌面 24
+  static double pageInset(FormFactor formFactor) =>
+      formFactor == FormFactor.mobile ? 16 : 24;
+
+  /// 可点击区域的最小边长：手机 44，桌面 28
+  static double minHitTarget(FormFactor formFactor) =>
+      formFactor == FormFactor.mobile ? 44 : 28;
+}
+
+/// 图标尺寸（DESIGN.md 第 10 节）。
+abstract final class AppIconSizes {
+  /// 桌面列表
+  static const double list = 16;
+
+  /// 工具栏
+  static const double toolbar = 20;
+
+  /// 手机导航
+  static const double mobileNav = 24;
+}
