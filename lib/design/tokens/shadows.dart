@@ -16,6 +16,7 @@ class AppShadows {
     required this.modal,
     required this.window,
     required this.thumb,
+    required this.knob,
   });
 
   factory AppShadows.of(Brightness brightness) {
@@ -31,6 +32,7 @@ class AppShadows {
               _shadow(1, 2, 0.12),
               const BoxShadow(color: Color(0x0F000000), spreadRadius: 0.5),
             ],
+      knob: <BoxShadow>[_shadow(1, 3, 0.25)],
     );
   }
 
@@ -49,6 +51,9 @@ class AppShadows {
   /// 分段控件的选中块
   final List<BoxShadow> thumb;
 
+  /// 开关的圆形滑块
+  final List<BoxShadow> knob;
+
   static AppShadows lerp(AppShadows a, AppShadows b, double t) {
     List<BoxShadow> l(List<BoxShadow> x, List<BoxShadow> y) =>
         BoxShadow.lerpList(x, y, t)!;
@@ -58,6 +63,7 @@ class AppShadows {
       modal: l(a.modal, b.modal),
       window: l(a.window, b.window),
       thumb: l(a.thumb, b.thumb),
+      knob: l(a.knob, b.knob),
     );
   }
 

@@ -28,6 +28,12 @@ abstract final class AppLayout {
   /// 阅读类页面的内容最大宽度
   static const double readableMaxWidth = 720;
 
+  /// 宽屏上居中弹窗的最大宽度
+  static const double dialogMaxWidth = 480;
+
+  /// 手机上底部 Sheet 最多占屏幕高度的比例
+  static const double sheetMaxHeightFactor = 0.9;
+
   /// 按窗口宽度选导航方式。只看宽度，不看平台。
   static NavStyle navStyleFor(double width) {
     if (width < dockMaxWidth) return NavStyle.dock;

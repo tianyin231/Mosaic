@@ -24,17 +24,21 @@ class AppColors {
     required this.fill,
     required this.fillStrong,
     required this.thumb,
+    required this.knob,
     required this.textPrimary,
     required this.textSecondary,
     required this.textTertiary,
     required this.accent,
     required this.accentFill,
+    required this.accentFillHover,
+    required this.accentFillPressed,
     required this.onAccent,
     required this.accentInk,
     required this.accentSoft,
     required this.success,
     required this.warning,
     required this.danger,
+    required this.dangerInk,
   });
 
   /// 按设置算出一整套颜色。
@@ -53,6 +57,7 @@ class AppColors {
     final textPrimary = dark
         ? const Color(0xFFF2F2F4)
         : const Color(0xFF1C1C1E);
+    final danger = dark ? const Color(0xFFFF6369) : const Color(0xFFE5484D);
 
     final accentColors = _AccentColors.resolve(
       accent: accent,
@@ -75,17 +80,33 @@ class AppColors {
       fill: dark ? const Color(0x12FFFFFF) : const Color(0x0D000000),
       fillStrong: dark ? const Color(0x21FFFFFF) : const Color(0x17000000),
       thumb: dark ? const Color(0xFF3A3A3F) : const Color(0xFFFFFFFF),
+      knob: const Color(0xFFFFFFFF),
       textPrimary: textPrimary,
       textSecondary: dark ? const Color(0xFFA0A0A8) : const Color(0xFF6B6B72),
       textTertiary: dark ? const Color(0xFF6A6A72) : const Color(0xFFA5A5AD),
       accent: accentColors.base,
       accentFill: accentColors.fill,
+      // 悬停：往文字色的方向混 10%；按下：叠一层黑 12%，稍微变暗（DESIGN.md 第 8 节）
+      accentFillHover: Color.alphaBlend(
+        accentColors.on.withValues(alpha: 0.10),
+        accentColors.fill,
+      ),
+      accentFillPressed: Color.alphaBlend(
+        const Color(0x1F000000),
+        accentColors.fill,
+      ),
       onAccent: accentColors.on,
       accentInk: accentColors.ink,
       accentSoft: accentColors.base.withValues(alpha: dark ? 0.22 : 0.12),
       success: dark ? const Color(0xFF3DD06C) : const Color(0xFF2DB55D),
       warning: dark ? const Color(0xFFFFB340) : const Color(0xFFE8930C),
-      danger: dark ? const Color(0xFFFF6369) : const Color(0xFFE5484D),
+      danger: danger,
+      dangerInk: ColorMath.towards(
+        danger,
+        bgSurface,
+        4.5,
+        dark ? ColorMath.white : ColorMath.black,
+      ),
     );
   }
 
@@ -128,6 +149,9 @@ class AppColors {
   /// 分段控件里的选中块
   final Color thumb;
 
+  /// 开关的圆形滑块（浅色深色都是白色）
+  final Color knob;
+
   final Color textPrimary;
   final Color textSecondary;
 
@@ -140,6 +164,10 @@ class AppColors {
   /// 强调色按钮的底色：白字对比度不够时，会比 [accent] 稍深一点
   final Color accentFill;
 
+  /// 强调色按钮悬停、按下时的底色
+  final Color accentFillHover;
+  final Color accentFillPressed;
+
   /// 强调色按钮上的文字和图标颜色
   final Color onAccent;
 
@@ -151,7 +179,12 @@ class AppColors {
 
   final Color success;
   final Color warning;
+
+  /// 危险色本身（色块、图标底色）
   final Color danger;
+
+  /// 危险色当文字或图标用时的颜色，和卡片底色对比度 ≥ 4.5（和 accentInk 同样的算法）
+  final Color dangerInk;
 
   /// 浅色和深色之间的过渡（切换主题时的动画会用到）。
   static AppColors lerp(AppColors a, AppColors b, double t) {
@@ -170,17 +203,21 @@ class AppColors {
       fill: c(a.fill, b.fill),
       fillStrong: c(a.fillStrong, b.fillStrong),
       thumb: c(a.thumb, b.thumb),
+      knob: c(a.knob, b.knob),
       textPrimary: c(a.textPrimary, b.textPrimary),
       textSecondary: c(a.textSecondary, b.textSecondary),
       textTertiary: c(a.textTertiary, b.textTertiary),
       accent: c(a.accent, b.accent),
       accentFill: c(a.accentFill, b.accentFill),
+      accentFillHover: c(a.accentFillHover, b.accentFillHover),
+      accentFillPressed: c(a.accentFillPressed, b.accentFillPressed),
       onAccent: c(a.onAccent, b.onAccent),
       accentInk: c(a.accentInk, b.accentInk),
       accentSoft: c(a.accentSoft, b.accentSoft),
       success: c(a.success, b.success),
       warning: c(a.warning, b.warning),
       danger: c(a.danger, b.danger),
+      dangerInk: c(a.dangerInk, b.dangerInk),
     );
   }
 }

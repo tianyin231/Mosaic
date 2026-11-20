@@ -1,0 +1,94 @@
+import 'package:flutter/foundation.dart';
+
+import 'package:mosaic/core/platform/form_factor.dart';
+
+/// 基础控件的尺寸（DESIGN.md 第 14 节），电脑和手机各一套。
+///
+/// 电脑的数值来自 P1-1 原型；手机上可点击的东西至少 44 高（DESIGN.md 第 9 节）。
+@immutable
+class ControlSizes {
+  const ControlSizes._({
+    required this.buttonHeight,
+    required this.buttonPadding,
+    required this.iconButton,
+    required this.fieldHeight,
+    required this.segmentedHeight,
+    required this.switchWidth,
+    required this.switchHeight,
+    required this.menuItemHeight,
+    required this.toastHeight,
+  });
+
+  static ControlSizes of(FormFactor formFactor) =>
+      formFactor == FormFactor.mobile ? mobile : desktop;
+
+  static const ControlSizes desktop = ControlSizes._(
+    buttonHeight: 32,
+    buttonPadding: 14,
+    iconButton: 28,
+    fieldHeight: 32,
+    segmentedHeight: 30,
+    switchWidth: 40,
+    switchHeight: 24,
+    menuItemHeight: 28,
+    toastHeight: 40,
+  );
+
+  static const ControlSizes mobile = ControlSizes._(
+    buttonHeight: 44,
+    buttonPadding: 18,
+    iconButton: 44,
+    fieldHeight: 44,
+    segmentedHeight: 36,
+    switchWidth: 50,
+    switchHeight: 30,
+    menuItemHeight: 44,
+    toastHeight: 48,
+  );
+
+  /// 按钮高度
+  final double buttonHeight;
+
+  /// 按钮左右内边距
+  final double buttonPadding;
+
+  /// 图标按钮的边长
+  final double iconButton;
+
+  /// 输入框高度
+  final double fieldHeight;
+
+  /// 分段控件的总高度（含 2px 内边距）
+  final double segmentedHeight;
+
+  /// 开关的宽和高；圆形滑块的直径 = 高 − 4
+  final double switchWidth;
+  final double switchHeight;
+
+  /// 菜单项高度
+  final double menuItemHeight;
+
+  /// 轻提示的高度
+  final double toastHeight;
+
+  /// 分段控件、开关里滑块和外框之间的间隙
+  static const double inset = 2;
+
+  /// 分段控件每一段的最小宽度
+  static const double segmentMinWidth = 56;
+
+  /// 菜单的最小、最大宽度
+  static const double menuMinWidth = 180;
+  static const double menuMaxWidth = 280;
+
+  /// Sheet 顶部拖动条的尺寸（原型：38 × 5）
+  static const double sheetHandleWidth = 38;
+  static const double sheetHandleHeight = 5;
+
+  /// 键盘焦点框：线宽和离控件的距离
+  static const double focusRingWidth = 2;
+  static const double focusRingGap = 2;
+
+  /// 禁用状态的不透明度
+  static const double disabledOpacity = 0.4;
+}

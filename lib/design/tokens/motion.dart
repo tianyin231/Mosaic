@@ -33,8 +33,26 @@ abstract final class AppMotion {
     dampingRatio: 0.75,
   );
 
+  /// Sheet 弹出和收起（原型：460ms，iOS 风格的减速曲线）
+  static const Duration sheet = Duration(milliseconds: 460);
+
+  /// 弹窗、命令面板、菜单这类浮层的出现（原型：240ms）
+  static const Duration popover = Duration(milliseconds: 240);
+
+  /// Sheet 和浮层用的曲线：开始快、结束很柔和（原型里的 cubic-bezier(0.32, 0.72, 0, 1)）
+  static const Curve popoverCurve = Cubic(0.32, 0.72, 0, 1);
+
+  /// 鼠标停在图标按钮上多久后显示文字提示
+  static const Duration tooltipDelay = Duration(milliseconds: 600);
+
+  /// 轻提示（Toast）显示多久后自动消失
+  static const Duration toastDuration = Duration(milliseconds: 2000);
+
   /// 按下时缩小到的比例
   static const double pressedScale = 0.97;
+
+  /// 弹窗、菜单出现时从这个比例放大到 1
+  static const double popoverEnterScale = 0.96;
 
   /// 切换模块时，新页面从这个比例放大到 1（同时淡入）
   static const double moduleEnterScale = 0.98;
