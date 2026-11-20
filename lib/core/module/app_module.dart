@@ -1,0 +1,46 @@
+import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:mosaic/core/module/module_context.dart';
+
+/// 模块协议：每个功能模块（音乐、文件、视频、2FA……）都实现这个类。
+///
+/// 规则（ARCHITECTURE.md 第 4 节、ADR-0002）：
+/// - 模块只能 import `core/` 和 `design/`，不能 import 别的模块
+/// - 模块入口文件是 `modules/<id>/<id>_module.dart`，在 `app/module_list.dart` 里登记一行就能用
+/// - 被禁用的模块不出现在导航里、不初始化，它的页面会被重定向到首页
+///
+/// 以后的任务会继续给它加「可选的」能力（都有默认实现，不影响已有模块）：
+/// 首页小组件（P1-8）、命令和全局搜索（P1-9）、「用…打开」（P3）。
+abstract class AppModule {
+  const AppModule();
+
+  /// 全局唯一的 id：一个小写英文单词（可以带数字），**定下来就永远不改**。
+  /// 数据目录、设置的命名空间、路由前缀都靠它。`shell` 是外壳自己用的，不能当模块 id。
+  String get id;
+
+  /// 显示的名字（导航、设置页里用）。P1-11 之后从文案文件里取
+  String title(BuildContext context);
+
+  /// 导航里的图标，平时用普通版
+  IconData get icon;
+
+  /// 选中时的图标，一般是实心版
+  IconData get selectedIcon => icon;
+
+  /// 能不能被用户关掉。首页、设置这种核心模块返回 false
+  bool get canDisable => true;
+
+  /// 第一次安装、用户还没设置过时，是不是默认打开
+  bool get enabledByDefault => true;
+
+  /// 模块的页面。每条路由的路径都必须是 `/<id>` 或以 `/<id>/` 开头
+  List<RouteBase> get routes;
+
+  /// 初始化：打开数据库、恢复状态等。**第一次真正用到这个模块时才调用**（懒初始化），
+  /// 调用前数据目录已经建好。抛出异常时会显示出错页面，用户可以重试
+  Future<void> init(ModuleContext context) async {}
+
+  /// 模块被关掉、或 App 退出时调用：关闭数据库、停止后台任务等
+  Future<void> dispose() async {}
+}
