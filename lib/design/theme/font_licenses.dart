@@ -1,0 +1,13 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+/// 把打包进 App 的字体的许可证登记到 Flutter 的许可证列表里，「关于」页的开源许可里能看到。
+///
+/// Inter 用的是 SIL Open Font License 1.1：可以免费随 App 发布，但要附上许可证原文。
+/// 在 `main()` 里调用一次；许可证文件只在用户打开许可证页面时才读取。
+void registerFontLicenses() {
+  LicenseRegistry.addLicense(() async* {
+    final text = await rootBundle.loadString('assets/fonts/inter/OFL.txt');
+    yield LicenseEntryWithLineBreaks(const <String>['Inter'], text);
+  });
+}
