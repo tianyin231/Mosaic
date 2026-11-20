@@ -5,9 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mosaic/app/app.dart';
 import 'package:mosaic/design/components/switch.dart';
 
+import '../helpers/app_harness.dart';
+
 void main() {
   testWidgets('App 能启动，首页是组件预览', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: MosaicApp()));
+    await tester.pumpWidget(
+      ProviderScope(overrides: testAppOverrides(), child: const MosaicApp()),
+    );
     await tester.pumpAndSettle();
     expect(find.text('组件预览'), findsOneWidget);
   });
@@ -16,7 +20,9 @@ void main() {
     testWidgets('组件预览在 ${size.width.toInt()} 宽的窗口里不报错，能滚到底', (tester) async {
       tester.view.physicalSize = size * tester.view.devicePixelRatio;
       addTearDown(tester.view.resetPhysicalSize);
-      await tester.pumpWidget(const ProviderScope(child: MosaicApp()));
+      await tester.pumpWidget(
+        ProviderScope(overrides: testAppOverrides(), child: const MosaicApp()),
+      );
       await tester.pumpAndSettle();
 
       await tester.scrollUntilVisible(

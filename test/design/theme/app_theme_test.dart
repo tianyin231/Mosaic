@@ -12,6 +12,8 @@ import 'package:mosaic/design/theme/appearance.dart';
 import 'package:mosaic/design/tokens/accent_presets.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 
+import '../../helpers/app_harness.dart';
+
 ThemeData build(
   Brightness brightness, {
   AppearanceSettings settings = const AppearanceSettings(),
@@ -93,8 +95,7 @@ void main() {
   });
 
   testWidgets('App 里能用 context.tokens 取到 tokens，改设置后主题跟着变', (tester) async {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
+    final container = testContainer();
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const MosaicApp()),
     );

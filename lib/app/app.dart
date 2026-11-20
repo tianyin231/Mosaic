@@ -10,13 +10,14 @@ import 'package:mosaic/design/tokens/motion.dart';
 
 /// Mosaic 的根组件：根据外观设置生成浅色/深色主题，挂上路由。
 ///
-/// 之后会接入响应式外壳（P1-5）和模块注册表（P1-4）。
+/// 路由由模块清单生成（见 router.dart）；之后会接入响应式外壳（P1-5）。
 class MosaicApp extends ConsumerWidget {
   const MosaicApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appearance = ref.watch(appearanceProvider);
+    final router = ref.watch(routerProvider);
     final formFactor = currentFormFactor;
     // 窗口材质（P1-6）和背景图（P1-7）还没做，窗口是不透明的，所以透明度先不生效
     const seeThrough = false;
@@ -24,7 +25,7 @@ class MosaicApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'Mosaic',
       debugShowCheckedModeBanner: false,
-      routerConfig: appRouter,
+      routerConfig: router,
       themeMode: appearance.themeMode,
       theme: AppTheme.build(
         brightness: Brightness.light,
