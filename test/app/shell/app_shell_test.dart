@@ -1,0 +1,152 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:mosaic/app/app.dart';
+import 'package:mosaic/app/router.dart';
+import 'package:mosaic/app/shell/dock.dart';
+import 'package:mosaic/app/shell/side_nav.dart';
+import 'package:mosaic/core/module/module_layout.dart';
+import 'package:mosaic/core/services/settings/key_value_store.dart';
+
+import '../../helpers/app_harness.dart';
+import '../../helpers/fake_module.dart';
+
+void main() {
+  Future<ProviderContainer> pumpShell(
+    WidgetTester tester, {
+    required Size size,
+    List<String> ids = const ['music', 'files'],
+    KeyValueStore? store,
+  }) async {
+    tester.view.physicalSize = size * tester.view.devicePixelRatio;
+    addTearDown(tester.view.resetPhysicalSize);
+    final container = ProviderContainer(
+      overrides: testAppOverrides(
+        modules: [for (final id in ids) FakeModule(id)],
+        store: store,
+      ),
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const MosaicApp()),
+    );
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  Future<void> resize(WidgetTester tester, Size size) async {
+    tester.view.physicalSize = size * tester.view.devicePixelRatio;
+    await tester.pumpAndSettle();
+  }
+
+  group('按窗口宽度选导航方式', () {
+    testWidgets('宽 ≥ 1000：完整侧栏', (tester) async {
+      await pumpShell(tester, size: const Size(1280, 800));
+      expect(find.byType(Sidebar), findsOneWidget);
+      expect(find.byType(NavRail), findsNothing);
+      expect(find.byType(Dock), findsNothing);
+      expect(find.text('假模块 music'), findsOneWidget);
+    });
+
+    testWidgets('600–1000：图标侧栏', (tester) async {
+      await pumpShell(tester, size: const Size(800, 700));
+      expect(find.byType(NavRail), findsOneWidget);
+      expect(find.byType(Sidebar), findsNothing);
+    });
+
+    testWidgets('< 600：底部 Dock', (tester) async {
+      await pumpShell(tester, size: const Size(390, 844));
+      expect(find.byType(Dock), findsOneWidget);
+      expect(find.byType(Sidebar), findsNothing);
+    });
+  });
+
+  testWidgets('点侧栏切换模块，工具栏显示模块名', (tester) async {
+    await pumpShell(tester, size: const Size(1280, 800));
+    await tester.tap(find.text('假模块 files'));
+    await tester.pumpAndSettle();
+    expect(find.text('files 的页面'), findsOneWidget);
+    // 侧栏一个 + 工具栏一个
+    expect(find.text('假模块 files'), findsNWidgets(2));
+  });
+
+  testWidgets('点 Dock 切换模块', (tester) async {
+    await pumpShell(tester, size: const Size(390, 844));
+    await tester.tap(find.bySemanticsLabel('假模块 music'));
+    await tester.pumpAndSettle();
+    expect(find.text('music 的页面'), findsOneWidget);
+  });
+
+  testWidgets('入口超过 5 个时，Dock 把后面的收进「更多」', (tester) async {
+    await pumpShell(
+      tester,
+      size: const Size(390, 844),
+      ids: const ['a', 'b', 'c', 'd', 'e'],
+    );
+    // 首页 + 5 个模块 = 6 个：显示前 4 个 + 更多
+    expect(find.text('更多'), findsOneWidget);
+    expect(find.text('假模块 d'), findsNothing);
+
+    await tester.tap(find.text('更多'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('假模块 e'));
+    await tester.pumpAndSettle();
+    expect(find.text('e 的页面'), findsOneWidget);
+  });
+
+  testWidgets('关掉的模块从导航里消失', (tester) async {
+    final c = await pumpShell(tester, size: const Size(1280, 800));
+    await c.read(moduleLayoutProvider.notifier).setEnabled('music', false);
+    await tester.pumpAndSettle();
+    expect(find.text('假模块 music'), findsNothing);
+    expect(find.text('假模块 files'), findsOneWidget);
+  });
+
+  testWidgets('切走再切回来，模块停在原来的页面；再点一次当前模块回到第一页', (tester) async {
+    final c = await pumpShell(tester, size: const Size(1280, 800));
+    c.read(routerProvider).go('/music/detail');
+    await tester.pumpAndSettle();
+    expect(find.text('music 的详情'), findsOneWidget);
+
+    await tester.tap(find.text('首页'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('假模块 music').first);
+    await tester.pumpAndSettle();
+    expect(find.text('music 的详情'), findsOneWidget);
+
+    await tester.tap(find.text('假模块 music').first);
+    await tester.pumpAndSettle();
+    expect(find.text('music 的页面'), findsOneWidget);
+  });
+
+  testWidgets('窗口拖窄变成 Dock 时，当前页面不变', (tester) async {
+    final c = await pumpShell(tester, size: const Size(1280, 800));
+    c.read(routerProvider).go('/music/detail');
+    await tester.pumpAndSettle();
+
+    await resize(tester, const Size(390, 844));
+    expect(find.byType(Dock), findsOneWidget);
+    expect(find.text('music 的详情'), findsOneWidget);
+  });
+
+  testWidgets('拖动侧栏右边缘改宽度，限制在 200–280，松手后保存', (tester) async {
+    final store = MemoryKeyValueStore();
+    await pumpShell(tester, size: const Size(1280, 800), store: store);
+    final sidebar = find.byType(Sidebar);
+    expect(tester.getSize(sidebar).width, 220);
+
+    final edge = tester.getTopRight(sidebar) + const Offset(-2, 300);
+    await tester.dragFrom(edge, const Offset(40, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(sidebar).width, closeTo(260, 1));
+
+    await tester.dragFrom(
+      tester.getTopRight(sidebar) + const Offset(-2, 300),
+      const Offset(200, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(sidebar).width, 280);
+    expect(store.get('shell.sidebarWidth'), 280);
+  });
+}

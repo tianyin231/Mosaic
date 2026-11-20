@@ -1,0 +1,298 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:mosaic/app/shell/shell_destinations.dart';
+import 'package:mosaic/core/services/settings/settings.dart';
+import 'package:mosaic/design/components/pressable.dart';
+import 'package:mosaic/design/components/surface.dart';
+import 'package:mosaic/design/components/tooltip.dart';
+import 'package:mosaic/design/theme/app_tokens.dart';
+import 'package:mosaic/design/tokens/controls.dart';
+import 'package:mosaic/design/tokens/layout.dart';
+import 'package:mosaic/design/tokens/spacing.dart';
+
+/// 完整侧栏的宽度（用户可以拖动右边缘调整，200–280，保存在 `shell.sidebarWidth`）。
+final sidebarWidthProvider = NotifierProvider<SidebarWidthController, double>(
+  SidebarWidthController.new,
+);
+
+class SidebarWidthController extends Notifier<double> {
+  static const String key = 'sidebarWidth';
+
+  @override
+  double build() {
+    final saved = ref
+        .watch(settingsServiceProvider)
+        .scope('shell')
+        .getDouble(key);
+    return _clamp(saved ?? AppLayout.sidebarWidth);
+  }
+
+  /// 拖动中：只改显示，不保存
+  void drag(double delta) => state = _clamp(state + delta);
+
+  /// 松手：保存
+  Future<void> save() =>
+      ref.read(settingsServiceProvider).scope('shell').setDouble(key, state);
+
+  static double _clamp(double w) =>
+      w.clamp(AppLayout.sidebarMinDragWidth, AppLayout.sidebarMaxDragWidth);
+}
+
+/// 完整侧栏（窗口宽度 ≥ 1000）：标题区 + 「模块」+ 入口列表；右边缘可以拖动改宽度。
+class Sidebar extends ConsumerWidget {
+  const Sidebar({
+    super.key,
+    required this.destinations,
+    required this.current,
+    required this.onSelect,
+  });
+
+  final List<ShellDestination> destinations;
+  final ShellDestination? current;
+  final ValueChanged<ShellDestination> onSelect;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens;
+    final width = ref.watch(sidebarWidthProvider);
+    return Stack(
+      children: [
+        GlassPanel(
+          kind: GlassKind.sidebar,
+          child: SizedBox(
+            width: width,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 标题区：P1-6 在这里放窗口按钮（mac 圆点）并支持拖动窗口
+                  SizedBox(
+                    height: AppLayout.titleBarHeight,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                      ),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Mosaic',
+                          style: t.text.callout.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.sm,
+                      AppSpacing.xs,
+                      AppSpacing.sm,
+                      AppSpacing.xs,
+                    ),
+                    child: Text(
+                      '模块',
+                      style: t.text.caption.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: t.colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                      children: [
+                        for (final d in destinations)
+                          _SidebarItem(
+                            destination: d,
+                            selected: d.id == current?.id,
+                            onTap: () => onSelect(d),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: 0,
+          bottom: 0,
+          right: 0,
+          width: ControlSizes.resizeHandleWidth,
+          child: MouseRegion(
+            cursor: SystemMouseCursors.resizeColumn,
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onHorizontalDragUpdate: (d) =>
+                  ref.read(sidebarWidthProvider.notifier).drag(d.delta.dx),
+              onHorizontalDragEnd: (_) =>
+                  ref.read(sidebarWidthProvider.notifier).save(),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SidebarItem extends StatelessWidget {
+  const _SidebarItem({
+    required this.destination,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final ShellDestination destination;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = t.colors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
+      child: Pressable(
+        onPressed: onTap,
+        selected: selected,
+        semanticLabel: destination.label,
+        builder: (context, states) => FocusRing(
+          visible: states.contains(WidgetState.focused),
+          radius: t.radii.md,
+          child: AnimatedSurface(
+            radius: t.radii.md,
+            color: selected
+                ? c.fillStrong
+                : states.contains(WidgetState.hovered)
+                ? c.fill
+                : const Color(0x00000000),
+            child: SizedBox(
+              height: t.density.sidebarRow,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                child: Row(
+                  children: [
+                    Icon(
+                      selected ? destination.selectedIcon : destination.icon,
+                      size: AppIconSizes.list,
+                      color: selected ? c.accentInk : c.textSecondary,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        destination.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.text.callout.copyWith(
+                          fontWeight: selected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 图标侧栏（窗口宽度 600–1000）：只有图标，鼠标停留时显示名字。
+class NavRail extends StatelessWidget {
+  const NavRail({
+    super.key,
+    required this.destinations,
+    required this.current,
+    required this.onSelect,
+  });
+
+  final List<ShellDestination> destinations;
+  final ShellDestination? current;
+  final ValueChanged<ShellDestination> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassPanel(
+      kind: GlassKind.sidebar,
+      child: SizedBox(
+        width: AppLayout.railWidth,
+        child: Column(
+          children: [
+            const SizedBox(height: AppLayout.titleBarHeight),
+            Expanded(
+              child: ListView(
+                children: [
+                  for (final d in destinations)
+                    _RailItem(
+                      destination: d,
+                      selected: d.id == current?.id,
+                      onTap: () => onSelect(d),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RailItem extends StatelessWidget {
+  const _RailItem({
+    required this.destination,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final ShellDestination destination;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = t.colors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      child: Center(
+        child: AppTooltip(
+          message: destination.label,
+          child: Pressable(
+            onPressed: onTap,
+            selected: selected,
+            semanticLabel: destination.label,
+            builder: (context, states) => FocusRing(
+              visible: states.contains(WidgetState.focused),
+              radius: t.radii.md,
+              child: AnimatedSurface(
+                radius: t.radii.md,
+                color: selected
+                    ? c.fillStrong
+                    : states.contains(WidgetState.hovered)
+                    ? c.fill
+                    : const Color(0x00000000),
+                child: SizedBox.square(
+                  dimension: ControlSizes.railItem,
+                  child: Icon(
+                    selected ? destination.selectedIcon : destination.icon,
+                    size: AppIconSizes.toolbar,
+                    color: selected ? c.accentInk : c.textSecondary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

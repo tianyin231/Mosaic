@@ -20,43 +20,41 @@ class GalleryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return ColoredBox(
-      color: t.colors.content,
-      child: SafeArea(
-        child: ListView(
-          padding: EdgeInsets.symmetric(
-            horizontal: AppLayout.pageInset(t.formFactor),
-            vertical: AppSpacing.xl,
-          ),
-          children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: AppLayout.readableMaxWidth,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text('组件预览', style: t.text.largeTitle),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      'Mosaic 的基础组件。改下面的外观设置，所有组件会跟着变。',
-                      style: t.text.callout.copyWith(
-                        color: t.colors.textSecondary,
-                      ),
+    // 不画底色：页面底色由页面切换动画统一画（page_transitions.dart）
+    return SafeArea(
+      child: ListView(
+        padding: EdgeInsets.symmetric(
+          horizontal: AppLayout.pageInset(t.formFactor),
+          vertical: AppSpacing.xl,
+        ),
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppLayout.readableMaxWidth,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('组件预览', style: t.text.largeTitle),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Mosaic 的基础组件。改下面的外观设置，所有组件会跟着变。',
+                    style: t.text.callout.copyWith(
+                      color: t.colors.textSecondary,
                     ),
-                    const SizedBox(height: AppSpacing.xl),
-                    const GallerySection(
-                      title: '外观',
-                      child: _AppearanceControls(),
-                    ),
-                    const GallerySections(),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  const GallerySection(
+                    title: '外观',
+                    child: _AppearanceControls(),
+                  ),
+                  const GallerySections(),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
