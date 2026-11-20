@@ -17,6 +17,7 @@ Future<void> pumpThemed(
   FormFactor formFactor = FormFactor.desktop,
   AppearanceSettings settings = const AppearanceSettings(),
   Size size = const Size(800, 600),
+  bool seeThrough = false,
 }) async {
   tester.view.physicalSize = size * tester.view.devicePixelRatio;
   addTearDown(tester.view.resetPhysicalSize);
@@ -26,6 +27,7 @@ Future<void> pumpThemed(
         brightness: brightness,
         settings: settings,
         formFactor: formFactor,
+        seeThrough: seeThrough,
       ),
       home: Scaffold(body: Center(child: child)),
     ),

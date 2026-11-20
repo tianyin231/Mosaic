@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/animation.dart';
+import 'package:flutter/physics.dart';
 
 /// 动效 tokens（DESIGN.md 第 8 节）。
 ///
@@ -48,6 +49,12 @@ abstract final class AppMotion {
   /// 轻提示（Toast）显示多久后自动消失
   static const Duration toastDuration = Duration(milliseconds: 2000);
 
+  /// 页面切换（模块内推入新页面）的时长：smooth 弹簧大约这么久停稳
+  static const Duration page = Duration(milliseconds: 500);
+
+  /// 页面切换的曲线：用 smooth 弹簧算出来的（给只接受「时长 + 曲线」的地方用，比如页面路由）
+  static final Curve pageCurve = SpringCurve(smooth, page);
+
   /// 按下时缩小到的比例
   static const double pressedScale = 0.97;
 
@@ -74,4 +81,22 @@ abstract final class AppMotion {
       damping: 2 * dampingRatio * omega,
     );
   }
+}
+
+/// 把弹簧动画「压」成固定时长的曲线。
+///
+/// 有些地方（页面路由、隐式动画）只能给「时长 + 曲线」，不能直接用弹簧。
+/// 这个曲线在 [duration] 内走完弹簧从 0 到 1 的过程，视觉上和弹簧一样。
+class SpringCurve extends Curve {
+  SpringCurve(this.spring, this.duration)
+    : _simulation = SpringSimulation(spring, 0, 1, 0);
+
+  final SpringDescription spring;
+  final Duration duration;
+  final SpringSimulation _simulation;
+
+  @override
+  double transformInternal(double t) => _simulation.x(
+    t * duration.inMicroseconds / Duration.microsecondsPerSecond,
+  );
 }

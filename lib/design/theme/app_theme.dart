@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
+import 'package:mosaic/design/theme/page_transitions.dart';
 import 'package:mosaic/design/theme/appearance.dart';
 import 'package:mosaic/design/tokens/colors.dart';
 import 'package:mosaic/design/tokens/glass.dart';
@@ -41,6 +42,7 @@ abstract final class AppTheme {
         strength: settings.glassStrength,
       ),
       density: DensityMetrics.of(settings.density),
+      seeThrough: seeThrough,
     );
 
     return ThemeData(
@@ -79,6 +81,13 @@ abstract final class AppTheme {
       highlightColor: const Color(0x00000000),
       hoverColor: colors.fill,
       focusColor: colors.accentSoft,
+      // 所有平台都用同一套页面切换动画（DESIGN.md 第 8 节）
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          for (final platform in TargetPlatform.values)
+            platform: const AppPageTransitionsBuilder(),
+        },
+      ),
       extensions: <ThemeExtension<dynamic>>[tokens],
     );
   }

@@ -33,6 +33,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.shadows,
     required this.glass,
     required this.density,
+    this.seeThrough = false,
   });
 
   /// 设备形态：决定字号、页面边距、最小点击区域
@@ -44,6 +45,10 @@ class AppTokens extends ThemeExtension<AppTokens> {
   final AppGlass glass;
   final DensityMetrics density;
 
+  /// 窗口能不能透出后面的东西（窗口材质不是「不透明」，或者设了背景图）。
+  /// 为 false 时侧栏不需要实时模糊（后面只有纯色，模糊了也看不出来，白白耗性能）
+  final bool seeThrough;
+
   @override
   AppTokens copyWith({
     FormFactor? formFactor,
@@ -53,6 +58,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     AppShadows? shadows,
     AppGlass? glass,
     DensityMetrics? density,
+    bool? seeThrough,
   }) {
     return AppTokens(
       formFactor: formFactor ?? this.formFactor,
@@ -62,6 +68,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       shadows: shadows ?? this.shadows,
       glass: glass ?? this.glass,
       density: density ?? this.density,
+      seeThrough: seeThrough ?? this.seeThrough,
     );
   }
 
@@ -78,6 +85,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       shadows: AppShadows.lerp(shadows, other.shadows, t),
       glass: AppGlass.lerp(glass, other.glass, t),
       density: t < 0.5 ? density : other.density,
+      seeThrough: t < 0.5 ? seeThrough : other.seeThrough,
     );
   }
 }

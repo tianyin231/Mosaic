@@ -31,9 +31,22 @@ void main() {
         brightness: brightness,
       );
       expect(tester.takeException(), isNull);
-      expect(find.byType(BackdropFilter), findsNWidgets(3));
+      // 窗口不透明时，侧栏后面只有纯色，不做实时模糊
+      expect(find.byType(BackdropFilter), findsNWidgets(2));
     });
   }
+
+  testWidgets('窗口能透出后面时，侧栏也做实时模糊', (tester) async {
+    await pumpThemed(
+      tester,
+      const GlassPanel(
+        kind: GlassKind.sidebar,
+        child: SizedBox(width: 200, height: 40),
+      ),
+      seeThrough: true,
+    );
+    expect(find.byType(BackdropFilter), findsOneWidget);
+  });
 
   testWidgets('浮层毛玻璃调到 0 时不做实时模糊', (tester) async {
     await pumpThemed(

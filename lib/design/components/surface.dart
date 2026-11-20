@@ -126,6 +126,8 @@ enum GlassKind {
 ///
 /// 模糊强度和底色跟着用户的「浮层毛玻璃」设置走；调到 0 时不做实时模糊，省性能。
 /// 同一屏最多 2 层实时模糊（DESIGN.md 7.4）。
+///
+/// 侧栏比较特殊：没有描边和高光（右边的分隔线由外壳画），而且只在窗口能透出后面时才模糊。
 class GlassPanel extends StatelessWidget {
   const GlassPanel({
     super.key,
@@ -151,6 +153,7 @@ class GlassPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final glass = t.glass;
+    final sidebar = kind == GlassKind.sidebar;
     return AppSurface(
       radius: radius ?? (kind == GlassKind.sidebar ? 0 : t.radii.xl),
       color: switch (kind) {
@@ -158,8 +161,8 @@ class GlassPanel extends StatelessWidget {
         GlassKind.sidebar => glass.sidebar,
         GlassKind.popover => glass.popover,
       },
-      strokeColor: t.colors.separator,
-      highlightColor: t.colors.highlight,
+      strokeColor: sidebar ? null : t.colors.separator,
+      highlightColor: sidebar ? null : t.colors.highlight,
       shadows:
           shadows ??
           switch (kind) {
@@ -167,7 +170,7 @@ class GlassPanel extends StatelessWidget {
             GlassKind.sidebar => const <BoxShadow>[],
             GlassKind.popover => t.shadows.modal,
           },
-      blurSigma: glass.blurSigma,
+      blurSigma: sidebar && !t.seeThrough ? 0 : glass.blurSigma,
       saturation: AppGlass.saturation,
       padding: padding,
       child: child,

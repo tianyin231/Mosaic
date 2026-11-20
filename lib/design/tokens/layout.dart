@@ -1,4 +1,5 @@
 import 'package:mosaic/core/platform/form_factor.dart';
+import 'package:mosaic/design/tokens/controls.dart';
 
 /// 导航方式，按窗口宽度决定（DESIGN.md 第 9 节）。
 enum NavStyle {
@@ -21,6 +22,20 @@ abstract final class AppLayout {
   static const double sidebarMinWidth = 1000;
 
   static const double railWidth = 64;
+
+  /// 桌面标题栏 + 工具栏的高度（原型：52）
+  static const double titleBarHeight = 52;
+
+  /// 手机 Dock 离屏幕底部（安全区以上）的距离
+  static const double dockBottomGap = 16;
+
+  /// Dock 占掉的底部高度（Dock 本身 + 离底部的距离 + 一点余量）。
+  /// 页面内容底部要留出这么多，才不会被 Dock 挡住（外壳会自动加到 MediaQuery 的 padding 里）
+  static const double dockClearance =
+      ControlSizes.dockItemHeight +
+      ControlSizes.dockPadding * 2 +
+      dockBottomGap +
+      8;
   static const double sidebarWidth = 220;
   static const double sidebarMinDragWidth = 200;
   static const double sidebarMaxDragWidth = 280;

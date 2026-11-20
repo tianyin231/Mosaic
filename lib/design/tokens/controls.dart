@@ -91,4 +91,18 @@ class ControlSizes {
 
   /// 禁用状态的不透明度
   static const double disabledOpacity = 0.4;
+
+  /// Dock 里每个按钮的尺寸、Dock 的内边距（原型：62 × 52，内边距 6）
+  static const double dockItemWidth = 62;
+  static const double dockItemHeight = 52;
+  static const double dockPadding = 6;
+
+  /// Dock 最多放几个入口，再多就收进「更多」
+  static const int dockMaxItems = 5;
+
+  /// 图标侧栏里每个按钮的边长
+  static const double railItem = 44;
+
+  /// 侧栏右边拖动改宽度的区域宽度
+  static const double resizeHandleWidth = 8;
 }
