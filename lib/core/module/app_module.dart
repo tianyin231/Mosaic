@@ -34,6 +34,9 @@ abstract class AppModule {
   /// 第一次安装、用户还没设置过时，是不是默认打开
   bool get enabledByDefault => true;
 
+  /// 在导航里固定在最下面（和其他模块隔开），不参与用户排序。只有设置模块用
+  bool get pinnedToBottom => false;
+
   /// 模块的页面。每条路由的路径都必须是 `/<id>` 或以 `/<id>/` 开头
   List<RouteBase> get routes;
 

@@ -89,6 +89,7 @@ abstract class AppModule {
 
   bool get canDisable => true;          // 核心模块（首页、设置）返回 false
   bool get enabledByDefault => true;    // 第一次安装时是否打开
+  bool get pinnedToBottom => false;     // 导航里固定在最下面、不参与排序（只有设置用）
 
   /// 模块的页面。每条路由的路径必须是 '/$id' 或以 '/$id/' 开头
   List<RouteBase> get routes;

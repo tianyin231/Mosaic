@@ -66,7 +66,9 @@ class _AppSliderState extends State<AppSlider> {
     final step = widget.step;
     if (step == null) return clamped;
     final snapped = widget.min + ((clamped - widget.min) / step).round() * step;
-    return snapped.clamp(widget.min, widget.max);
+    // 去掉浮点误差（0.5 + 10 × 0.05 = 1.0000000000000002），保存的值更干净
+    final cleaned = (snapped * 1e6).roundToDouble() / 1e6;
+    return cleaned.clamp(widget.min, widget.max);
   }
 
   /// 按横坐标算出值（滑块的圆心可以走到两头）

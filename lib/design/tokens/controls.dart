@@ -19,6 +19,8 @@ class ControlSizes {
     required this.toastHeight,
     required this.sliderHeight,
     required this.sliderKnob,
+    required this.swatch,
+    required this.swatchGap,
   });
 
   static ControlSizes of(FormFactor formFactor) =>
@@ -36,6 +38,8 @@ class ControlSizes {
     toastHeight: 40,
     sliderHeight: 24,
     sliderKnob: 18,
+    swatch: 20,
+    swatchGap: 2,
   );
 
   static const ControlSizes mobile = ControlSizes._(
@@ -50,6 +54,8 @@ class ControlSizes {
     toastHeight: 48,
     sliderHeight: 44,
     sliderKnob: 26,
+    swatch: 26,
+    swatchGap: 8,
   );
 
   /// 按钮高度
@@ -86,6 +92,19 @@ class ControlSizes {
 
   /// 电脑上设置行右边的滑块宽度（原型：200）
   static const double sliderWidth = 200;
+
+  /// 滑块右边显示数值的宽度（原型：34，放得下「160%」）
+  static const double sliderValueWidth = 34;
+
+  /// 颜色色块的直径（原型：电脑 20，手机 26）
+  final double swatch;
+
+  /// 色块「能点到的范围」之间的间距。电脑上能点到的范围是 28（色块 20），
+  /// 所以 2 + 8 = 看起来间隔 10（原型）；手机上范围 44，间隔 8（原型）
+  final double swatchGap;
+
+  /// 电脑上设置行的最小高度（原型：52）。手机上用密度里的手机列表行高
+  static const double settingsRowMinHeight = 52;
 
   /// 分段控件、开关里滑块和外框之间的间隙
   static const double inset = 2;

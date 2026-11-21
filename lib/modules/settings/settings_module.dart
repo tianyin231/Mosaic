@@ -1,0 +1,39 @@
+import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:mosaic/core/module/app_module.dart';
+import 'package:mosaic/design/icons/app_icons.dart';
+import 'package:mosaic/modules/settings/ui/pages/settings_page.dart';
+
+/// 设置模块（docs/modules/settings.md）：外观、背景与透明、模块管理、关于。
+///
+/// 核心模块，不能关闭；在导航里固定在最下面。
+class SettingsModule extends AppModule {
+  const SettingsModule();
+
+  @override
+  String get id => 'settings';
+
+  @override
+  String title(BuildContext context) => '设置';
+
+  @override
+  IconData get icon => AppIcons.gearSix;
+
+  @override
+  IconData get selectedIcon => AppIcons.gearSixFill;
+
+  @override
+  bool get canDisable => false;
+
+  @override
+  bool get pinnedToBottom => true;
+
+  @override
+  List<RouteBase> get routes => [
+    GoRoute(
+      path: '/settings',
+      builder: (context, state) => const SettingsPage(),
+    ),
+  ];
+}

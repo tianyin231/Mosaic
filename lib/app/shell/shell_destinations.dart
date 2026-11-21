@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/core/module/module_providers.dart';
 import 'package:mosaic/core/module/module_registry.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
@@ -29,6 +30,7 @@ class ShellDestination {
     required this.icon,
     required this.selectedIcon,
     required this.branchIndex,
+    this.pinned = false,
   });
 
   final String id;
@@ -38,11 +40,24 @@ class ShellDestination {
 
   /// 对应 StatefulShellRoute 里的第几个分支
   final int branchIndex;
+
+  /// 固定在侧栏最下面（设置）。Dock 里排在最后
+  final bool pinned;
 }
 
-/// 当前导航里显示的入口：首页 + 打开着的模块（按用户排的顺序）。
+/// 当前导航里显示的入口：首页 + 打开着的模块（按用户排的顺序），
+/// 最后是固定在最下面的模块（设置）。
 List<ShellDestination> shellDestinations(BuildContext context, WidgetRef ref) {
   final branchIds = ref.watch(shellBranchIdsProvider);
+  final modules = ref.watch(enabledModulesProvider);
+  ShellDestination of(AppModule m) => ShellDestination(
+    id: m.id,
+    label: m.title(context),
+    icon: m.icon,
+    selectedIcon: m.selectedIcon,
+    branchIndex: branchIds.indexOf(m.id),
+    pinned: m.pinnedToBottom,
+  );
   return [
     const ShellDestination(
       id: homeBranchId,
@@ -51,14 +66,9 @@ List<ShellDestination> shellDestinations(BuildContext context, WidgetRef ref) {
       selectedIcon: AppIcons.houseFill,
       branchIndex: 0,
     ),
-    for (final m in ref.watch(enabledModulesProvider))
-      if (branchIds.contains(m.id))
-        ShellDestination(
-          id: m.id,
-          label: m.title(context),
-          icon: m.icon,
-          selectedIcon: m.selectedIcon,
-          branchIndex: branchIds.indexOf(m.id),
-        ),
+    for (final m in modules)
+      if (branchIds.contains(m.id) && !m.pinnedToBottom) of(m),
+    for (final m in modules)
+      if (branchIds.contains(m.id) && m.pinnedToBottom) of(m),
   ];
 }

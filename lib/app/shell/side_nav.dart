@@ -93,14 +93,25 @@ class Sidebar extends ConsumerWidget {
                       padding: const EdgeInsets.only(bottom: AppSpacing.md),
                       children: [
                         for (final d in destinations)
-                          _SidebarItem(
-                            destination: d,
-                            selected: d.id == current?.id,
-                            onTap: () => onSelect(d),
-                          ),
+                          if (!d.pinned)
+                            _SidebarItem(
+                              destination: d,
+                              selected: d.id == current?.id,
+                              onTap: () => onSelect(d),
+                            ),
                       ],
                     ),
                   ),
+                  // 固定在最下面的入口（设置）
+                  for (final d in destinations)
+                    if (d.pinned)
+                      _SidebarItem(
+                        destination: d,
+                        selected: d.id == current?.id,
+                        onTap: () => onSelect(d),
+                      ),
+                  if (destinations.any((d) => d.pinned))
+                    const SizedBox(height: AppSpacing.sm),
                 ],
               ),
             ),
@@ -261,14 +272,24 @@ class NavRail extends ConsumerWidget {
               child: ListView(
                 children: [
                   for (final d in destinations)
-                    _RailItem(
-                      destination: d,
-                      selected: d.id == current?.id,
-                      onTap: () => onSelect(d),
-                    ),
+                    if (!d.pinned)
+                      _RailItem(
+                        destination: d,
+                        selected: d.id == current?.id,
+                        onTap: () => onSelect(d),
+                      ),
                 ],
               ),
             ),
+            for (final d in destinations)
+              if (d.pinned)
+                _RailItem(
+                  destination: d,
+                  selected: d.id == current?.id,
+                  onTap: () => onSelect(d),
+                ),
+            if (destinations.any((d) => d.pinned))
+              const SizedBox(height: AppSpacing.xs),
           ],
         ),
       ),

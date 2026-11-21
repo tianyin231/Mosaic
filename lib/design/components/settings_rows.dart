@@ -1,0 +1,285 @@
+import 'package:flutter/widgets.dart';
+
+import 'package:mosaic/core/platform/form_factor.dart';
+import 'package:mosaic/design/components/slider.dart';
+import 'package:mosaic/design/components/surface.dart';
+import 'package:mosaic/design/theme/app_tokens.dart';
+import 'package:mosaic/design/tokens/controls.dart';
+import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/design/tokens/typography.dart';
+
+/// 设置页的一组：上面一行灰色小标题，下面一张卡片，卡片里一行一个设置，行之间有分割线。
+///
+/// 设置模块和各模块自己的设置分区都用它，保证样子统一（P1-1 原型的设置页）。
+class SettingsGroup extends StatelessWidget {
+  const SettingsGroup({super.key, this.title, required this.children});
+
+  final String? title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final mobile = t.formFactor == FormFactor.mobile;
+    final rows = <Widget>[];
+    for (var i = 0; i < children.length; i++) {
+      if (i > 0) rows.add(_Separator(color: t.colors.separator));
+      rows.add(children[i]);
+    }
+    return Semantics(
+      container: true,
+      label: title,
+      explicitChildNodes: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xs,
+                0,
+                AppSpacing.xs,
+                AppSpacing.sm,
+              ),
+              child: Text(
+                title!,
+                style: (mobile ? t.text.callout : t.text.caption).copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: t.colors.textSecondary,
+                ),
+              ),
+            ),
+          AppSurface(
+            radius: t.radii.lg,
+            color: t.colors.card,
+            strokeColor: t.colors.cardStroke,
+            shadows: t.shadows.card,
+            clipContent: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: rows,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Separator extends StatelessWidget {
+  const _Separator({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.symmetric(horizontal: SettingsRow.paddingOf(context)),
+    child: SizedBox(height: 1, child: ColoredBox(color: color)),
+  );
+}
+
+/// 设置的一行：左边名字（和可选的说明），右边控件。
+///
+/// - [stacked] 为 true 时控件放在名字下面、占满整行（手机上放滑块、色块这种宽的控件）
+/// - [hint]：强调色的提示文字，比如「要先选窗口材质或背景图，透明度才会生效」
+/// - [value]：叠起来时显示在名字右边的值（比如滑块的「30%」）
+class SettingsRow extends StatelessWidget {
+  const SettingsRow({
+    super.key,
+    required this.label,
+    this.description,
+    this.hint,
+    this.value,
+    this.trailing,
+    this.stacked = false,
+  });
+
+  final String label;
+  final String? description;
+  final String? hint;
+  final String? value;
+  final Widget? trailing;
+  final bool stacked;
+
+  /// 行的左右边距。手机屏幕窄，收紧一点（原型手机版是 14）；电脑跟着界面密度
+  static double paddingOf(BuildContext context) {
+    final t = context.tokens;
+    return t.formFactor == FormFactor.mobile
+        ? AppSpacing.md
+        : t.density.cardPadding;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final mobile = t.formFactor == FormFactor.mobile;
+    final pad = paddingOf(context);
+    // 名字和控件之间的间距，手机上也收紧（原型手机版是 12）
+    final gap = mobile ? AppSpacing.md : AppSpacing.lg;
+    final minHeight = mobile
+        ? t.density.mobileListRow
+        : ControlSizes.settingsRowMinHeight;
+
+    final labelStyle = mobile
+        ? t.text.body
+        : t.text.callout.copyWith(fontWeight: FontWeight.w500);
+    final small = t.text.caption.copyWith(fontWeight: FontWeight.w400);
+
+    final title = Text(label, style: labelStyle);
+    final texts = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (stacked && value != null)
+          Row(
+            children: [
+              Expanded(child: title),
+              Text(
+                value!,
+                style: labelStyle.copyWith(
+                  color: t.colors.textSecondary,
+                  fontFeatures: AppTypography.tabularFigures,
+                ),
+              ),
+            ],
+          )
+        else
+          title,
+        if (description != null)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xxs),
+            child: Text(
+              description!,
+              style: small.copyWith(color: t.colors.textSecondary),
+            ),
+          ),
+        if (hint != null)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xxs),
+            child: Text(
+              hint!,
+              style: small.copyWith(color: t.colors.accentInk),
+            ),
+          ),
+      ],
+    );
+
+    final Widget content;
+    if (stacked) {
+      content = Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            texts,
+            if (trailing != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              trailing!,
+            ],
+          ],
+        ),
+      );
+    } else {
+      content = Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          children: [
+            Expanded(child: texts),
+            if (trailing != null) ...[SizedBox(width: gap), trailing!],
+          ],
+        ),
+      );
+    }
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: minHeight),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: pad),
+        child: Align(alignment: Alignment.centerLeft, child: content),
+      ),
+    );
+  }
+}
+
+/// 带滑块的设置行。电脑上滑块在右边（宽 200，右边显示数值）；手机上滑块在名字下面、占满整行。
+///
+/// 拖动过程中调用 [onPreview]（只改界面），松手调用 [onCommit]（保存）。
+class SettingsSliderRow extends StatelessWidget {
+  const SettingsSliderRow({
+    super.key,
+    required this.label,
+    this.description,
+    this.hint,
+    required this.value,
+    required this.min,
+    required this.max,
+    this.step,
+    required this.format,
+    required this.onPreview,
+    required this.onCommit,
+  });
+
+  final String label;
+  final String? description;
+  final String? hint;
+  final double value;
+  final double min;
+  final double max;
+  final double? step;
+
+  /// 把值变成显示的文字，比如 `(v) => '${(v * 100).round()}%'`
+  final String Function(double value) format;
+  final ValueChanged<double> onPreview;
+  final ValueChanged<double> onCommit;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final mobile = t.formFactor == FormFactor.mobile;
+    final slider = AppSlider(
+      value: value.clamp(min, max),
+      min: min,
+      max: max,
+      step: step,
+      semanticLabel: label,
+      semanticValue: format,
+      onChanged: onPreview,
+      onChangeEnd: onCommit,
+    );
+    if (mobile) {
+      return SettingsRow(
+        label: label,
+        description: description,
+        hint: hint,
+        value: format(value),
+        stacked: true,
+        trailing: slider,
+      );
+    }
+    return SettingsRow(
+      label: label,
+      description: description,
+      hint: hint,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(width: ControlSizes.sliderWidth, child: slider),
+          const SizedBox(width: AppSpacing.sm),
+          SizedBox(
+            width: ControlSizes.sliderValueWidth,
+            child: ExcludeSemantics(
+              child: Text(
+                format(value),
+                textAlign: TextAlign.right,
+                style: t.text.caption.copyWith(
+                  fontWeight: FontWeight.w400,
+                  color: t.colors.textSecondary,
+                  fontFeatures: AppTypography.tabularFigures,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
