@@ -23,7 +23,9 @@ Future<T?> showAppSheet<T>(
   bool dismissible = true,
   String barrierLabel = '关闭',
 }) {
-  final navigator = Navigator.of(context);
+  // 推到最外层的导航栈上：模块页面在外壳的分支导航栈里，推在那里会被 Dock 挡住，
+  // 遮罩也盖不住侧栏
+  final navigator = Navigator.of(context, rootNavigator: true);
   final bottom =
       AppLayout.navStyleFor(MediaQuery.sizeOf(context).width) == NavStyle.dock;
   return navigator.push(

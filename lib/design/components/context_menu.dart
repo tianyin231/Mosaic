@@ -80,7 +80,8 @@ Future<void> showAppMenu(
   required Offset position,
   required List<AppMenuEntry> entries,
 }) {
-  final navigator = Navigator.of(context);
+  // 推到最外层的导航栈上，菜单才能盖在 Dock、侧栏上面，避开的是整个窗口的边缘
+  final navigator = Navigator.of(context, rootNavigator: true);
   final local = (navigator.context.findRenderObject()! as RenderBox)
       .globalToLocal(position);
   return navigator.push(
