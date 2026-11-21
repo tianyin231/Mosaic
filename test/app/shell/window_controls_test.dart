@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/app/app.dart';
+import 'package:mosaic/app/shell/branch_switcher.dart';
+import 'package:mosaic/app/shell/toolbar_search.dart';
 import 'package:mosaic/app/shell/window_controls.dart';
 import 'package:mosaic/core/platform/window/desktop_window.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
@@ -70,6 +72,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(WindowsCaptionButtons), findsOneWidget);
     expect(find.byType(MacWindowDots), findsNothing);
+    // 贴着窗口最右边、最上边（工具栏中间的搜索框不能把它挤到中间去）
+    final buttons = tester.getRect(find.byType(WindowsCaptionButtons));
+    expect(buttons.right, closeTo(1280, 0.5));
+    expect(buttons.top, closeTo(0, 0.5));
+    // 搜索框在内容区的正中间
+    final content = tester.getRect(find.byType(BranchSwitcher));
+    final search = tester.getRect(find.byType(ToolbarSearch));
+    expect(search.center.dx, closeTo(content.center.dx, 1));
 
     expect(find.byIcon(AppIcons.square), findsOneWidget);
     await tester.tap(find.byIcon(AppIcons.square));

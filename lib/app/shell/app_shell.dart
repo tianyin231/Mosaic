@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -132,40 +134,51 @@ class _Toolbar extends ConsumerWidget {
       ),
       child: SizedBox(
         height: AppLayout.titleBarHeight,
-        child: Row(
-          children: [
-            // 标题和右边的空白一样宽，搜索框正好在中间
-            Expanded(
-              child: WindowDragArea(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: AppLayout.pageInset(t.formFactor),
-                  ),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.text.headline,
+        // 搜索框固定宽度（最多 340，最多占工具栏一半），左右两边平分剩下的：
+        // 搜索框正好在中间，窗口按钮贴着最右边。
+        // （不能用 Flexible 按比例分：搜索框用不完的空间会被甩到最右边，把窗口按钮挤到中间）
+        child: LayoutBuilder(
+          builder: (context, constraints) => Row(
+            children: [
+              // 标题和右边的空白一样宽，搜索框正好在中间
+              Expanded(
+                child: WindowDragArea(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: AppLayout.pageInset(t.formFactor),
+                    ),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.text.headline,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-            const Flexible(flex: 2, child: ToolbarSearch()),
-            Expanded(
-              child: Row(
-                children: [
-                  const Expanded(child: WindowDragArea()),
-                  if (caption) const WindowsCaptionButtons(),
-                ],
+              SizedBox(
+                width: math.min(
+                  AppLayout.toolbarSearchWidth,
+                  constraints.maxWidth / 2,
+                ),
+                child: const ToolbarSearch(),
               ),
-            ),
-          ],
+              Expanded(
+                child: Row(
+                  children: [
+                    const Expanded(child: WindowDragArea()),
+                    if (caption) const WindowsCaptionButtons(),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
