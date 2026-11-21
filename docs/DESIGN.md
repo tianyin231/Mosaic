@@ -275,11 +275,12 @@
 | AppSlider | slider.dart | 点轨道直接跳、按住拖动；可选步长；键盘方向键 / Home / End；拖动中 `onChanged`，松手 `onChangeEnd`。已选部分 accentFill，其余 fillStrong，滑块同开关 |
 | SegmentedControl | segmented_control.dart | 每段等宽，选中块用 snappy 弹簧滑动 |
 | AppTextField | text_field.dart | 浅灰底，聚焦时有强调色焦点框；可选左侧图标、清空按钮 |
-| showAppSheet | sheet.dart | 窄屏：底部悬浮卡片，可下拖关闭；宽屏：居中弹窗 |
+| showAppSheet | sheet.dart | 窄屏：底部悬浮卡片，可下拖关闭；宽屏：居中弹窗。推在最外层导航栈上（盖住 Dock 和侧栏） |
 | AppContextMenu / showAppMenu | context_menu.dart | 电脑右键、手机长按；自动避开屏幕边缘 |
 | AppToast | toast.dart | 底部轻提示，2 秒后消失，新的替换旧的 |
 | AppTooltip | tooltip.dart | 鼠标停留（手机长按）显示的文字提示 |
 | EmptyState | empty_state.dart | 空状态：图标 + 标题 + 说明 + 可选按钮 |
+| AppColorPicker | color_picker.dart | 取色器：饱和度/亮度方块 + 色相条 + 十六进制输入框；按 HSV 记颜色，拖到灰色时色相不丢 |
 | AppColorSwatch | color_swatch.dart | 圆形颜色色块（电脑 20、手机 26），选中时外面一圈强调色框；可以放图标 |
 | SettingsGroup / SettingsRow / SettingsSliderRow | settings_rows.dart | 设置页的分组卡片和行（名字 + 说明 + 提示 + 右边控件；手机上宽控件放到名字下面）。设置模块和各模块自己的设置分区都用它 |
 
@@ -308,6 +309,7 @@
 | 开关 宽 × 高 | 40 × 24 | 50 × 30 | 原型；滑块直径 = 高 − 4 |
 | 滑块 整体高 / 圆形滑块直径 | 24 / 18 | 44 / 26 | 轨道粗 4；电脑设置行里宽 200，右边数值宽 34（原型） |
 | 颜色色块直径 | 20 | 26 | 原型；色块之间看起来间隔 10 / 8 |
+| 取色器方块高 / 色相条粗 | 160 / 12 | 200 / 12 | |
 | 设置行 最小高 / 左右边距 / 名字和控件间距 | 52 / 卡片内边距 / 16 | 手机列表行高 / 12 / 12 | 原型 |
 | 菜单项高度 | 28 | 44 | |
 | 轻提示最小高度 | 40 | 48 | |

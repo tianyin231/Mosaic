@@ -6,13 +6,16 @@ import 'package:mosaic/core/platform/window/desktop_window.dart';
 import 'package:mosaic/design/components/color_swatch.dart';
 import 'package:mosaic/design/components/segmented_control.dart';
 import 'package:mosaic/design/components/settings_rows.dart';
+import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/theme/appearance.dart';
 import 'package:mosaic/design/tokens/accent_presets.dart';
 import 'package:mosaic/design/tokens/controls.dart';
 import 'package:mosaic/design/tokens/glass.dart';
+import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/radii.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/modules/settings/ui/widgets/accent_picker_sheet.dart';
 
 /// 「外观」分组：外观模式、强调色、浮层毛玻璃、圆角大小、界面密度、窗口按钮。
 class AppearanceSection extends ConsumerWidget {
@@ -46,6 +49,7 @@ class AppearanceSection extends ConsumerWidget {
     // 窗口按钮只在自己画按钮的系统上能选（Windows、Linux）；macOS 始终用系统的红绿灯
     final showWindowControls = window != null && !window.usesNativeButtons;
     final sizes = ControlSizes.of(t.formFactor);
+    final custom = !AccentPreset.values.any((p) => p.color == s.accent);
 
     return SettingsGroup(
       title: '外观',
@@ -76,6 +80,25 @@ class AppearanceSection extends ConsumerWidget {
                   selected: s.accent == preset.color,
                   onTap: () => update((s) => s.copyWith(accent: preset.color)),
                 ),
+              // 自定义：选过自定义颜色时显示那个颜色，否则是带 + 的灰色块
+              AppColorSwatch(
+                color: custom ? s.accent : t.colors.fill,
+                semanticLabel: '自定义强调色',
+                selected: custom,
+                onTap: () async {
+                  final picked = await showAccentPickerSheet(context, s.accent);
+                  if (picked != null) {
+                    update((s) => s.copyWith(accent: picked));
+                  }
+                },
+                child: custom
+                    ? null
+                    : Icon(
+                        AppIcons.plus,
+                        size: AppIconSizes.list,
+                        color: t.colors.textSecondary,
+                      ),
+              ),
             ],
           ),
         ),

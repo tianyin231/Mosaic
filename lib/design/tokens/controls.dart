@@ -21,6 +21,7 @@ class ControlSizes {
     required this.sliderKnob,
     required this.swatch,
     required this.swatchGap,
+    required this.colorPlaneHeight,
   });
 
   static ControlSizes of(FormFactor formFactor) =>
@@ -40,6 +41,7 @@ class ControlSizes {
     sliderKnob: 18,
     swatch: 20,
     swatchGap: 2,
+    colorPlaneHeight: 160,
   );
 
   static const ControlSizes mobile = ControlSizes._(
@@ -56,6 +58,7 @@ class ControlSizes {
     sliderKnob: 26,
     swatch: 26,
     swatchGap: 8,
+    colorPlaneHeight: 200,
   );
 
   /// 按钮高度
@@ -102,6 +105,12 @@ class ControlSizes {
   /// 色块「能点到的范围」之间的间距。电脑上能点到的范围是 28（色块 20），
   /// 所以 2 + 8 = 看起来间隔 10（原型）；手机上范围 44，间隔 8（原型）
   final double swatchGap;
+
+  /// 取色器里「饱和度 / 亮度」方块的高度
+  final double colorPlaneHeight;
+
+  /// 取色器色相条的粗细（比普通滑块轨道粗，才看得清颜色）
+  static const double hueTrack = 12;
 
   /// 电脑上设置行的最小高度（原型：52）。手机上用密度里的手机列表行高
   static const double settingsRowMinHeight = 52;

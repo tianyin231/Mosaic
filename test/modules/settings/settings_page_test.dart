@@ -60,7 +60,7 @@ void main() {
     expect(c.read(appearanceProvider).accent, AccentPreset.green.color);
     expect(
       find.byType(AppColorSwatch),
-      findsNWidgets(AccentPreset.values.length),
+      findsNWidgets(AccentPreset.values.length + 1), // 最后一个是「自定义」,
     );
   });
 
@@ -135,4 +135,26 @@ void main() {
     expect(slider.left, greaterThan(label.right));
     expect(slider.width, closeTo(ControlSizes.sliderWidth, 0.01));
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('自定义强调色：输入色号，点「使用这个颜色」', (tester) async {
+    final c = await pumpSettings(tester);
+    await tester.tap(find.bySemanticsLabel('自定义强调色'));
+    await tester.pumpAndSettle();
+    expect(find.text('自定义强调色'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), '#12ab34');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('使用这个颜色'));
+    await tester.pumpAndSettle();
+    expect(c.read(appearanceProvider).accent, const Color(0xFF12AB34));
+  });
+
+  testWidgets('自定义强调色：取消时不变', (tester) async {
+    final c = await pumpSettings(tester);
+    await tester.tap(find.bySemanticsLabel('自定义强调色'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), '#12ab34');
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(c.read(appearanceProvider).accent, AppearanceSettings.defaultAccent);
+  });
 }
