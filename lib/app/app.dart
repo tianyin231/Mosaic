@@ -2,10 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/app/router.dart';
+import 'package:mosaic/app/shell/background_layer.dart';
 import 'package:mosaic/app/theme_crossfade.dart';
 import 'package:mosaic/core/log/log.dart';
 import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/core/platform/window/desktop_window.dart';
+import 'package:mosaic/core/services/background_image.dart';
 import 'package:mosaic/design/theme/app_defaults.dart';
 import 'package:mosaic/design/theme/app_theme.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
@@ -103,8 +105,12 @@ class _MosaicAppState extends ConsumerState<MosaicApp>
 
   /// 外观设置或窗口材质变了才重新生成主题；没变时传同一个主题对象，别的原因引起的重建不会白白换主题。
   void _updateThemes(AppearanceSettings appearance) {
-    // 窗口能透出桌面（材质不是「不透明」）时，透明度才生效。P1-7 加上背景图后，有背景图时用 image
-    final backdrop = _appliedMaterial == WindowMaterial.opaque
+    // 有背景图时最底下是背景图；否则窗口能透出桌面（材质不是「不透明」）时是桌面。
+    // 两种情况透明度才生效（DESIGN.md 7.2）
+    final backdrop =
+        hasBackground(appearance, ref.watch(backgroundImageProvider))
+        ? WindowBackdrop.image
+        : _appliedMaterial == WindowMaterial.opaque
         ? WindowBackdrop.solid
         : WindowBackdrop.desktop;
     final key = (appearance, backdrop);

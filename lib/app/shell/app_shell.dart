@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:mosaic/app/shell/background_layer.dart';
 import 'package:mosaic/app/shell/dock.dart';
 import 'package:mosaic/app/shell/shell_destinations.dart';
 import 'package:mosaic/app/shell/side_nav.dart';
@@ -36,9 +37,9 @@ class AppShell extends ConsumerWidget {
         .where((d) => d.branchIndex == navigationShell.currentIndex)
         .firstOrNull;
 
-    // 最底层是「窗口」：窗口能透出桌面（云母、亚克力、透明）时不画底色，
-    // 让系统材质露出来；否则是实色。P1-7 会在这里加背景图
-    return ColoredBox(
+    // 最底层是「窗口」（DESIGN.md 7.1）：有背景图就画背景图；窗口能透出桌面（云母、亚克力、透明）时
+    // 不画底色，让系统材质露出来；否则是实色
+    final shell = ColoredBox(
       color: t.seeThrough ? const Color(0x00000000) : t.colors.bgBase,
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -91,6 +92,11 @@ class AppShell extends ConsumerWidget {
           );
         },
       ),
+    );
+    if (t.backdrop != WindowBackdrop.image) return shell;
+    return Stack(
+      fit: StackFit.expand,
+      children: [const BackgroundLayer(), shell],
     );
   }
 }

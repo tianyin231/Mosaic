@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mosaic/core/platform/window/desktop_window.dart';
 import 'package:mosaic/core/services/settings/settings.dart';
 import 'package:mosaic/design/tokens/accent_presets.dart';
+import 'package:mosaic/design/tokens/backgrounds.dart';
 import 'package:mosaic/design/tokens/colors.dart';
 import 'package:mosaic/design/tokens/glass.dart';
 import 'package:mosaic/design/tokens/radii.dart';
@@ -33,6 +34,8 @@ class AppearanceSettings {
     this.transparency = 0.30,
     this.windowMaterial = WindowMaterial.acrylic,
     this.windowControls = WindowControlsStyle.macDots,
+    this.background = AppBackground.none,
+    this.backgroundBlur = AppBackgrounds.defaultBlur,
   });
 
   static const Color defaultAccent = Color(0xFF0A7AFF);
@@ -61,6 +64,12 @@ class AppearanceSettings {
   /// 窗口按钮的样子（只在 Windows 和 Linux 上有；macOS 始终用系统的红绿灯）
   final WindowControlsStyle windowControls;
 
+  /// 背景图，默认没有（DESIGN.md 7.2）
+  final AppBackground background;
+
+  /// 背景图模糊，0–40，默认 16。只模糊背景图
+  final double backgroundBlur;
+
   AppearanceSettings copyWith({
     ThemeMode? themeMode,
     Color? accent,
@@ -70,6 +79,8 @@ class AppearanceSettings {
     double? transparency,
     WindowMaterial? windowMaterial,
     WindowControlsStyle? windowControls,
+    AppBackground? background,
+    double? backgroundBlur,
   }) {
     return AppearanceSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -80,6 +91,8 @@ class AppearanceSettings {
       transparency: transparency ?? this.transparency,
       windowMaterial: windowMaterial ?? this.windowMaterial,
       windowControls: windowControls ?? this.windowControls,
+      background: background ?? this.background,
+      backgroundBlur: backgroundBlur ?? this.backgroundBlur,
     );
   }
 
@@ -93,7 +106,9 @@ class AppearanceSettings {
       other.density == density &&
       other.transparency == transparency &&
       other.windowMaterial == windowMaterial &&
-      other.windowControls == windowControls;
+      other.windowControls == windowControls &&
+      other.background == background &&
+      other.backgroundBlur == backgroundBlur;
 
   @override
   int get hashCode => Object.hash(
@@ -105,6 +120,8 @@ class AppearanceSettings {
     transparency,
     windowMaterial,
     windowControls,
+    background,
+    backgroundBlur,
   );
 }
 
@@ -152,6 +169,8 @@ abstract final class AppearanceStore {
   static const String transparencyKey = 'transparency';
   static const String windowMaterialKey = 'windowMaterial';
   static const String windowControlsKey = 'windowControls';
+  static const String backgroundKey = 'background';
+  static const String backgroundBlurKey = 'backgroundBlur';
 
   static AppearanceSettings restore(ScopedSettings s) {
     const d = AppearanceSettings();
@@ -192,6 +211,17 @@ abstract final class AppearanceStore {
         s.getString(windowControlsKey),
         d.windowControls,
       ),
+      background: _enum(
+        AppBackground.values,
+        s.getString(backgroundKey),
+        d.background,
+      ),
+      backgroundBlur: _range(
+        s.getDouble(backgroundBlurKey),
+        AppBackgrounds.minBlur,
+        AppBackgrounds.maxBlur,
+        d.backgroundBlur,
+      ),
     );
   }
 
@@ -205,6 +235,8 @@ abstract final class AppearanceStore {
       s.setDouble(transparencyKey, a.transparency),
       s.setString(windowMaterialKey, a.windowMaterial.name),
       s.setString(windowControlsKey, a.windowControls.name),
+      s.setString(backgroundKey, a.background.name),
+      s.setDouble(backgroundBlurKey, a.backgroundBlur),
     ]);
   }
 

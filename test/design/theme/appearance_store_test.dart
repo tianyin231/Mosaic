@@ -6,6 +6,7 @@ import 'package:mosaic/core/services/settings/key_value_store.dart';
 import 'package:mosaic/core/services/settings/settings.dart';
 import 'package:mosaic/design/theme/appearance.dart';
 import 'package:mosaic/design/tokens/accent_presets.dart';
+import 'package:mosaic/design/tokens/backgrounds.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 
 import '../../helpers/app_harness.dart';
@@ -23,6 +24,8 @@ void main() {
       transparency: 0.6,
       windowMaterial: WindowMaterial.mica,
       windowControls: WindowControlsStyle.windows,
+      background: AppBackground.dusk,
+      backgroundBlur: 24,
     );
     await c1.read(appearanceProvider.notifier).update((_) => changed);
 

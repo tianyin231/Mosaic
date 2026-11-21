@@ -21,7 +21,8 @@ lib/
     app.dart                根组件：主题、路由
     router.dart             把各个模块的路由组装进 go_router
     module_list.dart        内置模块清单（唯一 import 各个模块的地方）
-    shell/                  外壳：app_shell（按宽度选布局）、side_nav（侧栏）、dock、branch_switcher（模块切换动画）、module_gate
+    shell/                  外壳：app_shell（按宽度选布局）、side_nav（侧栏）、dock、branch_switcher（模块切换动画）、module_gate、
+                            background_layer（背景图，模糊结果缓存）
     dev/                    开发用页面（组件预览），以后放进调试入口
   core/
     module/                 AppModule 协议、ModuleRegistry、ModuleContext、各种注册表
@@ -153,7 +154,7 @@ class ModuleContext {
 ```
 <应用数据目录>/                     path_provider: getApplicationSupportDirectory()
   shell/
-    background.jpg               用户选的背景图（缩小后的副本，属于用户数据）
+    background.png               用户选的背景图（缩小到最长边 1600 的副本，属于用户数据）
   modules/
     music/library.sqlite           drift 数据库
     music/covers/                  封面缩略图缓存（可以删掉重建）
@@ -177,6 +178,7 @@ class ModuleContext {
 | SettingsService | 带命名空间的键值设置（`core/services/settings/`） | P1 ✅ |
 | ModuleRegistry / ModuleLayout / ModuleRuntime | 模块清单、启用状态、排序、懒初始化（`core/module/`） | P1 ✅ |
 | AppPaths | 应用数据目录、每个模块的数据目录（`core/services/app_paths.dart`） | P1 ✅ |
+| BackgroundImageStore | 用户的背景图：缩小到 1600 后存成 `shell/background.png`（`core/services/background_image.dart`） | P1 ✅ |
 | CommandRegistry / CommandBus | 汇总和执行命令 | P1 |
 | HomeWidgetRegistry | 首页小组件 | P1 |
 | SearchService | 汇总全局搜索结果 | P1 |
