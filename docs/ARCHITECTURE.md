@@ -209,7 +209,7 @@ class ModuleContext {
 | audio_service | 系统媒体控制（安卓、苹果） | P2 | 候选 |
 | smtc_windows | Windows 系统媒体控制 | P2 | 候选 |
 | audio_metadata_reader / metadata_god | 读取标签和封面 | P2 | 候选 |
-| file_picker | 选择文件和文件夹（P1 用来选背景图） | P1 | 候选 |
+| file_picker | 选择文件和文件夹（P1 用来选背景图，ADR-0007） | P1 | 已用 |
 | pdfrx | PDF 渲染 | P3 | 候选 |
 | flutter_secure_storage | 安全存储 | P5 | 候选 |
 | local_auth | 生物识别 | P5 | 候选 |
