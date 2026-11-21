@@ -43,6 +43,14 @@ abstract class AppModule {
   /// 模块的页面。每条路由的路径都必须是 `/<id>` 或以 `/<id>/` 开头
   List<RouteBase> get routes;
 
+  /// 设置页里这个模块自己的分区，一般是一个 `SettingsGroup`（标题用模块名，见 design/components/settings_rows.dart）。
+  /// 没有就返回 null（默认）。
+  ///
+  /// 只在模块打开着时显示，排在「模块」分组后面。**打开设置页不会初始化模块**，
+  /// 所以这里只能读写模块的设置（`ref.watch(moduleContextProvider('<id>')).settings`），
+  /// 不能依赖 [init] 里才准备好的东西（比如数据库）
+  Widget? buildSettingsSection(BuildContext context) => null;
+
   /// 初始化：打开数据库、恢复状态等。**第一次真正用到这个模块时才调用**（懒初始化），
   /// 调用前数据目录已经建好。抛出异常时会显示出错页面，用户可以重试
   Future<void> init(ModuleContext context) async {}

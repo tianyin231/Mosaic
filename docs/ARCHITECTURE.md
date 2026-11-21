@@ -111,10 +111,13 @@ class ModuleContext {
 }
 ```
 
+**设置分区（P1-7 已实现）：** `Widget? buildSettingsSection(BuildContext context) => null;`
+返回一个 `SettingsGroup`（design/components/settings_rows.dart），显示在设置页「模块」分组后面，只在模块打开着时显示。
+打开设置页**不会初始化模块**，所以分区里只能读写设置（`moduleContextProvider('<id>').settings`）。
+
 **以后的任务会继续给 AppModule 加可选能力**（都有默认实现，已有模块不用改）：
 首页小组件 `homeWidgets`（P1-8）、命令 `commands` 和全局搜索 `searchProvider`（P1-9）、
-「用…打开」`fileHandlers`（P3）、外壳挂件 `buildShellAccessory`（P2，迷你播放条）、
-设置分区 `buildSettingsSection`（P1-7）。ModuleContext 也会加上 FileOpener、CommandBus。
+「用…打开」`fileHandlers`（P3）、外壳挂件 `buildShellAccessory`（P2，迷你播放条）。ModuleContext 也会加上 FileOpener、CommandBus。
 
 **模块的生命周期：** 已注册（编译进 App）→ 已启用（用户开关，持久化保存）→ 已初始化（第一次进入它的页面，或首页小组件第一次需要它时）
 
