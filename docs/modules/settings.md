@@ -51,7 +51,7 @@
 - 背景图模糊后的结果：只在内存里缓存，不存盘
 
 ## 6. 依赖的公共服务和第三方包
-- `appearanceProvider`（design/theme）：读写外观设置，P1-7 接上保存
+- `appearanceProvider`（design/theme）：读写外观设置（保存在 `shell` 命名空间）
 - `moduleLayoutProvider`（core/module）：模块开关和排序
 - `desktopWindowProvider`（core/platform）：判断是不是电脑窗口
 - **新依赖 file_picker**（选背景图，2026-11-20 用户已同意，见 ADR-0007）

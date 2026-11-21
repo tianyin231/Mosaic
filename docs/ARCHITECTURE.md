@@ -23,7 +23,7 @@ lib/
     router.dart             把各个模块的路由组装进 go_router
     module_list.dart        内置模块清单（唯一 import 各个模块的地方）
     shell/                  外壳：app_shell（按宽度选布局）、side_nav（侧栏）、dock、branch_switcher（模块切换动画）、module_gate、
-                            background_layer（背景图，模糊结果缓存）
+                            background_layer（背景图，模糊结果缓存）、toolbar_search（工具栏中间的搜索框）
     dev/                    开发用页面（组件预览）：只在调试版登记到 devToolsProvider，从设置「关于」打开
   core/
     module/                 AppModule 协议、ModuleRegistry、ModuleContext、各种注册表

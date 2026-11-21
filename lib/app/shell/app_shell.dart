@@ -116,7 +116,7 @@ class AppShell extends ConsumerWidget {
 }
 
 /// 内容区顶部的工具栏：标题 + 可以拖动窗口的空白；「Windows 原生」样式的窗口按钮放在最右边。
-/// P1-9 在中间放搜索框。
+/// 中间是搜索框（点了打开命令面板）。
 class _Toolbar extends ConsumerWidget {
   const _Toolbar({required this.title});
 
