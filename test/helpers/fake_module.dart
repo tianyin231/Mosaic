@@ -14,6 +14,8 @@ class FakeModule extends AppModule {
     this.failInitTimes = 0,
     this.customRoutes,
     this.widgets = const [],
+    this.moduleCommands = const [],
+    this.searchFor,
   });
 
   @override
@@ -36,6 +38,27 @@ class FakeModule extends AppModule {
 
   @override
   List<HomeWidgetSpec> homeWidgets(BuildContext context) => widgets;
+
+  /// 命令面板里的命令
+  final List<AppCommand> moduleCommands;
+
+  @override
+  List<AppCommand> commands(BuildContext context) => moduleCommands;
+
+  /// 给了就能搜：搜索词 → 结果
+  final Future<List<SearchResult>> Function(String query)? searchFor;
+
+  /// 被搜过哪些词
+  final List<String> searchedQueries = [];
+
+  @override
+  bool get searchable => searchFor != null;
+
+  @override
+  Future<List<SearchResult>> search(String query) {
+    searchedQueries.add(query);
+    return searchFor!(query);
+  }
 
   int initCount = 0;
   int disposeCount = 0;

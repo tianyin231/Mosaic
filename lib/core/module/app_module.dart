@@ -1,9 +1,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:mosaic/core/module/command.dart';
 import 'package:mosaic/core/module/home_widget.dart';
 import 'package:mosaic/core/module/module_context.dart';
 
+export 'package:mosaic/core/module/command.dart';
+export 'package:mosaic/core/module/command_palette_intent.dart';
 export 'package:mosaic/core/module/home_widget.dart';
 
 /// 模块在导航里的固定位置（见 [AppModule.navPin]）。
@@ -72,6 +75,21 @@ abstract class AppModule {
   /// 只在模块打开着时显示，按模块在导航里的顺序排。小组件 [HomeWidgetSpec.needsInit] 为 true 时，
   /// 首页会先初始化模块（显示「加载中」，失败时显示「重试」）
   List<HomeWidgetSpec> homeWidgets(BuildContext context) => const [];
+
+  /// 命令面板里的命令（见 [AppCommand]），默认没有。只在模块打开着时出现；带快捷键的在整个 App 里都能用。
+  ///
+  /// 外壳已经给每个模块加了「打开 xx」，这里不用再加
+  List<AppCommand> commands(BuildContext context) => const [];
+
+  /// 打开这个模块的快捷键（「打开 xx」那条命令用），比如设置是 Ctrl+,
+  SingleActivator? get openShortcut => null;
+
+  /// 能不能在命令面板里搜这个模块的内容（比如歌曲、文件）。为 true 时会调用 [search]
+  bool get searchable => false;
+
+  /// 搜这个模块的内容，最多返回几条最相关的。调用前模块已经初始化好（会用到数据库）。
+  /// 用户每输入一次都可能调用，要快；过时的结果会被丢掉
+  Future<List<SearchResult>> search(String query) async => const [];
 
   /// 初始化：打开数据库、恢复状态等。**第一次真正用到这个模块时才调用**（懒初始化），
   /// 调用前数据目录已经建好。抛出异常时会显示出错页面，用户可以重试
