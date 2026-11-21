@@ -19,6 +19,9 @@ class FilesModule extends AppModule {
   String title(BuildContext context) => '文件';
 
   @override
+  String? description(BuildContext context) => '浏览和预览本地文件：图片、文本、PDF';
+
+  @override
   IconData get icon => AppIcons.folderSimple;
 
   @override

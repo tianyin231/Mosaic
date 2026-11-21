@@ -9,6 +9,7 @@ folder-simple
 film-strip
 shield-check
 gear-six
+dots-six-vertical
 squares-four
 sidebar-simple
 

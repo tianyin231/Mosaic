@@ -19,6 +19,9 @@ class AuthenticatorModule extends AppModule {
   String title(BuildContext context) => '验证器';
 
   @override
+  String? description(BuildContext context) => '两步验证码，加密保存在本机，不联网';
+
+  @override
   IconData get icon => AppIcons.shieldCheck;
 
   @override

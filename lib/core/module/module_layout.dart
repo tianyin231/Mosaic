@@ -113,6 +113,16 @@ class ModuleLayoutController extends Notifier<ModuleLayout> {
     await _save();
   }
 
+  /// 整体换一个顺序（设置页拖动排序后用）。[order] 必须正好是全部模块，不能多也不能少。
+  Future<void> setOrder(List<String> order) async {
+    if (order.length != state.order.length ||
+        !setEquals(order.toSet(), state.order.toSet())) {
+      throw ArgumentError.value(order, 'order', '必须正好包含全部模块');
+    }
+    state = ModuleLayout(order: order, disabled: state.disabled);
+    await _save();
+  }
+
   /// 恢复默认：清掉保存的设置，回到模块登记的顺序和默认开关。
   Future<void> reset() async {
     await _settings.remove(orderKey);

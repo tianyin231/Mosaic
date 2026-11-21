@@ -84,6 +84,7 @@ abstract class AppModule {
   String get id;
 
   String title(BuildContext context);   // 显示名（P1-11 之后从 l10n 里取）
+  String? description(BuildContext context) => null;  // 一句话说明（设置页的模块列表里显示）
   IconData get icon;
   IconData get selectedIcon => icon;
 
@@ -118,7 +119,7 @@ class ModuleContext {
 | 代码 | 作用 |
 |---|---|
 | `ModuleRegistry`（`moduleRegistryProvider`） | 全部模块；创建时检查 id 格式、重复、路由前缀，写错了启动就报错 |
-| `ModuleLayout`（`moduleLayoutProvider`） | 用户的顺序和开关，存在 `shell.moduleOrder`、`shell.disabledModules`；新模块排最后，已删除的模块忽略，核心模块永远打开 |
+| `ModuleLayout`（`moduleLayoutProvider`） | 用户的顺序和开关，存在 `shell.moduleOrder`、`shell.disabledModules`；新模块排最后，已删除的模块忽略，核心模块永远打开。设置页拖动排序用 `setOrder()` |
 | `enabledModulesProvider` | 打开着的模块，按用户顺序。导航、首页、命令面板从这里取 |
 | `ModuleRuntime`（`moduleRuntimeProvider`） | 懒初始化（同时多次请求只初始化一次，失败可重试），模块被关掉时 dispose，App 退出时全部 dispose |
 | `moduleReadyProvider(id)` | 页面显示前等模块初始化好（`app/shell/module_gate.dart` 用它） |

@@ -106,6 +106,12 @@ class ControlSizes {
   /// 电脑上设置行的最小高度（原型：52）。手机上用密度里的手机列表行高
   static const double settingsRowMinHeight = 52;
 
+  /// 带图标底块的设置行（模块列表）的最小高度（原型：56）
+  static const double settingsIconRowMinHeight = 56;
+
+  /// 列表行左边的图标底块边长（原型：32，圆角 sm，底色 accentSoft）
+  static const double iconBadge = 32;
+
   /// 分段控件、开关里滑块和外框之间的间隙
   static const double inset = 2;
 

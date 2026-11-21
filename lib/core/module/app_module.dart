@@ -22,6 +22,9 @@ abstract class AppModule {
   /// 显示的名字（导航、设置页里用）。P1-11 之后从文案文件里取
   String title(BuildContext context);
 
+  /// 一句话说明（设置页的模块列表里显示），没有就返回 null
+  String? description(BuildContext context) => null;
+
   /// 导航里的图标，平时用普通版
   IconData get icon;
 

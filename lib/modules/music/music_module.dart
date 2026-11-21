@@ -19,6 +19,9 @@ class MusicModule extends AppModule {
   String title(BuildContext context) => '音乐';
 
   @override
+  String? description(BuildContext context) => '本地音乐库、歌词、后台播放';
+
+  @override
   IconData get icon => AppIcons.musicNotes;
 
   @override

@@ -51,6 +51,16 @@ abstract final class AppIcons {
   static const IconData copy = IconData(0xe1ca, fontFamily: _regular);
   static const IconData copyFill = IconData(0xe1ca, fontFamily: _fill);
 
+  /// dots-six-vertical
+  static const IconData dotsSixVertical = IconData(
+    0xeae2,
+    fontFamily: _regular,
+  );
+  static const IconData dotsSixVerticalFill = IconData(
+    0xeae2,
+    fontFamily: _fill,
+  );
+
   /// dots-three
   static const IconData dotsThree = IconData(0xe1fe, fontFamily: _regular);
   static const IconData dotsThreeFill = IconData(0xe1fe, fontFamily: _fill);

@@ -19,6 +19,9 @@ class VideoModule extends AppModule {
   String title(BuildContext context) => '视频';
 
   @override
+  String? description(BuildContext context) => '本地视频、字幕、倍速、手势调节';
+
+  @override
   IconData get icon => AppIcons.filmStrip;
 
   @override

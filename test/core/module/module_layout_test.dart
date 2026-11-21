@@ -43,6 +43,28 @@ void main() {
     expect(layout.enabledOrder, ['files', 'home', 'lab']);
   });
 
+  test('整体换顺序：必须正好是全部模块', () async {
+    final store = MemoryKeyValueStore();
+    final c = testContainer(modules: modules(), store: store);
+    final controller = c.read(moduleLayoutProvider.notifier);
+    await controller.setOrder(['lab', 'files', 'music', 'home']);
+    expect(c.read(moduleLayoutProvider).order, [
+      'lab',
+      'files',
+      'music',
+      'home',
+    ]);
+    expect(store.get('shell.moduleOrder'), ['lab', 'files', 'music', 'home']);
+    expect(
+      () => controller.setOrder(['lab', 'files', 'music']),
+      throwsArgumentError,
+    );
+    expect(
+      () => controller.setOrder(['lab', 'files', 'music', 'nope']),
+      throwsArgumentError,
+    );
+  });
+
   test('核心模块不能关', () async {
     final c = testContainer(modules: modules());
     expect(
