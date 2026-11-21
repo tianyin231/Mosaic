@@ -119,14 +119,10 @@ WindowEffect::WindowEffect(flutter::BinaryMessenger* messenger, HWND window)
       });
 }
 
-std::string WindowEffect::Apply(const std::string& effect, bool dark) {
-  const DWORD build = WindowsBuildNumber();
-  BOOL dark_mode = dark ? TRUE : FALSE;
-  ::DwmSetWindowAttribute(window_, kDwmwaUseImmersiveDarkMode, &dark_mode,
-                          sizeof(dark_mode));
-
-  // Start from a clean state: no accent, no system backdrop.
-  SetAccent(window_, kAccentDisabled, 0);
+void WindowEffect::ClearSystemBackdrop(DWORD build) {
+  if (!system_backdrop_on_) {
+    return;
+  }
   if (build >= kBuildBackdropType) {
     int none = kBackdropNone;
     ::DwmSetWindowAttribute(window_, kDwmwaSystemBackdropType, &none,
@@ -137,6 +133,26 @@ std::string WindowEffect::Apply(const std::string& effect, bool dark) {
     ::DwmSetWindowAttribute(window_, kDwmwaMicaEffect, &mica_off,
                             sizeof(mica_off));
   }
+  system_backdrop_on_ = false;
+}
+
+void WindowEffect::ClearAccent() {
+  if (!accent_on_) {
+    return;
+  }
+  SetAccent(window_, kAccentDisabled, 0);
+  accent_on_ = false;
+}
+
+std::string WindowEffect::Apply(const std::string& effect, bool dark) {
+  const DWORD build = WindowsBuildNumber();
+  BOOL dark_mode = dark ? TRUE : FALSE;
+  ::DwmSetWindowAttribute(window_, kDwmwaUseImmersiveDarkMode, &dark_mode,
+                          sizeof(dark_mode));
+
+  // Every branch turns the new material on first and only then clears the
+  // old one. Clearing everything up front left the window without any
+  // material for a moment, and Flutter's transparent pixels showed as black.
 
   // System backdrops (Windows 11) need the frame extended over the whole
   // window, so Flutter's transparent pixels show the material.
@@ -150,6 +166,7 @@ std::string WindowEffect::Apply(const std::string& effect, bool dark) {
     ::DwmSetWindowAttribute(window_, kDwmwaCaptionColor, &caption_none,
                             sizeof(caption_none));
     if (build >= kBuildBackdropType) {
+      // Mica <-> acrylic: just change the type, no "none" in between.
       int backdrop = system_mica ? kBackdropMica : kBackdropAcrylic;
       ::DwmSetWindowAttribute(window_, kDwmwaSystemBackdropType, &backdrop,
                               sizeof(backdrop));
@@ -158,6 +175,8 @@ std::string WindowEffect::Apply(const std::string& effect, bool dark) {
       ::DwmSetWindowAttribute(window_, kDwmwaMicaEffect, &mica_on,
                               sizeof(mica_on));
     }
+    system_backdrop_on_ = true;
+    ClearAccent();
     return system_mica ? "mica" : "acrylic";
   }
 
@@ -166,14 +185,22 @@ std::string WindowEffect::Apply(const std::string& effect, bool dark) {
   ::DwmExtendFrameIntoClientArea(window_, &margins);
 
   if (effect == "acrylic" && build >= kBuildWin10Acrylic) {
-    // Light tint on top of the blur, 0xAABBGGRR.
+    // Light tint on top of the blur, 0xAABBGGRR. A new accent replaces the
+    // old one directly.
     SetAccent(window_, kAccentAcrylicBlurBehind,
               dark ? 0x33201E1Eu : 0x33F6F4F4u);
+    accent_on_ = true;
+    ClearSystemBackdrop(build);
     return "acrylic";
   }
   if (effect == "transparent") {
     SetAccent(window_, kAccentTransparentGradient, 0);
+    accent_on_ = true;
+    ClearSystemBackdrop(build);
     return "transparent";
   }
+  // Opaque: Dart has already switched to a solid background before asking.
+  ClearAccent();
+  ClearSystemBackdrop(build);
   return "none";
 }

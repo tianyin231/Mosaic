@@ -21,6 +21,9 @@ class FakeDesktopWindow implements DesktopWindow {
   final List<String> calls = [];
   final List<(WindowMaterial, bool)> materialRequests = [];
 
+  /// 每次设置材质时先调用它（测试可以借此检查那一刻界面的状态）
+  void Function(WindowMaterial material)? onSetMaterial;
+
   @override
   ValueListenable<bool> get maximized => _maximized;
 
@@ -44,6 +47,7 @@ class FakeDesktopWindow implements DesktopWindow {
     WindowMaterial material, {
     required bool dark,
   }) async {
+    onSetMaterial?.call(material);
     materialRequests.add((material, dark));
     return supported.contains(material) ? material : WindowMaterial.opaque;
   }

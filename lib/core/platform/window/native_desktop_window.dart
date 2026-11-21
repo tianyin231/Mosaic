@@ -35,6 +35,9 @@ class NativeDesktopWindow with WindowListener implements DesktopWindow {
   /// 拖动、缩放停下来多久后保存位置
   static const Duration _saveDelay = Duration(milliseconds: 500);
 
+  /// 系统换材质和 Flutter 出画面是两条线，各自要一两帧才真正显示到屏幕上
+  static const Duration _compositorDelay = Duration(milliseconds: 50);
+
   final ScopedSettings _settings;
   final ValueNotifier<bool> _maximized = ValueNotifier(false);
   final _log = appLogger('window');
@@ -117,6 +120,10 @@ class NativeDesktopWindow with WindowListener implements DesktopWindow {
     // macOS 用 vibrancy，Phase 6 再做；Linux 不支持
     if (!PlatformInfo.isWindows) return WindowMaterial.opaque;
     try {
+      // 去掉材质之前，等 App 刚画的实色底真正显示出来
+      if (material == WindowMaterial.opaque) {
+        await Future<void>.delayed(_compositorDelay);
+      }
       final applied = await _effectChannel.invokeMethod<String>('setEffect', {
         'effect': switch (material) {
           WindowMaterial.opaque => 'none',
@@ -126,12 +133,17 @@ class NativeDesktopWindow with WindowListener implements DesktopWindow {
         },
         'dark': dark,
       });
-      return switch (applied) {
+      final result = switch (applied) {
         'mica' => WindowMaterial.mica,
         'acrylic' => WindowMaterial.acrylic,
         'transparent' => WindowMaterial.transparent,
         _ => WindowMaterial.opaque,
       };
+      // 设了材质：等它真正显示出来再返回，App 拿到结果才变透明
+      if (result != WindowMaterial.opaque) {
+        await Future<void>.delayed(_compositorDelay);
+      }
+      return result;
     } on Exception catch (e, s) {
       _log.warning('设置窗口材质失败，使用不透明窗口', e, s);
       return WindowMaterial.opaque;

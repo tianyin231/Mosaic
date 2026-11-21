@@ -23,6 +23,10 @@ P1-6 要做：无边框窗口 + 自绘标题栏、窗口按钮（mac 圆点 / Wi
    - Windows 11 21H2：`DWMWA_MICA_EFFECT`（只有云母）
    - Windows 10 1803+：`SetWindowCompositionAttribute`（亚克力、透明，系统未公开的接口，flutter_acrylic 用的也是它）
    - 不支持的组合退回「不透明」，Dart 端拿到实际生效的材质，再决定外壳要不要画底色
+   - **切换顺序（2026-11-20 补充，修闪黑）**：窗口任何时候都不能「既没有材质、App 又画透明」，否则露出黑色。
+     所以原生端先打开新材质再关旧的（云母 ↔ 亚克力直接改类型，不经过「无」）；
+     变成透出桌面时，系统材质先设好、等约 50ms 显示出来，App 才变透明；变成不透明时，App 先画实色底、等这一帧显示出来，才去掉材质。
+     Dart 端的请求排队一个一个处理（`app/app.dart`）
 3. 窗口按钮、标题栏全部自己画（`app/shell/window_controls.dart`）；macOS 保留系统红绿灯（Phase 6 再细调），macOS 的 vibrancy 也放到 Phase 6
 4. Windows 原生工程不再在第一帧时自己显示窗口，改由 Dart 端恢复位置和大小之后再显示（避免窗口先出现在默认位置再跳过去）
 

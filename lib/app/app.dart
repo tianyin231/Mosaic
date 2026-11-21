@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/app/router.dart';
 import 'package:mosaic/app/theme_crossfade.dart';
+import 'package:mosaic/core/log/log.dart';
 import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/core/platform/window/desktop_window.dart';
 import 'package:mosaic/design/theme/app_defaults.dart';
@@ -30,6 +31,8 @@ class _MosaicAppState extends ConsumerState<MosaicApp>
   /// 系统实际用上的窗口材质（不支持时会退回不透明）
   WindowMaterial _appliedMaterial = WindowMaterial.opaque;
   (WindowMaterial, bool)? _requestedMaterial;
+  Future<void> _materialQueue = Future<void>.value();
+  final _log = appLogger('app');
 
   @override
   void initState() {
@@ -61,18 +64,41 @@ class _MosaicAppState extends ConsumerState<MosaicApp>
   };
 
   /// 把窗口材质交给系统（只在电脑上）。设置或浅色/深色变了才重新设置。
+  ///
+  /// 请求排队一个一个处理，免得前一个还没设完，后一个先到了系统那边。
   void _syncWindowMaterial(AppearanceSettings appearance) {
     final window = ref.read(desktopWindowProvider);
     if (window == null) return;
     final request = (appearance.windowMaterial, _isDark(appearance.themeMode));
     if (request == _requestedMaterial) return;
     _requestedMaterial = request;
-    window.setMaterial(request.$1, dark: request.$2).then((applied) {
-      if (!mounted || _requestedMaterial != request) return;
-      if (applied != _appliedMaterial) {
-        setState(() => _appliedMaterial = applied);
-      }
-    });
+    _materialQueue = _materialQueue
+        .then((_) => _applyMaterial(window, request))
+        .catchError((Object e, StackTrace s) {
+          _log.warning('切换窗口材质失败', e, s);
+        });
+  }
+
+  Future<void> _applyMaterial(
+    DesktopWindow window,
+    (WindowMaterial, bool) request,
+  ) async {
+    // 排队期间又有了更新的请求：这个不用设了
+    if (!mounted || _requestedMaterial != request) return;
+    // 要变成不透明：先让 App 画实色底，等这一帧画出来再去掉系统材质。
+    // 反过来（变成透出桌面）时，系统材质先设好，App 拿到结果后才变透明。
+    // 这样窗口任何时候都不会「既没有材质、App 又画透明」，不会闪黑
+    if (request.$1 == WindowMaterial.opaque &&
+        _appliedMaterial != WindowMaterial.opaque) {
+      setState(() => _appliedMaterial = WindowMaterial.opaque);
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+    }
+    final applied = await window.setMaterial(request.$1, dark: request.$2);
+    // 不管有没有更新的请求，都记下系统现在真正的状态，下一个请求以它为准
+    if (mounted && applied != _appliedMaterial) {
+      setState(() => _appliedMaterial = applied);
+    }
   }
 
   /// 外观设置或窗口材质变了才重新生成主题；没变时传同一个主题对象，别的原因引起的重建不会白白换主题。

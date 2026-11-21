@@ -135,5 +135,63 @@ void main() {
       await tester.pumpAndSettle();
       expect(window.materialRequests.last, (WindowMaterial.acrylic, true));
     });
+
+    testWidgets('切到不透明时，先画实色底再去掉系统材质（不闪黑）', (tester) async {
+      final window = FakeDesktopWindow();
+      final c = await pumpApp(tester, window: window);
+      bool? seeThroughWhenRemoved;
+      window.onSetMaterial = (material) {
+        if (material != WindowMaterial.opaque) return;
+        seeThroughWhenRemoved = tester
+            .element(find.text('组件预览'))
+            .tokens
+            .seeThrough;
+      };
+      c
+          .read(appearanceProvider.notifier)
+          .update((s) => s.copyWith(windowMaterial: WindowMaterial.opaque));
+      await tester.pumpAndSettle();
+      expect(window.materialRequests.last.$1, WindowMaterial.opaque);
+      expect(seeThroughWhenRemoved, isFalse);
+    });
+
+    testWidgets('从不透明切到亚克力时，系统材质设好之后界面才变透明', (tester) async {
+      final window = FakeDesktopWindow();
+      final c = await pumpApp(tester, window: window);
+      c
+          .read(appearanceProvider.notifier)
+          .update((s) => s.copyWith(windowMaterial: WindowMaterial.opaque));
+      await tester.pumpAndSettle();
+      bool? seeThroughWhenApplied;
+      window.onSetMaterial = (material) {
+        seeThroughWhenApplied = tester
+            .element(find.text('组件预览'))
+            .tokens
+            .seeThrough;
+      };
+      c
+          .read(appearanceProvider.notifier)
+          .update((s) => s.copyWith(windowMaterial: WindowMaterial.acrylic));
+      await tester.pumpAndSettle();
+      expect(seeThroughWhenApplied, isFalse);
+      expect(tester.element(find.text('组件预览')).tokens.seeThrough, isTrue);
+    });
+
+    testWidgets('连续快速切换，最后系统上是最后选的那个', (tester) async {
+      final window = FakeDesktopWindow();
+      final c = await pumpApp(tester, window: window);
+      final notifier = c.read(appearanceProvider.notifier);
+      for (final m in [
+        WindowMaterial.opaque,
+        WindowMaterial.mica,
+        WindowMaterial.transparent,
+      ]) {
+        notifier.update((s) => s.copyWith(windowMaterial: m));
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      expect(window.materialRequests.last.$1, WindowMaterial.transparent);
+      expect(tester.element(find.text('组件预览')).tokens.seeThrough, isTrue);
+    });
   });
 }

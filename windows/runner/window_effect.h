@@ -16,6 +16,8 @@
 //              dark: bool}) -> the effect that was actually applied
 //
 // Unsupported effects fall back to "none" (for example mica on Windows 10).
+// Switching never passes through a "no material" state, so the window does
+// not flash black (Flutter paints transparent pixels while a material is on).
 // See docs/decisions/0006-desktop-window.md.
 class WindowEffect {
  public:
@@ -24,7 +26,14 @@ class WindowEffect {
  private:
   std::string Apply(const std::string& effect, bool dark);
 
+  void ClearSystemBackdrop(DWORD build);
+  void ClearAccent();
+
   HWND window_;
+  // What is currently switched on, so a switch only clears what it replaces.
+  // Both start as true so the first call starts from a known state.
+  bool system_backdrop_on_ = true;
+  bool accent_on_ = true;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
 };
 
