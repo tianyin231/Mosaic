@@ -64,6 +64,9 @@ abstract final class AppMotion {
   /// 切换模块时，新页面从这个比例放大到 1（同时淡入）
   static const double moduleEnterScale = 0.98;
 
+  /// 模块内推入新页面时，旧页面在动画的前多少比例里淡出（页面没有底色，旧页面要让开，免得两层内容叠在一起）
+  static const double pageOutgoingFadeEnd = 0.6;
+
   /// 把「响应时间 + 阻尼比」（和 SwiftUI 的参数一样，好理解）换算成 Flutter 的弹簧参数。
   ///
   /// - [response]：弹簧大约多久完成一次振荡，单位秒，越小越快

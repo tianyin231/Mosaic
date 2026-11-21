@@ -4,10 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/app/app.dart';
 import 'package:mosaic/app/router.dart';
+import 'package:mosaic/app/shell/branch_switcher.dart';
 import 'package:mosaic/app/shell/dock.dart';
 import 'package:mosaic/app/shell/side_nav.dart';
 import 'package:mosaic/core/module/module_layout.dart';
 import 'package:mosaic/core/services/settings/key_value_store.dart';
+import 'package:mosaic/design/theme/app_tokens.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_module.dart';
@@ -148,5 +150,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getSize(sidebar).width, 280);
     expect(store.get('shell.sidebarWidth'), 280);
+  });
+
+  testWidgets('内容区底色由外壳画一整块：在切换动画外面，页面里没有第二层', (tester) async {
+    await pumpShell(tester, size: const Size(1280, 800));
+    final content = tester
+        .element(find.byType(BranchSwitcher))
+        .tokens
+        .colors
+        .content;
+    bool isContent(Widget w) => w is ColoredBox && w.color == content;
+    expect(
+      find.ancestor(
+        of: find.byType(BranchSwitcher),
+        matching: find.byWidgetPredicate(isContent),
+      ),
+      findsWidgets, // 窗口不透明时最底层的颜色和内容区底色一样，所以可能有两个
+    );
+    // 切换模块的动画进行到一半时，页面里也没有底色
+    await tester.tap(find.text('假模块 music'));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(
+      find.descendant(
+        of: find.byType(BranchSwitcher),
+        matching: find.byWidgetPredicate(isContent),
+      ),
+      findsNothing,
+    );
+    await tester.pumpAndSettle();
   });
 }

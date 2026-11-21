@@ -41,8 +41,7 @@ class _Failed extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return ColoredBox(
-      color: t.colors.content,
+    return SizedBox.expand(
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.xl),

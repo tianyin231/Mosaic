@@ -54,13 +54,17 @@ class AppShell extends ConsumerWidget {
               child: navigationShell,
             );
             // 电脑窗口拖窄成手机布局时，顶部还要留一条标题栏：拖动窗口、放窗口按钮
-            if (ref.watch(desktopWindowProvider) == null) return dock;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const _NarrowTitleBar(),
-                Expanded(child: dock),
-              ],
+            if (ref.watch(desktopWindowProvider) == null) {
+              return _ContentSurface(child: dock);
+            }
+            return _ContentSurface(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const _NarrowTitleBar(),
+                  Expanded(child: dock),
+                ],
+              ),
             );
           }
           return Row(
@@ -80,12 +84,14 @@ class AppShell extends ConsumerWidget {
                 ),
               SizedBox(width: 1, child: ColoredBox(color: t.colors.separator)),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _Toolbar(title: current?.label ?? ''),
-                    Expanded(child: navigationShell),
-                  ],
+                child: _ContentSurface(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Toolbar(title: current?.label ?? ''),
+                      Expanded(child: ClipRect(child: navigationShell)),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -114,8 +120,8 @@ class _Toolbar extends ConsumerWidget {
     final caption =
         windowButtonsPlacement(ref) == WindowButtonsPlacement.rightCaption;
     return DecoratedBox(
+      // 不画底色：底色由内容区统一画，工具栏和页面是一整块
       decoration: BoxDecoration(
-        color: t.colors.content,
         border: Border(bottom: BorderSide(color: t.colors.separator)),
       ),
       child: SizedBox(
@@ -176,6 +182,20 @@ class _NarrowTitleBar extends ConsumerWidget {
 }
 
 /// 手机布局：内容铺满，Dock 悬浮在底部。
+/// 内容区的底色（DESIGN.md 7.1 第 3 层：bg × (1 − 透明度)）。
+///
+/// 整个内容区画一整块，**固定不动**：切换模块、推入新页面的动画只作用在页面内容上，
+/// 不会露出缝，工具栏和页面也连成一片。页面自己不画底色。
+class _ContentSurface extends StatelessWidget {
+  const _ContentSurface({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      ColoredBox(color: context.tokens.colors.content, child: child);
+}
+
 class _DockLayout extends StatelessWidget {
   const _DockLayout({required this.dock, required this.child});
 
