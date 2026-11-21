@@ -63,7 +63,7 @@ void main() {
   testWidgets('选「Windows 原生」时，按钮在右上角；最大化后图标变成「还原」', (tester) async {
     final window = FakeDesktopWindow();
     final c = await pumpApp(tester, window: window);
-    c
+    await c
         .read(appearanceProvider.notifier)
         .update((s) => s.copyWith(windowControls: WindowControlsStyle.windows));
     await tester.pumpAndSettle();
@@ -129,7 +129,7 @@ void main() {
     testWidgets('切到深色时，材质跟着换成深色', (tester) async {
       final window = FakeDesktopWindow();
       final c = await pumpApp(tester, window: window);
-      c
+      await c
           .read(appearanceProvider.notifier)
           .update((s) => s.copyWith(themeMode: ThemeMode.dark));
       await tester.pumpAndSettle();
@@ -147,7 +147,7 @@ void main() {
             .tokens
             .seeThrough;
       };
-      c
+      await c
           .read(appearanceProvider.notifier)
           .update((s) => s.copyWith(windowMaterial: WindowMaterial.opaque));
       await tester.pumpAndSettle();
@@ -158,7 +158,7 @@ void main() {
     testWidgets('从不透明切到亚克力时，系统材质设好之后界面才变透明', (tester) async {
       final window = FakeDesktopWindow();
       final c = await pumpApp(tester, window: window);
-      c
+      await c
           .read(appearanceProvider.notifier)
           .update((s) => s.copyWith(windowMaterial: WindowMaterial.opaque));
       await tester.pumpAndSettle();
@@ -169,7 +169,7 @@ void main() {
             .tokens
             .seeThrough;
       };
-      c
+      await c
           .read(appearanceProvider.notifier)
           .update((s) => s.copyWith(windowMaterial: WindowMaterial.acrylic));
       await tester.pumpAndSettle();
@@ -186,7 +186,7 @@ void main() {
         WindowMaterial.mica,
         WindowMaterial.transparent,
       ]) {
-        notifier.update((s) => s.copyWith(windowMaterial: m));
+        await notifier.update((s) => s.copyWith(windowMaterial: m));
         await tester.pump();
       }
       await tester.pumpAndSettle();

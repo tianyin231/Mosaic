@@ -41,6 +41,10 @@ class AppColors {
     required this.dangerInk,
   });
 
+  /// 透明度的范围（DESIGN.md 7.2）：再高文字就容易看不清
+  static const double minTransparency = 0;
+  static const double maxTransparency = 0.9;
+
   /// 按设置算出一整套颜色。
   ///
   /// - [accent]：用户选的强调色（深色模式下会自动和白色混合 12% 提亮）
@@ -51,7 +55,7 @@ class AppColors {
     double transparency = 0,
   }) {
     final dark = brightness == Brightness.dark;
-    final t = transparency.clamp(0.0, 0.9);
+    final t = transparency.clamp(minTransparency, maxTransparency);
     final bgBase = dark ? const Color(0xFF141416) : const Color(0xFFF4F4F6);
     final bgSurface = dark ? const Color(0xFF1E1E21) : const Color(0xFFFFFFFF);
     final textPrimary = dark

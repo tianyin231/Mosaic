@@ -2,7 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/core/platform/window/desktop_window.dart';
+import 'package:mosaic/core/services/settings/settings.dart';
 import 'package:mosaic/design/tokens/accent_presets.dart';
+import 'package:mosaic/design/tokens/colors.dart';
+import 'package:mosaic/design/tokens/glass.dart';
+import 'package:mosaic/design/tokens/radii.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 
 /// 窗口按钮的样子（DESIGN.md 第 11 节）。枚举名会用来保存设置，定下来就不要改。
@@ -104,20 +108,113 @@ class AppearanceSettings {
   );
 }
 
-/// 当前的外观设置。
-///
-/// P1-2 先只提供默认值；P1-7 做设置页时接上持久化保存。
+/// 当前的外观设置，改了马上生效；保存在设置的 `shell` 命名空间里，重启后恢复。
 final appearanceProvider =
     NotifierProvider<AppearanceController, AppearanceSettings>(
       AppearanceController.new,
     );
 
 class AppearanceController extends Notifier<AppearanceSettings> {
-  @override
-  AppearanceSettings build() => const AppearanceSettings();
+  ScopedSettings get _settings =>
+      ref.read(settingsServiceProvider).scope('shell');
 
-  /// 修改外观设置，比如 `update((s) => s.copyWith(accent: AccentPreset.green.color))`。
-  void update(AppearanceSettings Function(AppearanceSettings current) change) {
+  @override
+  AppearanceSettings build() => AppearanceStore.restore(
+    ref.watch(settingsServiceProvider).scope('shell'),
+  );
+
+  /// 修改外观设置并保存，比如 `update((s) => s.copyWith(accent: AccentPreset.green.color))`。
+  Future<void> update(
+    AppearanceSettings Function(AppearanceSettings current) change,
+  ) async {
+    final next = change(state);
+    state = next;
+    await AppearanceStore.save(_settings, next);
+  }
+
+  /// 只改界面、不保存：拖动滑块时每一帧都用它，松手时再调用 [update] 保存。
+  ///
+  /// 这样拖动过程中不会每帧都写一次磁盘。
+  void preview(AppearanceSettings Function(AppearanceSettings current) change) {
     state = change(state);
+  }
+}
+
+/// 外观设置怎么存、怎么读（键名见 docs/modules/settings.md 第 5 节）。
+///
+/// 读的时候任何一项坏了（类型不对、超出范围、枚举名不认识），那一项就用默认值，不影响其他项。
+abstract final class AppearanceStore {
+  static const String themeModeKey = 'themeMode';
+  static const String accentKey = 'accent';
+  static const String glassStrengthKey = 'glassStrength';
+  static const String cornerScaleKey = 'cornerScale';
+  static const String densityKey = 'density';
+  static const String transparencyKey = 'transparency';
+  static const String windowMaterialKey = 'windowMaterial';
+  static const String windowControlsKey = 'windowControls';
+
+  static AppearanceSettings restore(ScopedSettings s) {
+    const d = AppearanceSettings();
+    final accent = s.getInt(accentKey);
+    return AppearanceSettings(
+      themeMode: _enum(
+        ThemeMode.values,
+        s.getString(themeModeKey),
+        d.themeMode,
+      ),
+      accent: accent == null ? d.accent : Color(accent | 0xFF000000),
+      glassStrength: _range(
+        s.getDouble(glassStrengthKey),
+        AppGlass.minStrength,
+        AppGlass.maxStrength,
+        d.glassStrength,
+      ),
+      cornerScale: _range(
+        s.getDouble(cornerScaleKey),
+        AppRadii.minScale,
+        AppRadii.maxScale,
+        d.cornerScale,
+      ),
+      density: _enum(UiDensity.values, s.getString(densityKey), d.density),
+      transparency: _range(
+        s.getDouble(transparencyKey),
+        AppColors.minTransparency,
+        AppColors.maxTransparency,
+        d.transparency,
+      ),
+      windowMaterial: _enum(
+        WindowMaterial.values,
+        s.getString(windowMaterialKey),
+        d.windowMaterial,
+      ),
+      windowControls: _enum(
+        WindowControlsStyle.values,
+        s.getString(windowControlsKey),
+        d.windowControls,
+      ),
+    );
+  }
+
+  static Future<void> save(ScopedSettings s, AppearanceSettings a) async {
+    await Future.wait([
+      s.setString(themeModeKey, a.themeMode.name),
+      s.setInt(accentKey, a.accent.toARGB32()),
+      s.setDouble(glassStrengthKey, a.glassStrength),
+      s.setDouble(cornerScaleKey, a.cornerScale),
+      s.setString(densityKey, a.density.name),
+      s.setDouble(transparencyKey, a.transparency),
+      s.setString(windowMaterialKey, a.windowMaterial.name),
+      s.setString(windowControlsKey, a.windowControls.name),
+    ]);
+  }
+
+  static T _enum<T extends Enum>(List<T> values, String? name, T fallback) =>
+      values.where((v) => v.name == name).firstOrNull ?? fallback;
+
+  static double _range(double? value, double min, double max, double fallback) {
+    if (value == null || value.isNaN || value < min || value > max) {
+      return fallback;
+    }
+    return value;
   }
 }

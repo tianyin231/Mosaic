@@ -104,7 +104,7 @@ void main() {
     AppTokens tokens() => tester.element(find.byType(GalleryPage)).tokens;
     expect(tokens().colors.accent, AppearanceSettings.defaultAccent);
 
-    container
+    await container
         .read(appearanceProvider.notifier)
         .update(
           (s) => s.copyWith(
