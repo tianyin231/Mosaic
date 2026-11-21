@@ -215,7 +215,7 @@ class GlassPanel extends StatelessWidget {
             GlassKind.sidebar => const <BoxShadow>[],
             GlassKind.popover => t.shadows.modal,
           },
-      blurSigma: sidebar && !t.seeThrough ? 0 : glass.blurSigma,
+      blurSigma: sidebar && !t.sidebarBlurs ? 0 : glass.blurSigma,
       saturation: AppGlass.saturation,
       padding: padding,
       child: child,

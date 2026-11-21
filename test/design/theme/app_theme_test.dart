@@ -18,12 +18,12 @@ ThemeData build(
   Brightness brightness, {
   AppearanceSettings settings = const AppearanceSettings(),
   FormFactor formFactor = FormFactor.desktop,
-  bool seeThrough = false,
+  WindowBackdrop backdrop = WindowBackdrop.solid,
 }) => AppTheme.build(
   brightness: brightness,
   settings: settings,
   formFactor: formFactor,
-  seeThrough: seeThrough,
+  backdrop: backdrop,
 );
 
 void main() {
@@ -64,7 +64,7 @@ void main() {
     final seeThrough = build(
       Brightness.light,
       settings: settings,
-      seeThrough: true,
+      backdrop: WindowBackdrop.desktop,
     );
     expect(opaque.extension<AppTokens>()!.colors.content.a, 1);
     expect(

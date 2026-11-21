@@ -7,6 +7,7 @@ import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/core/platform/window/desktop_window.dart';
 import 'package:mosaic/design/theme/app_defaults.dart';
 import 'package:mosaic/design/theme/app_theme.dart';
+import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/theme/appearance.dart';
 
 /// Mosaic 的根组件：根据外观设置生成浅色/深色主题，挂上路由。
@@ -22,7 +23,7 @@ class MosaicApp extends ConsumerStatefulWidget {
 class _MosaicAppState extends ConsumerState<MosaicApp>
     with WidgetsBindingObserver {
   final GlobalKey<ThemeCrossfadeState> _crossfade = GlobalKey();
-  (AppearanceSettings, bool)? _themesFor;
+  (AppearanceSettings, WindowBackdrop)? _themesFor;
   late ThemeData _light;
   late ThemeData _dark;
 
@@ -76,9 +77,11 @@ class _MosaicAppState extends ConsumerState<MosaicApp>
 
   /// 外观设置或窗口材质变了才重新生成主题；没变时传同一个主题对象，别的原因引起的重建不会白白换主题。
   void _updateThemes(AppearanceSettings appearance) {
-    // 窗口能透出桌面（材质不是「不透明」）时，透明度才生效。P1-7 加上背景图后，有背景图时也算
-    final seeThrough = _appliedMaterial != WindowMaterial.opaque;
-    final key = (appearance, seeThrough);
+    // 窗口能透出桌面（材质不是「不透明」）时，透明度才生效。P1-7 加上背景图后，有背景图时用 image
+    final backdrop = _appliedMaterial == WindowMaterial.opaque
+        ? WindowBackdrop.solid
+        : WindowBackdrop.desktop;
+    final key = (appearance, backdrop);
     if (key == _themesFor) return;
     _themesFor = key;
     final formFactor = currentFormFactor;
@@ -86,13 +89,13 @@ class _MosaicAppState extends ConsumerState<MosaicApp>
       brightness: Brightness.light,
       settings: appearance,
       formFactor: formFactor,
-      seeThrough: seeThrough,
+      backdrop: backdrop,
     );
     _dark = AppTheme.build(
       brightness: Brightness.dark,
       settings: appearance,
       formFactor: formFactor,
-      seeThrough: seeThrough,
+      backdrop: backdrop,
     );
   }
 

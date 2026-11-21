@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/design/theme/app_theme.dart';
+import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/theme/appearance.dart';
 
 /// 把组件放进带设计系统主题的 App 里测试。
@@ -17,7 +18,7 @@ Future<void> pumpThemed(
   FormFactor formFactor = FormFactor.desktop,
   AppearanceSettings settings = const AppearanceSettings(),
   Size size = const Size(800, 600),
-  bool seeThrough = false,
+  WindowBackdrop backdrop = WindowBackdrop.solid,
 }) async {
   tester.view.physicalSize = size * tester.view.devicePixelRatio;
   addTearDown(tester.view.resetPhysicalSize);
@@ -27,7 +28,7 @@ Future<void> pumpThemed(
         brightness: brightness,
         settings: settings,
         formFactor: formFactor,
-        seeThrough: seeThrough,
+        backdrop: backdrop,
       ),
       home: Scaffold(body: Center(child: child)),
     ),

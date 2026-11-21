@@ -113,6 +113,9 @@ void main() {
       final t = tester.element(find.text('组件预览')).tokens;
       expect(t.seeThrough, isTrue);
       expect(t.colors.content.a, lessThan(1));
+      // 系统已经模糊过桌面，侧栏不再叠一层 App 内部的模糊
+      expect(t.backdrop, WindowBackdrop.desktop);
+      expect(t.sidebarBlurs, isFalse);
     });
 
     testWidgets('系统不支持（比如 Windows 10 选云母）时退回不透明', (tester) async {

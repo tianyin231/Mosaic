@@ -17,14 +17,15 @@ import 'package:mosaic/design/tokens/typography.dart';
 /// 我们自己的组件只读 `context.tokens`；这里同时把颜色和字体填进 Material 的
 /// ThemeData，这样 Material 自带的东西（默认文字样式、选中文字的颜色等）也和设计一致。
 abstract final class AppTheme {
-  /// - [seeThrough]：窗口能不能透出后面的东西（窗口材质不是「不透明」，或者设了背景图）。
-  ///   为 false 时透明度不起作用，内容区和卡片都是实色（DESIGN.md 7.2）
+  /// - [backdrop]：窗口最底下是什么。是 [WindowBackdrop.solid] 时透明度不起作用，
+  ///   内容区和卡片都是实色（DESIGN.md 7.2）
   static ThemeData build({
     required Brightness brightness,
     required AppearanceSettings settings,
     required FormFactor formFactor,
-    bool seeThrough = false,
+    WindowBackdrop backdrop = WindowBackdrop.solid,
   }) {
+    final seeThrough = backdrop != WindowBackdrop.solid;
     final colors = AppColors.resolve(
       brightness: brightness,
       accent: settings.accent,
@@ -42,7 +43,7 @@ abstract final class AppTheme {
         strength: settings.glassStrength,
       ),
       density: DensityMetrics.of(settings.density),
-      seeThrough: seeThrough,
+      backdrop: backdrop,
     );
 
     return ThemeData(

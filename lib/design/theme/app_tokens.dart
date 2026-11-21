@@ -8,6 +8,18 @@ import 'package:mosaic/design/tokens/shadows.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/design/tokens/typography.dart';
 
+/// 窗口最底下一层是什么（DESIGN.md 7.1 的第 1、2 层）。
+enum WindowBackdrop {
+  /// 什么都透不出来：外壳画实色底，透明度不起作用
+  solid,
+
+  /// 系统的窗口材质（云母、亚克力、透明），直接透出桌面
+  desktop,
+
+  /// App 自己画的背景图（P1-7）
+  image,
+}
+
 /// 挂在主题上的整套设计 tokens。界面代码通过 `context.tokens` 取用：
 ///
 /// ```dart
@@ -33,7 +45,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.shadows,
     required this.glass,
     required this.density,
-    this.seeThrough = false,
+    this.backdrop = WindowBackdrop.solid,
   });
 
   /// 设备形态：决定字号、页面边距、最小点击区域
@@ -45,9 +57,17 @@ class AppTokens extends ThemeExtension<AppTokens> {
   final AppGlass glass;
   final DensityMetrics density;
 
-  /// 窗口能不能透出后面的东西（窗口材质不是「不透明」，或者设了背景图）。
-  /// 为 false 时侧栏不需要实时模糊（后面只有纯色，模糊了也看不出来，白白耗性能）
-  final bool seeThrough;
+  /// 窗口最底下是什么：纯色、系统材质（透出桌面）还是背景图（DESIGN.md 7.1）
+  final WindowBackdrop backdrop;
+
+  /// 窗口能不能透出后面的东西。为 false 时透明度不起作用，外壳要画实色底
+  bool get seeThrough => backdrop != WindowBackdrop.solid;
+
+  /// 侧栏要不要做 App 内部的实时模糊：只有后面是 App 自己画的背景图时才要。
+  ///
+  /// 纯色模糊了看不出来；系统材质已经由系统模糊过桌面，Flutter 的 BackdropFilter
+  /// 又看不到桌面，再模糊一层只会让侧栏变得不透明，还白白耗性能（DESIGN.md 7.4）
+  bool get sidebarBlurs => backdrop == WindowBackdrop.image;
 
   @override
   AppTokens copyWith({
@@ -58,7 +78,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     AppShadows? shadows,
     AppGlass? glass,
     DensityMetrics? density,
-    bool? seeThrough,
+    WindowBackdrop? backdrop,
   }) {
     return AppTokens(
       formFactor: formFactor ?? this.formFactor,
@@ -68,7 +88,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       shadows: shadows ?? this.shadows,
       glass: glass ?? this.glass,
       density: density ?? this.density,
-      seeThrough: seeThrough ?? this.seeThrough,
+      backdrop: backdrop ?? this.backdrop,
     );
   }
 
@@ -85,7 +105,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       shadows: AppShadows.lerp(shadows, other.shadows, t),
       glass: AppGlass.lerp(glass, other.glass, t),
       density: t < 0.5 ? density : other.density,
-      seeThrough: t < 0.5 ? seeThrough : other.seeThrough,
+      backdrop: t < 0.5 ? backdrop : other.backdrop,
     );
   }
 }
