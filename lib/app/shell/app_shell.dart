@@ -6,8 +6,14 @@ import 'package:mosaic/app/shell/background_layer.dart';
 import 'package:mosaic/app/shell/dock.dart';
 import 'package:mosaic/app/shell/shell_destinations.dart';
 import 'package:mosaic/app/shell/side_nav.dart';
+import 'package:mosaic/app/shell/toolbar_search.dart';
 import 'package:mosaic/app/shell/window_controls.dart';
 import 'package:mosaic/core/platform/window/desktop_window.dart';
+import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/design/icons/app_icons.dart';
+import 'package:mosaic/design/components/button.dart';
+import 'package:mosaic/core/platform/shortcuts.dart';
+import 'package:mosaic/core/module/command_palette_intent.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 
@@ -128,6 +134,7 @@ class _Toolbar extends ConsumerWidget {
         height: AppLayout.titleBarHeight,
         child: Row(
           children: [
+            // 标题和右边的空白一样宽，搜索框正好在中间
             Expanded(
               child: WindowDragArea(
                 child: Padding(
@@ -138,13 +145,26 @@ class _Toolbar extends ConsumerWidget {
                     alignment: Alignment.centerLeft,
                     child: Semantics(
                       header: true,
-                      child: Text(title, style: t.text.headline),
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.text.headline,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-            if (caption) const WindowsCaptionButtons(),
+            const Flexible(flex: 2, child: ToolbarSearch()),
+            Expanded(
+              child: Row(
+                children: [
+                  const Expanded(child: WindowDragArea()),
+                  if (caption) const WindowsCaptionButtons(),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -173,8 +193,16 @@ class _NarrowTitleBar extends ConsumerWidget {
             ),
           if (native) const SizedBox(width: AppLayout.nativeButtonsWidth),
           const Expanded(child: WindowDragArea()),
+          AppIconButton(
+            icon: AppIcons.magnifyingGlass,
+            tooltip: '搜索（${AppShortcuts.label(AppShortcuts.commandPalette)}）',
+            onPressed: () =>
+                Actions.invoke(context, const OpenCommandPaletteIntent()),
+          ),
           if (placement == WindowButtonsPlacement.rightCaption)
-            const WindowsCaptionButtons(),
+            const WindowsCaptionButtons()
+          else
+            const SizedBox(width: AppSpacing.sm),
         ],
       ),
     );

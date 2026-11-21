@@ -1,7 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:mosaic/core/module/app_module.dart';
+import 'package:mosaic/core/platform/shortcuts.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/modules/settings/ui/pages/licenses_page.dart';
 import 'package:mosaic/modules/settings/ui/pages/settings_page.dart';
@@ -29,6 +31,11 @@ class SettingsModule extends AppModule {
 
   @override
   NavPin get navPin => NavPin.bottom;
+
+  /// Ctrl+,（⌘,）打开设置：和大多数桌面软件一样
+  @override
+  SingleActivator? get openShortcut =>
+      AppShortcuts.primary(LogicalKeyboardKey.comma);
 
   @override
   List<RouteBase> get routes => [

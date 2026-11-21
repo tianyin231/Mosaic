@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/core/module/module_providers.dart';
+import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/empty_state.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
@@ -70,6 +71,9 @@ class _HomePageState extends ConsumerState<HomePage> {
     ];
 
     final inset = AppLayout.pageInset(t.formFactor);
+    final dock =
+        AppLayout.navStyleFor(MediaQuery.sizeOf(context).width) ==
+        NavStyle.dock;
     return SafeArea(
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -80,17 +84,43 @@ class _HomePageState extends ConsumerState<HomePage> {
             for (final (_, spec) in entries)
               spec.size == HomeWidgetSize.wide ? 2 : 1,
           ], columns);
-          return ListView(
+          final list = ListView(
+            // 内容不满一屏时也能往下拉（下拉打开搜索）
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(inset, inset, inset, AppSpacing.xxl),
             children: [
-              Semantics(
-                header: true,
-                child: Text(greetingFor(now), style: t.text.largeTitle),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                dateLabel(now),
-                style: t.text.callout.copyWith(color: t.colors.textSecondary),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            greetingFor(now),
+                            style: t.text.largeTitle,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          dateLabel(now),
+                          style: t.text.callout.copyWith(
+                            color: t.colors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // 手机布局没有工具栏里的搜索框，在这里放一个搜索按钮
+                  if (dock)
+                    AppIconButton(
+                      icon: AppIcons.magnifyingGlass,
+                      tooltip: '搜索',
+                      onPressed: _openSearch,
+                    ),
+                ],
               ),
               const SizedBox(height: AppSpacing.xl),
               if (entries.isEmpty)
@@ -121,8 +151,41 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ],
             ],
           );
+          return NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: list,
+          );
         },
       ),
     );
+  }
+
+  void _openSearch() =>
+      Actions.invoke(context, const OpenCommandPaletteIntent());
+
+  /// 在顶部继续往下拉了多少（安卓是「拉不动」的 overscroll，苹果是回弹出来的距离）
+  double _pull = 0;
+  bool _pulledOpen = false;
+
+  /// 首页往下拉打开搜索（ROADMAP P1-9：手机上在首页下拉）
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0) return false;
+    if (n is ScrollStartNotification) {
+      _pull = 0;
+      _pulledOpen = false;
+    } else if (n is OverscrollNotification &&
+        n.dragDetails != null &&
+        n.overscroll < 0) {
+      _pull -= n.overscroll;
+    } else if (n is ScrollUpdateNotification &&
+        n.dragDetails != null &&
+        n.metrics.pixels < n.metrics.minScrollExtent) {
+      _pull = n.metrics.minScrollExtent - n.metrics.pixels;
+    }
+    if (!_pulledOpen && _pull >= AppLayout.pullToSearchDistance) {
+      _pulledOpen = true;
+      _openSearch();
+    }
+    return false;
   }
 }

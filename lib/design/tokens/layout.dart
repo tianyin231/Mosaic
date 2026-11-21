@@ -61,6 +61,17 @@ abstract final class AppLayout {
       ? 2
       : 1;
 
+  /// 命令面板（原型）：宽 560，离窗口顶部 76；输入框那一行高 52；结果列表最高 380；
+  /// 电脑工具栏里的搜索框宽 340
+  static const double paletteWidth = 560;
+  static const double paletteTop = 76;
+  static const double paletteInputHeight = 52;
+  static const double paletteListMaxHeight = 380;
+  static const double toolbarSearchWidth = 340;
+
+  /// 首页往下拉多少打开搜索
+  static const double pullToSearchDistance = 72;
+
   /// 大弹窗（比如裁剪图片）最大的宽、高
   static const double largeDialogMaxWidth = 960;
   static const double largeDialogMaxHeight = 720;

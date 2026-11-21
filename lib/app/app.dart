@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:mosaic/app/commands/global_shortcuts.dart';
 import 'package:mosaic/app/router.dart';
 import 'package:mosaic/app/shell/background_layer.dart';
 import 'package:mosaic/app/theme_crossfade.dart';
@@ -164,7 +165,9 @@ class _MosaicAppState extends ConsumerState<MosaicApp>
       themeAnimationDuration: Duration.zero,
       builder: (context, child) => ThemeCrossfade(
         key: _crossfade,
-        child: AppDefaults(child: child ?? const SizedBox.shrink()),
+        child: AppDefaults(
+          child: GlobalShortcuts(child: child ?? const SizedBox.shrink()),
+        ),
       ),
     );
   }

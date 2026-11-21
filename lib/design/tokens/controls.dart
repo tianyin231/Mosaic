@@ -23,6 +23,7 @@ class ControlSizes {
     required this.swatchGap,
     required this.colorPlaneHeight,
     required this.cropHandleHit,
+    required this.paletteRowHeight,
   });
 
   static ControlSizes of(FormFactor formFactor) =>
@@ -44,6 +45,7 @@ class ControlSizes {
     swatchGap: 2,
     colorPlaneHeight: 160,
     cropHandleHit: 16,
+    paletteRowHeight: 38,
   );
 
   static const ControlSizes mobile = ControlSizes._(
@@ -62,6 +64,7 @@ class ControlSizes {
     swatchGap: 8,
     colorPlaneHeight: 200,
     cropHandleHit: 28,
+    paletteRowHeight: 44,
   );
 
   /// 按钮高度
@@ -111,6 +114,9 @@ class ControlSizes {
 
   /// 取色器里「饱和度 / 亮度」方块的高度
   final double colorPlaneHeight;
+
+  /// 命令面板里一行的高度（原型：电脑 38）
+  final double paletteRowHeight;
 
   /// 裁剪框的角：离角多近算按住了角（手指比鼠标粗，手机上大一些）
   final double cropHandleHit;

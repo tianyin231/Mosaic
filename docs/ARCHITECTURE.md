@@ -18,7 +18,8 @@ app/       外壳：负责组装一切，是唯一知道「都有哪些模块」
 lib/
   main.dart                 启动：初始化日志、存储、模块注册表，然后 runApp
   app/
-    app.dart                根组件：主题、路由
+    app.dart                根组件：主题、路由、全局快捷键
+    commands/               命令面板（command_palette）、汇总命令（commands）、全局快捷键（global_shortcuts）
     router.dart             把各个模块的路由组装进 go_router
     module_list.dart        内置模块清单（唯一 import 各个模块的地方）
     shell/                  外壳：app_shell（按宽度选布局）、side_nav（侧栏）、dock、branch_switcher（模块切换动画）、module_gate、
@@ -121,8 +122,15 @@ class ModuleContext {
 首页按模块在导航里的顺序排，宽的放不下时把后面窄的挪上来填空；`needsInit` 为 true 时首页先初始化模块（加载中 / 失败可重试），
 画的时候抛异常只影响这一个小组件。卡片用 `HomeWidgetCard`（design/components）。
 
+**命令和搜索（P1-9 已实现）：**
+- `List<AppCommand> commands(BuildContext context)`：命令面板里的命令（名字、图标、关键词、可选快捷键、`run(context)`）。带快捷键的在整个 App 里都能用
+- `SingleActivator? get openShortcut`：「打开 xx」这条命令的快捷键（设置是 Ctrl+, / ⌘,）。外壳自动给每个模块加「打开 xx」，模块不用自己加
+- `bool get searchable` + `Future<List<SearchResult>> search(String query)`：搜模块内容。面板先初始化模块再调用；停止输入 150ms 后才搜，过时的结果丢掉
+- 匹配规则 `core/utils/search_match.dart`：不分大小写、空格分开的每个词都要对上；名字开头 > 名字包含 > 关键词。暂时不支持拼音（用户决定），常用命令靠关键词
+- 打开命令面板：Ctrl+K / ⌘K（`core/platform/shortcuts.dart`）、电脑工具栏中间的搜索框、手机首页的搜索按钮和下拉。
+  模块里想打开它就发 `OpenCommandPaletteIntent`，外壳在最外层（`app/commands/global_shortcuts.dart`）处理，模块不用 import 外壳
+
 **以后的任务会继续给 AppModule 加可选能力**（都有默认实现，已有模块不用改）：
-命令 `commands` 和全局搜索 `searchProvider`（P1-9）、
 「用…打开」`fileHandlers`（P3）、外壳挂件 `buildShellAccessory`（P2，迷你播放条）。ModuleContext 也会加上 FileOpener、CommandBus。
 
 **模块的生命周期：** 已注册（编译进 App）→ 已启用（用户开关，持久化保存）→ 已初始化（第一次进入它的页面，或首页小组件第一次需要它时）
@@ -189,9 +197,8 @@ class ModuleContext {
 | ModuleRegistry / ModuleLayout / ModuleRuntime | 模块清单、启用状态、排序、懒初始化（`core/module/`） | P1 ✅ |
 | AppPaths | 应用数据目录、每个模块的数据目录（`core/services/app_paths.dart`） | P1 ✅ |
 | BackgroundImageStore | 用户的背景图：缩小到 1600 后存成 `shell/background.png`（`core/services/background_image.dart`） | P1 ✅ |
-| CommandRegistry / CommandBus | 汇总和执行命令 | P1 |
+| 命令 / 搜索 | 模块通过 `AppModule.commands` / `search` 提供，外壳在 `app/commands/` 汇总；命令面板和全局快捷键 | P1 ✅ |
 | 首页小组件 | 模块直接通过 `AppModule.homeWidgets` 提供，首页从 `enabledModulesProvider` 取，不需要单独的注册表 | P1 ✅ |
-| SearchService | 汇总全局搜索结果 | P1 |
 | FileHandlerRegistry / FileOpener | 「用…打开」 | P1 定协议，P3 用起来 |
 | MediaEngine | 封装音视频播放引擎 | P2 |
 | MediaSessionService | 系统媒体控制（通知栏、锁屏、媒体键） | P2 |
