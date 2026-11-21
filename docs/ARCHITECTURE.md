@@ -23,13 +23,14 @@ lib/
     module_list.dart        内置模块清单（唯一 import 各个模块的地方）
     shell/                  外壳：app_shell（按宽度选布局）、side_nav（侧栏）、dock、branch_switcher（模块切换动画）、module_gate、
                             background_layer（背景图，模糊结果缓存）
-    dev/                    开发用页面（组件预览），以后放进调试入口
+    dev/                    开发用页面（组件预览）：只在调试版登记到 devToolsProvider，从设置「关于」打开
   core/
     module/                 AppModule 协议、ModuleRegistry、ModuleContext、各种注册表
     services/               公共服务（设置、文件、媒体、安全存储……）
     platform/               平台差异封装（唯一允许出现 Platform.isXxx 的地方）：设备形态 form_factor.dart、
                             系统判断 platform_info.dart、桌面窗口 window/（ADR-0006）
     log/                    日志
+    dev/                    devToolsProvider：调试版登记的开发页面（模块不用 import app/ 也能打开）
     app_info.dart           App 名字和版本号（测试检查它和 pubspec.yaml 一致）
     utils/                  通用小工具
   design/
@@ -92,7 +93,7 @@ abstract class AppModule {
 
   bool get canDisable => true;          // 核心模块（首页、设置）返回 false
   bool get enabledByDefault => true;    // 第一次安装时是否打开
-  bool get pinnedToBottom => false;     // 导航里固定在最下面、不参与排序（只有设置用）
+  NavPin get navPin => NavPin.none;     // 导航里固定的位置：top（首页）/ bottom（设置），不参与排序
 
   /// 模块的页面。每条路由的路径必须是 '/$id' 或以 '/$id/' 开头
   List<RouteBase> get routes;
@@ -146,10 +147,10 @@ class ModuleContext {
 
 - 用 go_router，路由由模块清单生成（`app/router.dart` 的 `routerProvider`）
 - 每个模块的路由外面包一层 ShellRoute + `ModuleGate`：先初始化模块再显示页面；初始化失败显示「重试」
-- 被关掉的模块的路由重定向到首页（`redirect` + 开关变化时 `refreshListenable` 触发重新检查）
-- 外壳用 `StatefulShellRoute`：首页和每个模块各是一个分支（`shellBranchIdsProvider` 决定顺序，**包括被关掉的模块**，这样分支编号不会变），切走再切回来页面状态不丢
+- 打开 `/`、被关掉的模块、不认识的地址都重定向到导航里的第一个模块（一般是首页；`redirect` + 开关变化时 `refreshListenable` 触发重新检查）
+- 外壳用 `StatefulShellRoute`：每个有页面的模块（包括首页）各是一个分支（`shellBranchIdsProvider` 决定顺序，**包括被关掉的模块**，这样分支编号不会变），切走再切回来页面状态不丢
 - 分支第一次被打开时才创建（所以模块也是那时才初始化）；被关掉的模块，它的分支页面直接销毁
-- 导航入口（`shellDestinations`）= 首页 + 打开着的模块（按用户顺序）；再点一次当前模块回到它的第一页
+- 导航入口（`navModulesProvider` / `shellDestinations`）= 固定在最上面的（首页）+ 打开着的模块（按用户顺序）+ 固定在最下面的（设置）；再点一次当前模块回到它的第一页
 - 路由前缀统一是 `/<模块id>`，比如 `/music/album/:albumId`
 - 用哪种导航按**窗口宽度**决定（断点见 DESIGN.md），不按平台决定
 

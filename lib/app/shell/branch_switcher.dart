@@ -70,7 +70,7 @@ class _BranchSwitcherState extends ConsumerState<BranchSwitcher>
           _branch(
             widget.children[i],
             active: i == widget.currentIndex,
-            alive: i == 0 || layout.isEnabled(branchIds[i]),
+            alive: layout.isEnabled(branchIds[i]),
           ),
       ],
     );

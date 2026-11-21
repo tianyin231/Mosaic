@@ -1,0 +1,52 @@
+import 'package:flutter/widgets.dart';
+
+import 'package:mosaic/design/components/button.dart';
+import 'package:mosaic/design/icons/app_icons.dart';
+import 'package:mosaic/design/theme/app_tokens.dart';
+import 'package:mosaic/design/tokens/spacing.dart';
+
+/// 子页面顶部：返回按钮（能返回时才有）+ 标题，下面可以有一行说明。
+///
+/// 外壳的工具栏只显示模块名，模块里打开的子页面（比如开源许可）用它放返回按钮。
+class AppPageHeader extends StatelessWidget {
+  const AppPageHeader({super.key, required this.title, this.subtitle});
+
+  final String title;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final navigator = Navigator.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            if (navigator.canPop()) ...[
+              AppIconButton(
+                icon: AppIcons.caretLeft,
+                tooltip: '返回',
+                onPressed: () => navigator.maybePop(),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+            ],
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(title, style: t.text.title),
+              ),
+            ),
+          ],
+        ),
+        if (subtitle != null) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            subtitle!,
+            style: t.text.callout.copyWith(color: t.colors.textSecondary),
+          ),
+        ],
+      ],
+    );
+  }
+}

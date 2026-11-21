@@ -10,6 +10,7 @@ import 'package:mosaic/app/shell/side_nav.dart';
 import 'package:mosaic/core/module/module_layout.dart';
 import 'package:mosaic/core/services/settings/key_value_store.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
+import 'package:mosaic/modules/home/home_module.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_module.dart';
@@ -25,7 +26,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     final container = ProviderContainer(
       overrides: testAppOverrides(
-        modules: [for (final id in ids) FakeModule(id)],
+        modules: [const HomeModule(), for (final id in ids) FakeModule(id)],
         store: store,
       ),
     );
@@ -178,5 +179,22 @@ void main() {
       findsNothing,
     );
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('首页固定在导航最上面，用户怎么排序都不变', (tester) async {
+    final c = await pumpShell(tester, size: const Size(1280, 800));
+    // 把首页排到最后也没用
+    await c.read(moduleLayoutProvider.notifier).setOrder([
+      'music',
+      'files',
+      'home',
+    ]);
+    await tester.pumpAndSettle();
+    final sidebar = find.byType(Sidebar);
+    double y(String text) => tester
+        .getCenter(find.descendant(of: sidebar, matching: find.text(text)))
+        .dy;
+    expect(y('首页'), lessThan(y('假模块 music')));
+    expect(y('假模块 music'), lessThan(y('假模块 files')));
   });
 }

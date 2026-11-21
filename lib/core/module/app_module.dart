@@ -3,6 +3,18 @@ import 'package:go_router/go_router.dart';
 
 import 'package:mosaic/core/module/module_context.dart';
 
+/// 模块在导航里的固定位置（见 [AppModule.navPin]）。
+enum NavPin {
+  /// 不固定，按用户排的顺序
+  none,
+
+  /// 固定在最上面（首页）
+  top,
+
+  /// 固定在最下面，和其他模块隔开（设置）
+  bottom,
+}
+
 /// 模块协议：每个功能模块（音乐、文件、视频、2FA……）都实现这个类。
 ///
 /// 规则（ARCHITECTURE.md 第 4 节、ADR-0002）：
@@ -37,8 +49,9 @@ abstract class AppModule {
   /// 第一次安装、用户还没设置过时，是不是默认打开
   bool get enabledByDefault => true;
 
-  /// 在导航里固定在最下面（和其他模块隔开），不参与用户排序。只有设置模块用
-  bool get pinnedToBottom => false;
+  /// 在导航里固定的位置：首页固定在最上面，设置固定在最下面；其他模块按用户排的顺序。
+  /// 固定位置的模块不参与排序，设置页的「模块」列表里也不显示
+  NavPin get navPin => NavPin.none;
 
   /// 模块的页面。每条路由的路径都必须是 `/<id>` 或以 `/<id>/` 开头
   List<RouteBase> get routes;

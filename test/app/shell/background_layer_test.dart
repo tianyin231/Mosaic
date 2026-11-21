@@ -38,8 +38,7 @@ void main() {
     return c;
   }
 
-  AppTokens tokens(WidgetTester tester) =>
-      tester.element(find.text('组件预览')).tokens;
+  AppTokens tokens(WidgetTester tester) => shellTokens(tester);
 
   ui.Image shownImage(WidgetTester tester) => tester
       .widget<RawImage>(

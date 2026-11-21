@@ -282,6 +282,7 @@
 | AppToast | toast.dart | 底部轻提示，2 秒后消失，新的替换旧的 |
 | AppTooltip | tooltip.dart | 鼠标停留（手机长按）显示的文字提示 |
 | EmptyState | empty_state.dart | 空状态：图标 + 标题 + 说明 + 可选按钮 |
+| AppPageHeader | page_header.dart | 子页面顶部：返回按钮（能返回时才有）+ 标题 + 可选说明 |
 | AppColorPicker | color_picker.dart | 取色器：饱和度/亮度方块 + 色相条 + 十六进制输入框；按 HSV 记颜色，拖到灰色时色相不丢 |
 | AppImageCropper | image_cropper.dart | 裁剪框：固定比例，拖框里面移动、拖四个角改大小（对角不动），框外变暗、有三分线；方向键移动。区域用相对比例（0–1）表示 |
 | AppColorSwatch | color_swatch.dart | 圆形颜色色块（电脑 20、手机 26），选中时外面一圈强调色框；可以放图标 |

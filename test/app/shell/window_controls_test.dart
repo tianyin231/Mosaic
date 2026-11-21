@@ -111,7 +111,7 @@ void main() {
       final window = FakeDesktopWindow();
       await pumpApp(tester, window: window);
       expect(window.materialRequests.first, (WindowMaterial.acrylic, false));
-      final t = tester.element(find.text('组件预览')).tokens;
+      final t = shellTokens(tester);
       expect(t.seeThrough, isTrue);
       expect(t.colors.content.a, lessThan(1));
       // 系统已经模糊过桌面，侧栏不再叠一层 App 内部的模糊
@@ -122,7 +122,7 @@ void main() {
     testWidgets('系统不支持（比如 Windows 10 选云母）时退回不透明', (tester) async {
       final window = FakeDesktopWindow(supported: const {});
       await pumpApp(tester, window: window);
-      final t = tester.element(find.text('组件预览')).tokens;
+      final t = shellTokens(tester);
       expect(t.seeThrough, isFalse);
       expect(t.colors.content.a, 1);
     });
@@ -143,10 +143,7 @@ void main() {
       bool? seeThroughWhenRemoved;
       window.onSetMaterial = (material) {
         if (material != WindowMaterial.opaque) return;
-        seeThroughWhenRemoved = tester
-            .element(find.text('组件预览'))
-            .tokens
-            .seeThrough;
+        seeThroughWhenRemoved = shellTokens(tester).seeThrough;
       };
       await c
           .read(appearanceProvider.notifier)
@@ -165,17 +162,14 @@ void main() {
       await tester.pumpAndSettle();
       bool? seeThroughWhenApplied;
       window.onSetMaterial = (material) {
-        seeThroughWhenApplied = tester
-            .element(find.text('组件预览'))
-            .tokens
-            .seeThrough;
+        seeThroughWhenApplied = shellTokens(tester).seeThrough;
       };
       await c
           .read(appearanceProvider.notifier)
           .update((s) => s.copyWith(windowMaterial: WindowMaterial.acrylic));
       await tester.pumpAndSettle();
       expect(seeThroughWhenApplied, isFalse);
-      expect(tester.element(find.text('组件预览')).tokens.seeThrough, isTrue);
+      expect(shellTokens(tester).seeThrough, isTrue);
     });
 
     testWidgets('连续快速切换，最后系统上是最后选的那个', (tester) async {
@@ -192,7 +186,7 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(window.materialRequests.last.$1, WindowMaterial.transparent);
-      expect(tester.element(find.text('组件预览')).tokens.seeThrough, isTrue);
+      expect(shellTokens(tester).seeThrough, isTrue);
     });
 
     testWidgets('有背景图时系统材质自动关掉，背景图选回「无」后恢复', (tester) async {
@@ -211,7 +205,7 @@ void main() {
           .update((s) => s.copyWith(background: AppBackground.none));
       await tester.pumpAndSettle();
       expect(window.materialRequests.last.$1, WindowMaterial.acrylic);
-      final t = tester.element(find.text('组件预览')).tokens;
+      final t = shellTokens(tester);
       expect(t.backdrop, WindowBackdrop.desktop);
     });
   });

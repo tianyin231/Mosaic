@@ -1,8 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:go_router/go_router.dart';
 
-import 'package:mosaic/design/components/button.dart';
+import 'package:mosaic/design/components/page_header.dart';
 import 'package:mosaic/design/components/settings_rows.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
@@ -57,17 +56,7 @@ class _LicensesPageState extends State<LicensesPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
-                        children: [
-                          AppIconButton(
-                            icon: AppIcons.caretLeft,
-                            tooltip: '返回',
-                            onPressed: () => context.pop(),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Text('开源许可', style: t.text.title),
-                        ],
-                      ),
+                      const AppPageHeader(title: '开源许可'),
                       const SizedBox(height: AppSpacing.lg),
                       if (licenses == null)
                         Text(

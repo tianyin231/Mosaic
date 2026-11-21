@@ -8,12 +8,13 @@ import 'package:mosaic/app/router.dart';
 import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/core/platform/window/desktop_window.dart';
 import 'package:mosaic/core/services/settings/key_value_store.dart';
+import 'package:mosaic/modules/home/home_module.dart';
 import 'package:mosaic/modules/settings/settings_module.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_module.dart';
 
-/// 启动整个 App（一个假模块 + 设置模块），打开设置页。
+/// 启动整个 App（首页 + 一个假模块 + 设置模块），打开设置页。
 Future<ProviderContainer> pumpSettings(
   WidgetTester tester, {
   Size size = const Size(1280, 900),
@@ -27,7 +28,9 @@ Future<ProviderContainer> pumpSettings(
   final c = ProviderContainer(
     overrides: [
       ...testAppOverrides(
-        modules: modules ?? [FakeModule('music'), const SettingsModule()],
+        modules:
+            modules ??
+            [const HomeModule(), FakeModule('music'), const SettingsModule()],
         store: store,
       ),
       desktopWindowProvider.overrideWithValue(window),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/core/module/module_layout.dart';
 import 'package:mosaic/design/components/settings_rows.dart';
+import 'package:mosaic/modules/home/home_module.dart';
 import 'package:mosaic/modules/settings/settings_module.dart';
 
 import '../../helpers/fake_module.dart';
@@ -26,7 +27,7 @@ void main() {
     final c = await pumpSettings(
       tester,
       size: const Size(800, 3000),
-      modules: [music, files, const SettingsModule()],
+      modules: [const HomeModule(), music, files, const SettingsModule()],
     );
     expect(find.text('music 的设置'), findsOneWidget);
     expect(

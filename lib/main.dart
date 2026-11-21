@@ -1,8 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/app/app.dart';
+import 'package:mosaic/app/dev/gallery_page.dart';
 import 'package:mosaic/app/module_list.dart';
+import 'package:mosaic/core/dev/dev_tools.dart';
 import 'package:mosaic/core/log/log.dart';
 import 'package:mosaic/core/module/module_registry.dart';
 import 'package:mosaic/core/platform/platform_info.dart';
@@ -38,6 +41,11 @@ Future<void> main() async {
         appPathsProvider.overrideWithValue(paths),
         moduleRegistryProvider.overrideWithValue(registry),
         desktopWindowProvider.overrideWithValue(window),
+        // 开发用的页面只在调试版里有（设置「关于」里打开）
+        if (kDebugMode)
+          devToolsProvider.overrideWithValue([
+            DevTool(label: '组件预览', builder: (_) => const GalleryPage()),
+          ]),
       ],
       child: const MosaicApp(),
     ),

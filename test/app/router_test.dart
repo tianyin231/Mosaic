@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mosaic/app/app.dart';
 import 'package:mosaic/app/router.dart';
 import 'package:mosaic/core/module/module_layout.dart';
+import 'package:mosaic/modules/home/home_module.dart';
+import 'package:mosaic/modules/home/ui/pages/home_page.dart';
 
 import '../helpers/app_harness.dart';
 import '../helpers/fake_module.dart';
@@ -14,7 +16,7 @@ void main() {
     List<FakeModule> modules,
   ) async {
     final container = ProviderContainer(
-      overrides: testAppOverrides(modules: modules),
+      overrides: testAppOverrides(modules: [const HomeModule(), ...modules]),
     );
     addTearDown(container.dispose);
     await tester.pumpWidget(
@@ -43,7 +45,7 @@ void main() {
     c.read(routerProvider).go('/music');
     await tester.pumpAndSettle();
     expect(find.text('music 的页面'), findsNothing);
-    expect(find.text('组件预览'), findsOneWidget);
+    expect(find.byType(HomePage), findsOneWidget);
   });
 
   testWidgets('正在看的模块被关掉时，自动回到首页', (tester) async {
@@ -55,7 +57,7 @@ void main() {
 
     await c.read(moduleLayoutProvider.notifier).setEnabled('music', false);
     await tester.pumpAndSettle();
-    expect(find.text('组件预览'), findsOneWidget);
+    expect(find.byType(HomePage), findsOneWidget);
   });
 
   testWidgets('模块初始化失败时显示出错页面，点「重试」可以恢复', (tester) async {
@@ -68,5 +70,12 @@ void main() {
     await tester.tap(find.text('重试'));
     await tester.pumpAndSettle();
     expect(find.text('music 的页面'), findsOneWidget);
+  });
+
+  testWidgets('打开 / 时去首页；没有首页时去第一个模块', (tester) async {
+    final c = await pumpApp(tester, [FakeModule('music')]);
+    c.read(routerProvider).go('/');
+    await tester.pumpAndSettle();
+    expect(find.byType(HomePage), findsOneWidget);
   });
 }

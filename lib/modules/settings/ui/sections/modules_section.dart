@@ -19,7 +19,7 @@ import 'package:mosaic/design/tokens/spacing.dart';
 ///
 /// - 电脑：按住左边的把手拖动；手机：长按整行拖动
 /// - 读屏：每行有「上移」「下移」两个操作
-/// - 核心模块（不能关的）没有开关；固定在最下面的模块（设置）不在列表里
+/// - 核心模块（不能关的）没有开关；固定位置的模块（首页、设置）不在列表里
 class ModulesSection extends ConsumerWidget {
   const ModulesSection({super.key});
 
@@ -32,7 +32,7 @@ class ModulesSection extends ConsumerWidget {
 
     final pinned = [
       for (final id in layout.order)
-        if (registry.byId(id)?.pinnedToBottom ?? false) id,
+        if ((registry.byId(id)?.navPin ?? NavPin.none) != NavPin.none) id,
     ];
     final ids = [
       for (final id in layout.order)

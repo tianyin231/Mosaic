@@ -1,6 +1,7 @@
 import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/modules/authenticator/authenticator_module.dart';
 import 'package:mosaic/modules/files/files_module.dart';
+import 'package:mosaic/modules/home/home_module.dart';
 import 'package:mosaic/modules/music/music_module.dart';
 import 'package:mosaic/modules/settings/settings_module.dart';
 import 'package:mosaic/modules/video/video_module.dart';
@@ -11,8 +12,9 @@ import 'package:mosaic/modules/video/video_module.dart';
 /// 这里的顺序就是默认顺序；用户调整过的顺序保存在设置里。
 ///
 /// 音乐、文件、视频、验证器现在是占位模块（只有「即将推出」页面），到对应阶段再做内容。
-/// 设置模块固定在导航最下面。首页（P1-8）、示例模块（P1-10）会陆续加进来。
+/// 首页固定在导航最上面、设置固定在最下面（`navPin`）。示例模块（P1-10）以后加进来。
 List<AppModule> builtInModules() => const <AppModule>[
+  HomeModule(),
   MusicModule(),
   FilesModule(),
   VideoModule(),

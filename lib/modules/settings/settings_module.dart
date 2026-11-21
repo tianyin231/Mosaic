@@ -28,7 +28,7 @@ class SettingsModule extends AppModule {
   bool get canDisable => false;
 
   @override
-  bool get pinnedToBottom => true;
+  NavPin get navPin => NavPin.bottom;
 
   @override
   List<RouteBase> get routes => [

@@ -8,6 +8,7 @@ import 'package:mosaic/core/module/module_layout.dart';
 import 'package:mosaic/core/services/settings/key_value_store.dart';
 import 'package:mosaic/design/components/switch.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
+import 'package:mosaic/modules/home/home_module.dart';
 import 'package:mosaic/modules/settings/settings_module.dart';
 import 'package:mosaic/modules/settings/ui/sections/modules_section.dart';
 
@@ -29,7 +30,7 @@ void main() {
       tester,
       store: store,
       size: const Size(1280, 1400),
-      modules: [...fakes(), const SettingsModule()],
+      modules: [const HomeModule(), ...fakes(), const SettingsModule()],
     );
     await tester.ensureVisible(find.byType(ModulesSection));
     await tester.pumpAndSettle();
@@ -39,8 +40,9 @@ void main() {
   Finder inSection(Finder f) =>
       find.descendant(of: find.byType(ModulesSection), matching: f);
 
-  testWidgets('列出所有模块（不含设置），核心模块没有开关', (tester) async {
+  testWidgets('列出所有模块（不含首页、设置），核心模块没有开关', (tester) async {
     await pump(tester);
+    expect(inSection(find.text('首页')), findsNothing);
     expect(inSection(find.text('假模块 base')), findsOneWidget);
     expect(inSection(find.text('假模块 music')), findsOneWidget);
     expect(inSection(find.text('设置')), findsNothing);
@@ -80,16 +82,19 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await gesture.up();
     await tester.pumpAndSettle();
+    // 固定位置的模块（首页、设置）排在最后，不影响导航
     expect(c.read(moduleLayoutProvider).order, [
       'files',
       'base',
       'music',
+      'home',
       'settings',
     ]);
     expect(store.get('shell.moduleOrder'), [
       'files',
       'base',
       'music',
+      'home',
       'settings',
     ]);
   });
@@ -107,7 +112,10 @@ void main() {
       const CustomSemanticsAction(label: '上移'),
     );
     await tester.pumpAndSettle();
-    expect(c.read(moduleLayoutProvider).order.take(2), ['music', 'base']);
+    expect(
+      c.read(moduleLayoutProvider).order.where((id) => id != 'home').take(2),
+      ['music', 'base'],
+    );
     handle.dispose();
   });
 }

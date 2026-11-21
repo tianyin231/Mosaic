@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/app/app.dart';
+import 'package:mosaic/app/shell/branch_switcher.dart';
 import 'package:mosaic/design/theme/appearance.dart';
 import 'package:mosaic/design/tokens/accent_presets.dart';
 import 'package:mosaic/design/tokens/motion.dart';
@@ -33,7 +34,7 @@ void main() {
     expect(find.byType(RawImage), findsOneWidget);
     // 主题本身是一次切换过去的，不是逐帧渐变
     expect(
-      Theme.of(tester.element(find.text('组件预览'))).brightness,
+      Theme.of(tester.element(find.byType(BranchSwitcher))).brightness,
       Brightness.dark,
     );
 
