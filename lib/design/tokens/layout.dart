@@ -49,6 +49,10 @@ abstract final class AppLayout {
   /// 宽屏上居中弹窗的最大宽度
   static const double dialogMaxWidth = 480;
 
+  /// 大弹窗（比如裁剪图片）最大的宽、高
+  static const double largeDialogMaxWidth = 960;
+  static const double largeDialogMaxHeight = 720;
+
   /// 手机上底部 Sheet 最多占屏幕高度的比例
   static const double sheetMaxHeightFactor = 0.9;
 

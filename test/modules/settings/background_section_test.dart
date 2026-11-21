@@ -3,8 +3,11 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'package:mosaic/core/platform/window/desktop_window.dart';
 import 'package:mosaic/core/services/background_image.dart';
+import 'package:mosaic/design/components/image_cropper.dart';
 import 'package:mosaic/design/components/segmented_control.dart';
 import 'package:mosaic/design/components/slider.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
@@ -66,7 +69,23 @@ void main() {
     expect(c.read(appearanceProvider).windowMaterial.name, 'mica');
   });
 
-  testWidgets('选一张自己的图片：保存、切到「我的图片」', (tester) async {
+  Future<void> pickAndWaitForCropper(
+    WidgetTester tester,
+    ProviderContainer c,
+  ) async {
+    await tester.runAsync(() async {
+      await tester.tap(find.text('选择图片…'));
+      // 等真正的解码做完、裁剪窗口出现
+      for (var i = 0; i < 50; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await tester.pump();
+        if (find.byType(AppImageCropper).evaluate().isNotEmpty) break;
+      }
+    });
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('选一张自己的图片：框选区域，保存、切到「我的图片」', (tester) async {
     final png = await tester.runAsync(() => makePng(64, 32));
     final c = await pumpSettings(
       tester,
@@ -76,9 +95,11 @@ void main() {
     await showSection(tester);
     expect(find.text('我的图片'), findsNothing);
 
+    await pickAndWaitForCropper(tester, c);
+    expect(find.byType(AppImageCropper), findsOneWidget);
     await tester.runAsync(() async {
-      await tester.tap(find.text('选择图片…'));
-      // 等真正的解码、编码、写文件做完
+      await tester.tap(find.text('使用这个区域'));
+      // 等裁剪、编码、写文件做完
       for (var i = 0; i < 50 && !c.read(backgroundImageProvider).exists; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }
@@ -88,6 +109,22 @@ void main() {
     expect(c.read(backgroundImageProvider).exists, isTrue);
     expect(c.read(appearanceProvider).background, AppBackground.custom);
     expect(find.text('我的图片'), findsOneWidget);
+  });
+
+  testWidgets('在裁剪窗口里取消：什么都不保存', (tester) async {
+    final png = await tester.runAsync(() => makePng(64, 32));
+    final c = await pumpSettings(
+      tester,
+      size: const Size(800, 2000),
+      overrides: [pickImageProvider.overrideWithValue(() async => png)],
+    );
+    await showSection(tester);
+    await pickAndWaitForCropper(tester, c);
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppImageCropper), findsNothing);
+    expect(c.read(backgroundImageProvider).exists, isFalse);
+    expect(c.read(appearanceProvider).background, AppBackground.none);
   });
 
   testWidgets('图片打不开：提示用户，设置不变', (tester) async {

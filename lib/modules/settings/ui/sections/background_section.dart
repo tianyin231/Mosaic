@@ -15,6 +15,7 @@ import 'package:mosaic/design/tokens/backgrounds.dart';
 import 'package:mosaic/design/tokens/colors.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/modules/settings/data/image_picker.dart';
+import 'package:mosaic/modules/settings/ui/widgets/crop_background_dialog.dart';
 
 /// 「背景与透明」分组：窗口材质（只在电脑上）、背景图、背景图模糊、透明度（DESIGN.md 7.2）。
 class BackgroundSection extends ConsumerStatefulWidget {
@@ -31,8 +32,28 @@ class _BackgroundSectionState extends ConsumerState<BackgroundSection> {
     setState(() => _picking = true);
     try {
       final bytes = await ref.read(pickImageProvider)();
-      if (bytes == null) return; // 用户取消了
-      await ref.read(backgroundImageProvider.notifier).replace(bytes);
+      if (bytes == null || !mounted) return; // 用户取消了
+      // 先解码一张缩小的预览，让用户框选要显示的区域（比例和当前窗口一样）
+      final preview = await BackgroundImageStore.decode(
+        bytes,
+        maxSide: AppBackgrounds.maxImageSide,
+      );
+      final Rect? crop;
+      try {
+        if (!mounted) return;
+        final size = MediaQuery.sizeOf(context);
+        crop = await showCropBackgroundDialog(
+          context,
+          image: preview,
+          aspectRatio: size.width / size.height,
+        );
+      } finally {
+        preview.dispose();
+      }
+      if (crop == null) return; // 在裁剪框里取消了
+      await ref
+          .read(backgroundImageProvider.notifier)
+          .replace(bytes, crop: crop);
       await ref
           .read(appearanceProvider.notifier)
           .update((s) => s.copyWith(background: AppBackground.custom));

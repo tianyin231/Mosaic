@@ -36,6 +36,38 @@ void main() {
     expect(await sizeOf((await store.read())!), (100, 25));
   });
 
+  test('只保留框选的区域，再缩小', () async {
+    // 左半边红、右半边蓝，裁右半边
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    canvas.drawRect(
+      const ui.Rect.fromLTWH(0, 0, 200, 100),
+      ui.Paint()..color = const ui.Color(0xFFFF0000),
+    );
+    canvas.drawRect(
+      const ui.Rect.fromLTWH(200, 0, 200, 100),
+      ui.Paint()..color = const ui.Color(0xFF0000FF),
+    );
+    final image = await recorder.endRecording().toImage(400, 100);
+    final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!
+        .buffer
+        .asUint8List();
+    image.dispose();
+
+    await store.save(bytes, crop: const ui.Rect.fromLTWH(0.5, 0, 0.5, 1));
+    final saved = (await store.read())!;
+    // 裁出来是 200 × 100，最长边缩到 100 → 100 × 50
+    expect(await sizeOf(saved), (100, 50));
+    final codec = await ui.instantiateImageCodec(saved);
+    final frame = (await codec.getNextFrame()).image;
+    final pixels = (await frame.toByteData())!;
+    // 左上角的像素是蓝色（RGBA）
+    expect(pixels.getUint8(0), lessThan(20));
+    expect(pixels.getUint8(2), greaterThan(230));
+    frame.dispose();
+    codec.dispose();
+  });
+
   test('小图不放大', () async {
     await store.save(await makePng(60, 40));
     expect(await sizeOf((await store.read())!), (60, 40));

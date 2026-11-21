@@ -22,6 +22,7 @@ class ControlSizes {
     required this.swatch,
     required this.swatchGap,
     required this.colorPlaneHeight,
+    required this.cropHandleHit,
   });
 
   static ControlSizes of(FormFactor formFactor) =>
@@ -42,6 +43,7 @@ class ControlSizes {
     swatch: 20,
     swatchGap: 2,
     colorPlaneHeight: 160,
+    cropHandleHit: 16,
   );
 
   static const ControlSizes mobile = ControlSizes._(
@@ -59,6 +61,7 @@ class ControlSizes {
     swatch: 26,
     swatchGap: 8,
     colorPlaneHeight: 200,
+    cropHandleHit: 28,
   );
 
   /// 按钮高度
@@ -108,6 +111,17 @@ class ControlSizes {
 
   /// 取色器里「饱和度 / 亮度」方块的高度
   final double colorPlaneHeight;
+
+  /// 裁剪框的角：离角多近算按住了角（手指比鼠标粗，手机上大一些）
+  final double cropHandleHit;
+
+  /// 裁剪框：边框粗细、四个角的 L 形把手的长度和粗细
+  static const double cropBorder = 1.5;
+  static const double cropHandleLength = 18;
+  static const double cropHandleThickness = 3;
+
+  /// 裁剪框最小占图片短边的比例
+  static const double cropMinFraction = 0.15;
 
   /// 取色器色相条的粗细（比普通滑块轨道粗，才看得清颜色）
   static const double hueTrack = 12;
