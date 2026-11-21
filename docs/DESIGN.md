@@ -270,6 +270,7 @@
 | AppIconButton | button.dart | 只有图标，必须给 tooltip；选中时变强调色，可以换实心图标 |
 | AppListTile | list_tile.dart | 图标 + 标题 + 副标题 + 右侧内容；行高跟密度；选中用 accentSoft |
 | AppSwitch | switch.dart | 可点可拖，打开是 accentFill，关闭是 fillStrong |
+| AppSlider | slider.dart | 点轨道直接跳、按住拖动；可选步长；键盘方向键 / Home / End；拖动中 `onChanged`，松手 `onChangeEnd`。已选部分 accentFill，其余 fillStrong，滑块同开关 |
 | SegmentedControl | segmented_control.dart | 每段等宽，选中块用 snappy 弹簧滑动 |
 | AppTextField | text_field.dart | 浅灰底，聚焦时有强调色焦点框；可选左侧图标、清空按钮 |
 | showAppSheet | sheet.dart | 窄屏：底部悬浮卡片，可下拖关闭；宽屏：居中弹窗 |
@@ -301,6 +302,7 @@
 | 输入框高度 | 32 | 44 | |
 | 分段控件高度 | 30（含 2px 内边距） | 36 | 原型 |
 | 开关 宽 × 高 | 40 × 24 | 50 × 30 | 原型；滑块直径 = 高 − 4 |
+| 滑块 整体高 / 圆形滑块直径 | 24 / 18 | 44 / 26 | 轨道粗 4；电脑设置行里宽 200（原型） |
 | 菜单项高度 | 28 | 44 | |
 | 轻提示最小高度 | 40 | 48 | |
 

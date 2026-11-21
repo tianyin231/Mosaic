@@ -17,6 +17,8 @@ class ControlSizes {
     required this.switchHeight,
     required this.menuItemHeight,
     required this.toastHeight,
+    required this.sliderHeight,
+    required this.sliderKnob,
   });
 
   static ControlSizes of(FormFactor formFactor) =>
@@ -32,6 +34,8 @@ class ControlSizes {
     switchHeight: 24,
     menuItemHeight: 28,
     toastHeight: 40,
+    sliderHeight: 24,
+    sliderKnob: 18,
   );
 
   static const ControlSizes mobile = ControlSizes._(
@@ -44,6 +48,8 @@ class ControlSizes {
     switchHeight: 30,
     menuItemHeight: 44,
     toastHeight: 48,
+    sliderHeight: 44,
+    sliderKnob: 26,
   );
 
   /// 按钮高度
@@ -70,6 +76,16 @@ class ControlSizes {
 
   /// 轻提示的高度
   final double toastHeight;
+
+  /// 滑块的整体高度（也是能点到的范围）、圆形滑块的直径
+  final double sliderHeight;
+  final double sliderKnob;
+
+  /// 滑块轨道的粗细
+  static const double sliderTrack = 4;
+
+  /// 电脑上设置行右边的滑块宽度（原型：200）
+  static const double sliderWidth = 200;
 
   /// 分段控件、开关里滑块和外框之间的间隙
   static const double inset = 2;

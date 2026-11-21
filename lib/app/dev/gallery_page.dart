@@ -5,10 +5,13 @@ import 'package:mosaic/app/dev/gallery_sections.dart';
 import 'package:mosaic/core/platform/window/desktop_window.dart';
 import 'package:mosaic/design/components/pressable.dart';
 import 'package:mosaic/design/components/segmented_control.dart';
+import 'package:mosaic/design/components/slider.dart';
 import 'package:mosaic/design/components/surface.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/theme/appearance.dart';
 import 'package:mosaic/design/tokens/accent_presets.dart';
+import 'package:mosaic/design/tokens/controls.dart';
+import 'package:mosaic/design/tokens/glass.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 
@@ -183,16 +186,20 @@ class _AppearanceControls extends ConsumerWidget {
           ),
         ),
         GalleryRow(
-          label: '浮层毛玻璃',
-          child: SegmentedControl<double>(
-            segments: const [
-              AppSegment(value: 0, label: '关'),
-              AppSegment(value: 30, label: '弱'),
-              AppSegment(value: 60, label: '标准'),
-              AppSegment(value: 100, label: '强'),
-            ],
-            selected: s.glassStrength,
-            onChanged: (v) => update((s) => s.copyWith(glassStrength: v)),
+          label: '浮层毛玻璃（滑块：拖动时 preview，松手 update 保存）',
+          child: SizedBox(
+            width: ControlSizes.sliderWidth,
+            child: AppSlider(
+              value: s.glassStrength,
+              min: AppGlass.minStrength,
+              max: AppGlass.maxStrength,
+              step: 1,
+              semanticLabel: '浮层毛玻璃',
+              onChanged: (v) => ref
+                  .read(appearanceProvider.notifier)
+                  .preview((s) => s.copyWith(glassStrength: v)),
+              onChangeEnd: (v) => update((s) => s.copyWith(glassStrength: v)),
+            ),
           ),
         ),
         // 窗口相关的设置只在电脑上有
