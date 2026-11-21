@@ -8,6 +8,7 @@ import 'package:mosaic/core/platform/window/desktop_window.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/theme/appearance.dart';
+import 'package:mosaic/design/tokens/backgrounds.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_desktop_window.dart';
@@ -192,6 +193,26 @@ void main() {
       await tester.pumpAndSettle();
       expect(window.materialRequests.last.$1, WindowMaterial.transparent);
       expect(tester.element(find.text('组件预览')).tokens.seeThrough, isTrue);
+    });
+
+    testWidgets('有背景图时系统材质自动关掉，背景图选回「无」后恢复', (tester) async {
+      final window = FakeDesktopWindow();
+      final c = await pumpApp(tester, window: window);
+      await c
+          .read(appearanceProvider.notifier)
+          .update((s) => s.copyWith(background: AppBackground.aurora));
+      await tester.pumpAndSettle();
+      expect(window.materialRequests.last.$1, WindowMaterial.opaque);
+      // 用户选的材质还在
+      expect(c.read(appearanceProvider).windowMaterial, WindowMaterial.acrylic);
+
+      await c
+          .read(appearanceProvider.notifier)
+          .update((s) => s.copyWith(background: AppBackground.none));
+      await tester.pumpAndSettle();
+      expect(window.materialRequests.last.$1, WindowMaterial.acrylic);
+      final t = tester.element(find.text('组件预览')).tokens;
+      expect(t.backdrop, WindowBackdrop.desktop);
     });
   });
 }

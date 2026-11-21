@@ -3,7 +3,9 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:mosaic/core/platform/window/desktop_window.dart';
 import 'package:mosaic/core/services/background_image.dart';
+import 'package:mosaic/design/components/segmented_control.dart';
 import 'package:mosaic/design/components/slider.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/theme/appearance.dart';
@@ -126,5 +128,25 @@ void main() {
     await pumpSettings(tester, size: const Size(800, 2000));
     await showSection(tester);
     expect(inRow('透明度', find.text('30%')), findsOneWidget);
+  });
+
+  testWidgets('有背景图时「窗口材质」变灰并说明', (tester) async {
+    await pumpSettings(
+      tester,
+      size: const Size(1280, 2000),
+      window: FakeDesktopWindow(),
+    );
+    await showSection(tester);
+    const hint = '背景图盖住了桌面，窗口材质不起作用；背景图选「无」后恢复';
+    SegmentedControl<WindowMaterial> materialControl() => tester.widget(
+      inRow('窗口材质', find.byType(SegmentedControl<WindowMaterial>)),
+    );
+    expect(find.text(hint), findsNothing);
+    expect(materialControl().onChanged, isNotNull);
+
+    await tester.tap(find.text('暮色'));
+    await tester.pumpAndSettle();
+    expect(find.text(hint), findsOneWidget);
+    expect(materialControl().onChanged, isNull);
   });
 }

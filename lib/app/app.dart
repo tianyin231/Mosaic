@@ -71,7 +71,13 @@ class _MosaicAppState extends ConsumerState<MosaicApp>
   void _syncWindowMaterial(AppearanceSettings appearance) {
     final window = ref.read(desktopWindowProvider);
     if (window == null) return;
-    final request = (appearance.windowMaterial, _isDark(appearance.themeMode));
+    // 有背景图时背景图把桌面整个盖住了，系统材质看不见，直接关掉省资源（用户选的材质还保留着，
+    // 背景图选回「无」就恢复）
+    final material =
+        hasBackground(appearance, ref.read(backgroundImageProvider))
+        ? WindowMaterial.opaque
+        : appearance.windowMaterial;
+    final request = (material, _isDark(appearance.themeMode));
     if (request == _requestedMaterial) return;
     _requestedMaterial = request;
     _materialQueue = _materialQueue

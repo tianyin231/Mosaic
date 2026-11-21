@@ -87,6 +87,9 @@ class _BackgroundSectionState extends ConsumerState<BackgroundSection> {
           SettingsRow(
             label: '窗口材质',
             description: '窗口怎么透出桌面；系统不支持时自动用不透明',
+            hint: selected == AppBackground.none
+                ? null
+                : '背景图盖住了桌面，窗口材质不起作用；背景图选「无」后恢复',
             trailing: SegmentedControl<WindowMaterial>(
               segments: const [
                 AppSegment(value: WindowMaterial.opaque, label: '不透明'),
@@ -95,8 +98,10 @@ class _BackgroundSectionState extends ConsumerState<BackgroundSection> {
                 AppSegment(value: WindowMaterial.transparent, label: '透明'),
               ],
               selected: s.windowMaterial,
-              onChanged: (v) =>
-                  controller.update((s) => s.copyWith(windowMaterial: v)),
+              onChanged: selected == AppBackground.none
+                  ? (v) =>
+                        controller.update((s) => s.copyWith(windowMaterial: v))
+                  : null,
             ),
           ),
         SettingsRow(
