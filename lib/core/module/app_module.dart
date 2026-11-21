@@ -1,7 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:mosaic/core/module/home_widget.dart';
 import 'package:mosaic/core/module/module_context.dart';
+
+export 'package:mosaic/core/module/home_widget.dart';
 
 /// 模块在导航里的固定位置（见 [AppModule.navPin]）。
 enum NavPin {
@@ -63,6 +66,12 @@ abstract class AppModule {
   /// 所以这里只能读写模块的设置（`ref.watch(moduleContextProvider('<id>')).settings`），
   /// 不能依赖 [init] 里才准备好的东西（比如数据库）
   Widget? buildSettingsSection(BuildContext context) => null;
+
+  /// 往首页放的小组件（见 [HomeWidgetSpec]），默认没有。
+  ///
+  /// 只在模块打开着时显示，按模块在导航里的顺序排。小组件 [HomeWidgetSpec.needsInit] 为 true 时，
+  /// 首页会先初始化模块（显示「加载中」，失败时显示「重试」）
+  List<HomeWidgetSpec> homeWidgets(BuildContext context) => const [];
 
   /// 初始化：打开数据库、恢复状态等。**第一次真正用到这个模块时才调用**（懒初始化），
   /// 调用前数据目录已经建好。抛出异常时会显示出错页面，用户可以重试

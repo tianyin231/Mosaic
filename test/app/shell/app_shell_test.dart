@@ -38,6 +38,14 @@ void main() {
     return container;
   }
 
+  /// 导航里（侧栏、图标侧栏、Dock）的文字。首页的「快捷入口」里也有模块名，要排除掉
+  Finder inNav(String text) => find.descendant(
+    of: find.byWidgetPredicate(
+      (w) => w is Sidebar || w is NavRail || w is Dock,
+    ),
+    matching: find.text(text),
+  );
+
   Future<void> resize(WidgetTester tester, Size size) async {
     tester.view.physicalSize = size * tester.view.devicePixelRatio;
     await tester.pumpAndSettle();
@@ -49,7 +57,7 @@ void main() {
       expect(find.byType(Sidebar), findsOneWidget);
       expect(find.byType(NavRail), findsNothing);
       expect(find.byType(Dock), findsNothing);
-      expect(find.text('假模块 music'), findsOneWidget);
+      expect(inNav('假模块 music'), findsOneWidget);
     });
 
     testWidgets('600–1000：图标侧栏', (tester) async {
@@ -67,10 +75,10 @@ void main() {
 
   testWidgets('点侧栏切换模块，工具栏显示模块名', (tester) async {
     await pumpShell(tester, size: const Size(1280, 800));
-    await tester.tap(find.text('假模块 files'));
+    await tester.tap(inNav('假模块 files'));
     await tester.pumpAndSettle();
     expect(find.text('files 的页面'), findsOneWidget);
-    // 侧栏一个 + 工具栏一个
+    // 侧栏一个 + 工具栏一个（首页的快捷入口已经切走看不见了）
     expect(find.text('假模块 files'), findsNWidgets(2));
   });
 
@@ -89,11 +97,11 @@ void main() {
     );
     // 首页 + 5 个模块 = 6 个：显示前 4 个 + 更多
     expect(find.text('更多'), findsOneWidget);
-    expect(find.text('假模块 d'), findsNothing);
+    expect(inNav('假模块 d'), findsNothing);
 
     await tester.tap(find.text('更多'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('假模块 e'));
+    await tester.tap(find.text('假模块 e').last); // 菜单在最上面（首页快捷入口里也有一个）
     await tester.pumpAndSettle();
     expect(find.text('e 的页面'), findsOneWidget);
   });
@@ -102,8 +110,8 @@ void main() {
     final c = await pumpShell(tester, size: const Size(1280, 800));
     await c.read(moduleLayoutProvider.notifier).setEnabled('music', false);
     await tester.pumpAndSettle();
-    expect(find.text('假模块 music'), findsNothing);
-    expect(find.text('假模块 files'), findsOneWidget);
+    expect(find.text('假模块 music'), findsNothing); // 导航和快捷入口里都没有了
+    expect(inNav('假模块 files'), findsOneWidget);
   });
 
   testWidgets('切走再切回来，模块停在原来的页面；再点一次当前模块回到第一页', (tester) async {
@@ -169,7 +177,7 @@ void main() {
       findsWidgets, // 窗口不透明时最底层的颜色和内容区底色一样，所以可能有两个
     );
     // 切换模块的动画进行到一半时，页面里也没有底色
-    await tester.tap(find.text('假模块 music'));
+    await tester.tap(inNav('假模块 music'));
     await tester.pump(const Duration(milliseconds: 50));
     expect(
       find.descendant(

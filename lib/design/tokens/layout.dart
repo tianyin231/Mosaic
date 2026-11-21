@@ -49,6 +49,18 @@ abstract final class AppLayout {
   /// 宽屏上居中弹窗的最大宽度
   static const double dialogMaxWidth = 480;
 
+  /// 首页小组件网格：内容区至少多宽时排 3 列、2 列（再窄就 1 列）；小组件之间的间距（原型：16）
+  static const double homeThreeColumnWidth = 840;
+  static const double homeTwoColumnWidth = 520;
+  static const double homeGridGap = 16;
+
+  /// 首页一行最多几列
+  static int homeColumnsFor(double width) => width >= homeThreeColumnWidth
+      ? 3
+      : width >= homeTwoColumnWidth
+      ? 2
+      : 1;
+
   /// 大弹窗（比如裁剪图片）最大的宽、高
   static const double largeDialogMaxWidth = 960;
   static const double largeDialogMaxHeight = 720;

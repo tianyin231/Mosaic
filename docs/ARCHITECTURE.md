@@ -116,8 +116,13 @@ class ModuleContext {
 返回一个 `SettingsGroup`（design/components/settings_rows.dart），显示在设置页「模块」分组后面，只在模块打开着时显示。
 打开设置页**不会初始化模块**，所以分区里只能读写设置（`moduleContextProvider('<id>').settings`）。
 
+**首页小组件（P1-8 已实现）：** `List<HomeWidgetSpec> homeWidgets(BuildContext context) => const [];`
+`HomeWidgetSpec`（core/module/home_widget.dart）：`id`、`title`、`size`（small 占 1 列 / wide 占 2 列）、`builder`、`needsInit`。
+首页按模块在导航里的顺序排，宽的放不下时把后面窄的挪上来填空；`needsInit` 为 true 时首页先初始化模块（加载中 / 失败可重试），
+画的时候抛异常只影响这一个小组件。卡片用 `HomeWidgetCard`（design/components）。
+
 **以后的任务会继续给 AppModule 加可选能力**（都有默认实现，已有模块不用改）：
-首页小组件 `homeWidgets`（P1-8）、命令 `commands` 和全局搜索 `searchProvider`（P1-9）、
+命令 `commands` 和全局搜索 `searchProvider`（P1-9）、
 「用…打开」`fileHandlers`（P3）、外壳挂件 `buildShellAccessory`（P2，迷你播放条）。ModuleContext 也会加上 FileOpener、CommandBus。
 
 **模块的生命周期：** 已注册（编译进 App）→ 已启用（用户开关，持久化保存）→ 已初始化（第一次进入它的页面，或首页小组件第一次需要它时）
@@ -185,7 +190,7 @@ class ModuleContext {
 | AppPaths | 应用数据目录、每个模块的数据目录（`core/services/app_paths.dart`） | P1 ✅ |
 | BackgroundImageStore | 用户的背景图：缩小到 1600 后存成 `shell/background.png`（`core/services/background_image.dart`） | P1 ✅ |
 | CommandRegistry / CommandBus | 汇总和执行命令 | P1 |
-| HomeWidgetRegistry | 首页小组件 | P1 |
+| 首页小组件 | 模块直接通过 `AppModule.homeWidgets` 提供，首页从 `enabledModulesProvider` 取，不需要单独的注册表 | P1 ✅ |
 | SearchService | 汇总全局搜索结果 | P1 |
 | FileHandlerRegistry / FileOpener | 「用…打开」 | P1 定协议，P3 用起来 |
 | MediaEngine | 封装音视频播放引擎 | P2 |

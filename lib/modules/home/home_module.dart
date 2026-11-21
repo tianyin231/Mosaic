@@ -4,8 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/modules/home/ui/pages/home_page.dart';
+import 'package:mosaic/modules/home/ui/widgets/quick_launch_widget.dart';
 
-/// 首页模块（docs/modules/home.md）：问候语 + 各模块的小组件。
+/// 首页模块（docs/modules/home.md）：问候语 + 各模块的小组件；自带一个「快捷入口」小组件。
 ///
 /// 核心模块，不能关闭；在导航里固定在最上面。
 class HomeModule extends AppModule {
@@ -28,6 +29,18 @@ class HomeModule extends AppModule {
 
   @override
   NavPin get navPin => NavPin.top;
+
+  @override
+  List<HomeWidgetSpec> homeWidgets(BuildContext context) => [
+    HomeWidgetSpec(
+      id: HomePage.quickLaunchId,
+      title: '快捷入口',
+      size: HomeWidgetSize.wide,
+      // 只读模块清单，不需要初始化
+      needsInit: false,
+      builder: (context) => const QuickLaunchWidget(),
+    ),
+  ];
 
   @override
   List<RouteBase> get routes => [

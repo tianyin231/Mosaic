@@ -13,6 +13,7 @@ class FakeModule extends AppModule {
     this.enabledByDefault = true,
     this.failInitTimes = 0,
     this.customRoutes,
+    this.widgets = const [],
   });
 
   @override
@@ -29,6 +30,12 @@ class FakeModule extends AppModule {
 
   /// 自定义路由；不给时用默认的 `/<id>` 和 `/<id>/detail`
   final List<RouteBase>? customRoutes;
+
+  /// 首页小组件
+  final List<HomeWidgetSpec> widgets;
+
+  @override
+  List<HomeWidgetSpec> homeWidgets(BuildContext context) => widgets;
 
   int initCount = 0;
   int disposeCount = 0;
