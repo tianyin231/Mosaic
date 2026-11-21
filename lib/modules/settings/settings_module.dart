@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
+import 'package:mosaic/modules/settings/ui/pages/licenses_page.dart';
 import 'package:mosaic/modules/settings/ui/pages/settings_page.dart';
 
 /// 设置模块（docs/modules/settings.md）：外观、背景与透明、模块管理、关于。
@@ -34,6 +35,12 @@ class SettingsModule extends AppModule {
     GoRoute(
       path: '/settings',
       builder: (context, state) => const SettingsPage(),
+      routes: [
+        GoRoute(
+          path: 'licenses',
+          builder: (context, state) => const LicensesPage(),
+        ),
+      ],
     ),
   ];
 }

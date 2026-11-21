@@ -30,6 +30,7 @@ lib/
     platform/               平台差异封装（唯一允许出现 Platform.isXxx 的地方）：设备形态 form_factor.dart、
                             系统判断 platform_info.dart、桌面窗口 window/（ADR-0006）
     log/                    日志
+    app_info.dart           App 名字和版本号（测试检查它和 pubspec.yaml 一致）
     utils/                  通用小工具
   design/
     tokens/                 颜色、字体、间距、圆角、阴影、动效、毛玻璃、布局断点

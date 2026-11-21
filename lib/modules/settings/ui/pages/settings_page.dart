@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/modules/settings/ui/sections/about_section.dart';
 import 'package:mosaic/modules/settings/ui/sections/appearance_section.dart';
 import 'package:mosaic/modules/settings/ui/sections/background_section.dart';
 import 'package:mosaic/modules/settings/ui/sections/modules_section.dart';
@@ -25,6 +26,7 @@ class SettingsPage extends StatelessWidget {
       const AppearanceSection(),
       const BackgroundSection(),
       const ModulesSection(),
+      const AboutSection(),
     ];
     return SafeArea(
       child: ListView(

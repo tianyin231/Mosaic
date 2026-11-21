@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:mosaic/core/platform/form_factor.dart';
+import 'package:mosaic/design/components/pressable.dart';
 import 'package:mosaic/design/components/slider.dart';
 import 'package:mosaic/design/components/surface.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
@@ -92,6 +93,7 @@ class SettingsRow extends StatelessWidget {
     this.value,
     this.trailing,
     this.stacked = false,
+    this.onTap,
   });
 
   final String label;
@@ -100,6 +102,9 @@ class SettingsRow extends StatelessWidget {
   final String? value;
   final Widget? trailing;
   final bool stacked;
+
+  /// 给了的话整行可以点（比如「开源许可 ›」），悬停时变色
+  final VoidCallback? onTap;
 
   /// 行的左右边距。手机屏幕窄，收紧一点（原型手机版是 14）；电脑跟着界面密度
   static double paddingOf(BuildContext context) {
@@ -190,11 +195,31 @@ class SettingsRow extends StatelessWidget {
         ),
       );
     }
-    return ConstrainedBox(
+    final row = ConstrainedBox(
       constraints: BoxConstraints(minHeight: minHeight),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: pad),
         child: Align(alignment: Alignment.centerLeft, child: content),
+      ),
+    );
+    if (onTap == null) return row;
+    return Pressable(
+      onPressed: onTap,
+      pressScale: null,
+      semanticLabel: label,
+      builder: (context, states) => AnimatedSurface(
+        stateKey: states.key,
+        radius: 0,
+        color: states.contains(WidgetState.pressed)
+            ? t.colors.fillStrong
+            : states.contains(WidgetState.hovered)
+            ? t.colors.fill
+            : const Color(0x00000000),
+        child: FocusRing(
+          visible: states.contains(WidgetState.focused),
+          radius: t.radii.sm,
+          child: row,
+        ),
       ),
     );
   }
