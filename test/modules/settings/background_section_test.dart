@@ -1,0 +1,130 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:mosaic/core/services/background_image.dart';
+import 'package:mosaic/design/components/slider.dart';
+import 'package:mosaic/design/theme/app_tokens.dart';
+import 'package:mosaic/design/theme/appearance.dart';
+import 'package:mosaic/design/tokens/backgrounds.dart';
+import 'package:mosaic/modules/settings/data/image_picker.dart';
+import 'package:mosaic/modules/settings/ui/sections/background_section.dart';
+
+import '../../helpers/fake_desktop_window.dart';
+import '../../helpers/images.dart';
+import 'settings_harness.dart';
+
+void main() {
+  Future<void> showSection(WidgetTester tester) async {
+    await tester.ensureVisible(find.byType(BackgroundSection));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('手机上：没有背景图时提示透明度不生效，选了预设后提示消失', (tester) async {
+    final c = await pumpSettings(tester, size: const Size(800, 2000));
+    await showSection(tester);
+    expect(find.text('窗口材质'), findsNothing);
+    expect(find.text('要先选一张背景图，透明度才会生效'), findsOneWidget);
+    // 没有背景图时「背景图模糊」不能拖
+    expect(
+      tester
+          .widget<AppSlider>(inRow('背景图模糊', find.byType(AppSlider)))
+          .onChanged,
+      isNull,
+    );
+
+    await tester.tap(find.text('极光'));
+    await tester.pumpAndSettle();
+    expect(c.read(appearanceProvider).background, AppBackground.aurora);
+    expect(find.text('要先选一张背景图，透明度才会生效'), findsNothing);
+    expect(
+      tester
+          .widget<AppSlider>(inRow('背景图模糊', find.byType(AppSlider)))
+          .onChanged,
+      isNotNull,
+    );
+    expect(
+      tester.element(find.byType(BackgroundSection)).tokens.backdrop,
+      WindowBackdrop.image,
+    );
+  });
+
+  testWidgets('电脑上有「窗口材质」，提示文字不一样', (tester) async {
+    final c = await pumpSettings(
+      tester,
+      size: const Size(1280, 2000),
+      window: FakeDesktopWindow(supported: const {}),
+    );
+    await showSection(tester);
+    expect(find.text('窗口材质'), findsOneWidget);
+    expect(find.text('要先选窗口材质或背景图，透明度才会生效'), findsOneWidget);
+    await tester.tap(find.text('云母'));
+    await tester.pumpAndSettle();
+    expect(c.read(appearanceProvider).windowMaterial.name, 'mica');
+  });
+
+  testWidgets('选一张自己的图片：保存、切到「我的图片」', (tester) async {
+    final png = await tester.runAsync(() => makePng(64, 32));
+    final c = await pumpSettings(
+      tester,
+      size: const Size(800, 2000),
+      overrides: [pickImageProvider.overrideWithValue(() async => png)],
+    );
+    await showSection(tester);
+    expect(find.text('我的图片'), findsNothing);
+
+    await tester.runAsync(() async {
+      await tester.tap(find.text('选择图片…'));
+      // 等真正的解码、编码、写文件做完
+      for (var i = 0; i < 50 && !c.read(backgroundImageProvider).exists; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pumpAndSettle();
+    expect(c.read(backgroundImageProvider).exists, isTrue);
+    expect(c.read(appearanceProvider).background, AppBackground.custom);
+    expect(find.text('我的图片'), findsOneWidget);
+  });
+
+  testWidgets('图片打不开：提示用户，设置不变', (tester) async {
+    final c = await pumpSettings(
+      tester,
+      size: const Size(800, 2000),
+      overrides: [
+        pickImageProvider.overrideWithValue(
+          () async => Uint8List.fromList([0, 1, 2, 3]),
+        ),
+      ],
+    );
+    await showSection(tester);
+    await tester.runAsync(() async {
+      await tester.tap(find.text('选择图片…'));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pump();
+    expect(find.text('这张图片打不开，换一张试试'), findsOneWidget);
+    expect(c.read(appearanceProvider).background, AppBackground.none);
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+  });
+
+  testWidgets('取消选择：什么都不变', (tester) async {
+    final c = await pumpSettings(
+      tester,
+      size: const Size(800, 2000),
+      overrides: [pickImageProvider.overrideWithValue(() async => null)],
+    );
+    await showSection(tester);
+    await tester.tap(find.text('选择图片…'));
+    await tester.pumpAndSettle();
+    expect(c.read(appearanceProvider).background, AppBackground.none);
+    expect(c.read(backgroundImageProvider).exists, isFalse);
+  });
+
+  testWidgets('透明度显示成百分比', (tester) async {
+    await pumpSettings(tester, size: const Size(800, 2000));
+    await showSection(tester);
+    expect(inRow('透明度', find.text('30%')), findsOneWidget);
+  });
+}

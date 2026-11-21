@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,6 +20,7 @@ Future<ProviderContainer> pumpSettings(
   DesktopWindow? window,
   KeyValueStore? store,
   List<AppModule>? modules,
+  List<Override> overrides = const [],
 }) async {
   tester.view.physicalSize = size * tester.view.devicePixelRatio;
   addTearDown(tester.view.resetPhysicalSize);
@@ -29,6 +31,7 @@ Future<ProviderContainer> pumpSettings(
         store: store,
       ),
       desktopWindowProvider.overrideWithValue(window),
+      ...overrides,
     ],
   );
   addTearDown(c.dispose);

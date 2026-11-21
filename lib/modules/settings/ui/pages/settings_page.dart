@@ -4,6 +4,7 @@ import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/modules/settings/ui/sections/appearance_section.dart';
+import 'package:mosaic/modules/settings/ui/sections/background_section.dart';
 import 'package:mosaic/modules/settings/ui/sections/modules_section.dart';
 
 /// 设置首页：一页滚动到底，内容最宽 720、居中。
@@ -22,6 +23,7 @@ class SettingsPage extends StatelessWidget {
     final sections = <Widget>[
       if (dock) Text('设置', style: t.text.largeTitle),
       const AppearanceSection(),
+      const BackgroundSection(),
       const ModulesSection(),
     ];
     return SafeArea(

@@ -216,12 +216,16 @@ class SettingsSliderRow extends StatelessWidget {
     required this.format,
     required this.onPreview,
     required this.onCommit,
+    this.enabled = true,
   });
 
   final String label;
   final String? description;
   final String? hint;
   final double value;
+
+  /// 为 false 时滑块变灰、不能拖（比如没有背景图时的「背景图模糊」）
+  final bool enabled;
   final double min;
   final double max;
   final double? step;
@@ -242,8 +246,8 @@ class SettingsSliderRow extends StatelessWidget {
       step: step,
       semanticLabel: label,
       semanticValue: format,
-      onChanged: onPreview,
-      onChangeEnd: onCommit,
+      onChanged: enabled ? onPreview : null,
+      onChangeEnd: enabled ? onCommit : null,
     );
     if (mobile) {
       return SettingsRow(
