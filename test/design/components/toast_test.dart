@@ -8,6 +8,7 @@ import 'package:mosaic/design/theme/app_theme.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/theme/appearance.dart';
 import 'package:mosaic/design/tokens/motion.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 import '../../helpers/theme_harness.dart';
 
@@ -64,6 +65,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigatorKey,
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
         theme: AppTheme.build(
           brightness: Brightness.light,
           settings: const AppearanceSettings(),

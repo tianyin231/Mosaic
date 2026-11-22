@@ -13,6 +13,7 @@ import 'package:mosaic/design/theme/app_defaults.dart';
 import 'package:mosaic/design/theme/app_theme.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/theme/appearance.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// Mosaic 的根组件：根据外观设置生成浅色/深色主题，挂上路由。
 ///
@@ -161,6 +162,10 @@ class _MosaicAppState extends ConsumerState<MosaicApp>
       themeMode: appearance.themeMode,
       theme: _light,
       darkTheme: _dark,
+      // 只有中文（P1-11）。系统是别的语言时也显示中文
+      locale: appSupportedLocales.first,
+      supportedLocales: appSupportedLocales,
+      localizationsDelegates: appLocalizationsDelegates,
       // 不用自带的主题渐变（每帧都要重建整个界面），过渡由 ThemeCrossfade 负责
       themeAnimationDuration: Duration.zero,
       builder: (context, child) => ThemeCrossfade(

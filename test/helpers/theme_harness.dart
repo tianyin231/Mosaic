@@ -6,6 +6,7 @@ import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/design/theme/app_theme.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/theme/appearance.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 把组件放进带设计系统主题的 App 里测试。
 ///
@@ -30,6 +31,9 @@ Future<void> pumpThemed(
         formFactor: formFactor,
         backdrop: backdrop,
       ),
+      locale: appSupportedLocales.first,
+      supportedLocales: appSupportedLocales,
+      localizationsDelegates: appLocalizationsDelegates,
       home: Scaffold(body: Center(child: child)),
     ),
   );

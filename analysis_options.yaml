@@ -10,6 +10,8 @@ analyzer:
     strict-raw-types: true
   exclude:
     - "**/*.g.dart"
+    # gen-l10n 生成的文案代码（方法名带下划线，比如 music_title）
+    - lib/l10n/app_localizations*.dart
     - build/**
     - android/**
     - ios/**

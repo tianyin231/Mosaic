@@ -1,0 +1,348 @@
+{
+  "@@locale": "zh",
+  "common_retry": "重试",
+  "common_cancel": "取消",
+  "common_close": "关闭",
+  "common_back": "返回",
+  "common_search": "搜索",
+  "common_reading": "正在读取…",
+  "common_openModule": "打开{module}",
+  "@common_openModule": {
+    "description": "打开某个模块（命令、快捷入口）",
+    "placeholders": {
+      "module": {
+        "type": "String"
+      }
+    }
+  },
+  "common_comingSoon": "{module} · 即将推出",
+  "@common_comingSoon": {
+    "description": "占位模块的页面标题",
+    "placeholders": {
+      "module": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_switchToLight": "切换到浅色模式",
+  "shell_switchToDark": "切换到深色模式",
+  "shell_themeKeywords": "主题 外观 夜间",
+  "@shell_themeKeywords": {
+    "description": "「切换深色」命令额外的搜索关键词，用空格分开"
+  },
+  "shell_commandPalette": "命令面板",
+  "shell_closePalette": "关闭命令面板",
+  "shell_commandsGroup": "命令",
+  "@shell_commandsGroup": {
+    "description": "命令面板里命令那一组的标题"
+  },
+  "shell_searchHint": "搜索模块、命令或内容",
+  "shell_noResults": "没有找到「{query}」",
+  "@shell_noResults": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_searching": "{group} · 搜索中…",
+  "@shell_searching": {
+    "description": "某个模块的搜索结果还没出来",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_searchWithShortcut": "搜索（{shortcut}）",
+  "@shell_searchWithShortcut": {
+    "description": "窄窗口标题栏的搜索按钮提示",
+    "placeholders": {
+      "shortcut": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_searchOrCommand": "搜索或输入命令",
+  "@shell_searchOrCommand": {
+    "description": "工具栏搜索框的读屏文字"
+  },
+  "shell_windowClose": "关闭",
+  "@shell_windowClose": {
+    "description": "窗口按钮"
+  },
+  "shell_windowMinimize": "最小化",
+  "shell_windowMaximize": "最大化",
+  "shell_windowRestore": "还原",
+  "shell_moduleNav": "模块导航",
+  "@shell_moduleNav": {
+    "description": "Dock 的读屏文字"
+  },
+  "shell_more": "更多",
+  "@shell_more": {
+    "description": "Dock 里放不下的模块"
+  },
+  "shell_modulesHeader": "模块",
+  "@shell_modulesHeader": {
+    "description": "侧栏里模块列表的标题"
+  },
+  "shell_moduleFailed": "「{module}」没能启动",
+  "@shell_moduleFailed": {
+    "placeholders": {
+      "module": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_thisModule": "这个模块",
+  "@shell_thisModule": {
+    "description": "模块名拿不到时的说法"
+  },
+  "shell_moduleFailedMessage": "可以点「重试」再试一次。如果一直不行，重启 App 试试。",
+  "design_saturation": "饱和度",
+  "design_hue": "色相",
+  "design_closeMenu": "关闭菜单",
+  "design_cropArea": "裁剪区域",
+  "design_cropHint": "拖动方框选择位置，拖四个角调整大小",
+  "design_clear": "清空",
+  "@design_clear": {
+    "description": "输入框的清空按钮"
+  },
+  "home_title": "首页",
+  "home_quickLaunch": "快捷入口",
+  "home_greetingLateNight": "夜深了",
+  "@home_greetingLateNight": {
+    "description": "0–5 点"
+  },
+  "home_greetingMorning": "早上好",
+  "@home_greetingMorning": {
+    "description": "5–11 点"
+  },
+  "home_greetingNoon": "中午好",
+  "@home_greetingNoon": {
+    "description": "11–13 点"
+  },
+  "home_greetingAfternoon": "下午好",
+  "@home_greetingAfternoon": {
+    "description": "13–18 点"
+  },
+  "home_greetingEvening": "晚上好",
+  "@home_greetingEvening": {
+    "description": "18 点以后"
+  },
+  "home_date": "{month} 月 {day} 日 · {weekday}",
+  "@home_date": {
+    "description": "首页的日期，weekday 来自 home_weekday",
+    "placeholders": {
+      "month": {
+        "type": "int"
+      },
+      "day": {
+        "type": "int"
+      },
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "home_weekday": "{weekday, select, 1{星期一} 2{星期二} 3{星期三} 4{星期四} 5{星期五} 6{星期六} other{星期日}}",
+  "@home_weekday": {
+    "description": "weekday 是 1（星期一）到 7（星期日）",
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "home_emptyTitle": "首页还没有小组件",
+  "home_emptyMessage": "打开的模块会把小组件放在这里",
+  "home_widgetLoading": "加载中…",
+  "home_widgetLoadFailed": "没能加载",
+  "home_widgetCrashed": "这个小组件出错了",
+  "music_title": "音乐",
+  "music_description": "本地音乐库、歌词、后台播放",
+  "files_title": "文件",
+  "files_description": "浏览和预览本地文件：图片、文本、PDF",
+  "video_title": "视频",
+  "video_description": "本地视频、字幕、倍速、手势调节",
+  "authenticator_title": "验证器",
+  "authenticator_description": "两步验证码，加密保存在本机，不联网",
+  "settings_title": "设置",
+  "settings_appearance": "外观",
+  "@settings_appearance": {
+    "description": "设置分组"
+  },
+  "settings_themeMode": "外观模式",
+  "settings_themeLight": "浅色",
+  "settings_themeDark": "深色",
+  "settings_themeSystem": "跟随系统",
+  "settings_accent": "强调色",
+  "settings_accentNamed": "强调色：{name}",
+  "@settings_accentNamed": {
+    "description": "色块的读屏文字",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_accentBlue": "蓝",
+  "settings_accentIndigo": "靛",
+  "settings_accentPurple": "紫",
+  "settings_accentPink": "粉",
+  "settings_accentRed": "红",
+  "settings_accentOrange": "橙",
+  "settings_accentYellow": "黄",
+  "settings_accentGreen": "绿",
+  "settings_accentTeal": "青",
+  "settings_accentGraphite": "石墨",
+  "settings_customAccent": "自定义强调色",
+  "settings_glass": "浮层毛玻璃",
+  "settings_glassDescription": "侧栏、Dock、播放条和弹窗；调到 0 就是「降低透明度」",
+  "settings_cornerScale": "圆角大小",
+  "settings_density": "界面密度",
+  "settings_densityComfortable": "舒适",
+  "settings_densityCompact": "紧凑",
+  "settings_windowControls": "窗口按钮",
+  "settings_windowControlsDescription": "只影响 Windows；Mac 上始终用系统的红绿灯",
+  "settings_windowControlsMac": "mac 圆点",
+  "settings_windowControlsWindows": "Windows 原生",
+  "settings_backgroundSection": "背景与透明",
+  "@settings_backgroundSection": {
+    "description": "设置分组"
+  },
+  "settings_imageUnreadable": "这张图片打不开，换一张试试",
+  "settings_backgroundNone": "无",
+  "settings_backgroundAurora": "极光",
+  "settings_backgroundDusk": "暮色",
+  "settings_backgroundCustom": "我的图片",
+  "settings_pickImage": "选择图片…",
+  "settings_pickImageDialogTitle": "选择背景图片",
+  "@settings_pickImageDialogTitle": {
+    "description": "系统选择文件对话框的标题"
+  },
+  "settings_windowMaterial": "窗口材质",
+  "settings_windowMaterialDescription": "窗口怎么透出桌面；系统不支持时自动用不透明",
+  "settings_windowMaterialCovered": "背景图盖住了桌面，窗口材质不起作用；背景图选「无」后恢复",
+  "settings_materialOpaque": "不透明",
+  "settings_materialMica": "云母",
+  "settings_materialAcrylic": "亚克力",
+  "settings_materialTransparent": "透明",
+  "settings_background": "背景图",
+  "settings_backgroundDescription": "铺在内容后面，可以用自己的图片",
+  "settings_backgroundBlur": "背景图模糊",
+  "settings_backgroundBlurDescription": "只模糊背景图，文字和卡片不受影响",
+  "settings_transparency": "透明度",
+  "settings_transparencyDescription": "内容底色有多透；调得太高，文字可能看不清",
+  "settings_transparencyNeedsBackdrop": "要先选窗口材质或背景图，透明度才会生效",
+  "settings_transparencyNeedsImage": "要先选一张背景图，透明度才会生效",
+  "settings_modules": "模块",
+  "@settings_modules": {
+    "description": "设置分组"
+  },
+  "settings_moduleSwitch": "{module}模块",
+  "@settings_moduleSwitch": {
+    "description": "模块开关的读屏文字",
+    "placeholders": {
+      "module": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_moveUp": "上移",
+  "settings_moveDown": "下移",
+  "settings_cropTitle": "选择显示的区域",
+  "settings_cropHint": "拖动方框选择位置，拖四个角调整大小",
+  "settings_useThisArea": "使用这个区域",
+  "settings_preview": "预览",
+  "settings_previewButton": "按钮",
+  "settings_previewAccentText": "强调色文字",
+  "settings_useThisColor": "使用这个颜色",
+  "settings_about": "关于",
+  "@settings_about": {
+    "description": "设置分组"
+  },
+  "settings_appTagline": "模块化工具箱",
+  "settings_version": "版本 {version}",
+  "@settings_version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_licenses": "开源许可",
+  "settings_licensesDescription": "用到的字体、图标和开源软件包",
+  "settings_licenseCount": "{count} 份许可",
+  "@settings_licenseCount": {
+    "description": "同一个包有几份许可",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settings_devTool": "{tool}（开发用）",
+  "@settings_devTool": {
+    "description": "只在调试版里出现的开发页面",
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
+  "demo_title": "示例",
+  "demo_description": "模块协议的样板（开发用，Phase 2 删除）",
+  "demo_incrementCommand": "示例：计数加一",
+  "demo_commandKeywords": "计数",
+  "@demo_commandKeywords": {
+    "description": "命令额外的搜索关键词，用空格分开"
+  },
+  "demo_countToast": "计数：{count}",
+  "@demo_countToast": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "demo_pageTitle": "示例模块",
+  "demo_pageSubtitle": "把模块协议的每一项都用一次（开发用，Phase 2 删除）",
+  "demo_counter": "计数器",
+  "demo_currentCount": "当前计数",
+  "demo_currentCountDescription": "保存在设置里，重启后还在。也可以按 {shortcut}，或在命令面板里搜「计数」",
+  "@demo_currentCountDescription": {
+    "placeholders": {
+      "shortcut": {
+        "type": "String"
+      }
+    }
+  },
+  "demo_actions": "操作",
+  "demo_reset": "清零",
+  "demo_increment": "加一",
+  "demo_initLog": "最近几次初始化（记在模块的数据目录里）",
+  "demo_initLogEmpty": "还没有记录",
+  "demo_initLogThisTime": "这一次",
+  "demo_initLogFailed": "读不出初始化记录",
+  "demo_seeLog": "详细错误在日志里",
+  "demo_items": "示例条目（也能在命令面板里搜到）",
+  "demo_itemTitle": "示例条目",
+  "demo_itemNotFound": "找不到这个条目",
+  "demo_itemNotFoundMessage": "它可能已经被删掉了，返回上一页看看",
+  "demo_details": "详情",
+  "demo_keywords": "搜索关键词",
+  "demo_none": "无",
+  "demo_failInit": "初始化时故意失败",
+  "demo_failInitDescription": "下次初始化时生效（在上面把「示例」关掉再打开，或重启 App），用来检查「重试」页面",
+  "demo_resetCount": "计数清零",
+  "demo_countNow": "现在是 {count}",
+  "@demo_countNow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "demo_counterWidget": "示例计数"
+}

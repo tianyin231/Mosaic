@@ -8,7 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// - 模块之间不能互相 import，模块也不能 import app/
 /// - app/ 只能 import 模块的入口文件 `modules/<id>/<id>_module.dart`
 /// - design/ 不能 import modules/ 和 app/
-/// - core/ 不能 import design/、modules/ 和 app/
+/// - core/ 不能 import design/、modules/、app/ 和 l10n/（core 不放界面文案）
+/// - l10n/ 只放文案，不能 import 本项目别的目录
 /// - lib/ 顶层只允许 main.dart，其他文件必须放进约定的目录
 void main() {
   final packageName = _readPackageName();
@@ -108,10 +109,12 @@ String? _violation(_Layer from, _Layer to, String toPath) {
     case _Kind.core:
       if (to.kind == _Kind.design ||
           to.kind == _Kind.module ||
-          to.kind == _Kind.app) {
-        return 'core/ 不能依赖 design/、modules/ 或 app/';
+          to.kind == _Kind.app ||
+          to.kind == _Kind.l10n) {
+        return 'core/ 不能依赖 design/、modules/、app/ 或 l10n/（界面文案放在调用它的地方）';
       }
     case _Kind.l10n:
+      if (to.kind != _Kind.l10n) return 'l10n/ 只放文案，不能依赖本项目别的目录';
     case _Kind.unknown:
       break;
   }

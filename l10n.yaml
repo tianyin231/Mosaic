@@ -1,0 +1,10 @@
+# 界面文案（gen-l10n）。说明见 docs/decisions/0008-l10n.md、docs/CONVENTIONS.md 第 10 节。
+# 改了 lib/l10n/app_zh.arb 之后，flutter pub get / flutter run 会自动重新生成 Dart 代码。
+arb-dir: lib/l10n
+template-arb-file: app_zh.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+# AppLocalizations.of(context) 直接返回非空的对象
+nullable-getter: false
+# 生成的代码自动格式化，免得 check.sh 的格式检查报错
+format: true
