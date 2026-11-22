@@ -8,9 +8,11 @@ import 'package:mosaic/app/app.dart';
 import 'package:mosaic/app/router.dart';
 import 'package:mosaic/app/shell/side_nav.dart';
 import 'package:mosaic/core/platform/audio_access.dart';
+import 'package:mosaic/design/tokens/motion.dart';
 import 'package:mosaic/modules/home/home_module.dart';
 import 'package:mosaic/modules/music/music_module.dart';
 import 'package:mosaic/modules/music/ui/controllers/music_providers.dart';
+import 'package:mosaic/modules/music/ui/pages/browse_page.dart';
 import 'package:mosaic/modules/settings/settings_module.dart';
 
 import '../../helpers/app_harness.dart';
@@ -134,6 +136,30 @@ void main() {
     await settleIo(tester);
     expect(find.text('2 首 · 8 分钟'), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('从专辑网格推入专辑页时，网格页往左让开、淡出（不会两层叠在一起）', (tester) async {
+    final c = await pumpMusic(tester);
+    await addLibrary(tester);
+    c.read(routerProvider).go('/music/albums');
+    await settleIo(tester);
+
+    await tester.tap(find.text('海岸线'));
+    await tester.pump();
+    await tester.pump(AppMotion.page ~/ 2);
+    final grid = find.byType(MusicBrowsePage, skipOffstage: false);
+    // 页面外面套着好几层动画（自己进来的、被盖住时让开的），只要有一层在往左移、在变淡就对了
+    final slides = find
+        .ancestor(of: grid, matching: find.byType(SlideTransition))
+        .evaluate()
+        .map((e) => (e.widget as SlideTransition).position.value.dx);
+    expect(slides.any((dx) => dx < 0), isTrue);
+    final fades = find
+        .ancestor(of: grid, matching: find.byType(FadeTransition))
+        .evaluate()
+        .map((e) => (e.widget as FadeTransition).opacity.value);
+    expect(fades.any((o) => o < 1), isTrue);
+    await settleIo(tester);
+  });
 
   testWidgets('搜索：可以用拼音首字母；切换视图后搜索词还在', (tester) async {
     final c = await pumpMusic(tester);

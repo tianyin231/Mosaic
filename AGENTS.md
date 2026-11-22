@@ -60,6 +60,7 @@
 - **file_picker 13 选文件夹**：`getDirectoryPath` 已弃用，用 `FilePicker.pickDirectory()`（返回 `Uri`）。电脑上是 `file:` 地址；**安卓上是 `content://` 地址**，音乐模块用 `folderPathFromUri` 转成 `/storage/...` 路径（有读音频的权限才能按路径读）
 - **build_runner 2.17** 去掉了 `--delete-conflicting-outputs`（加了会警告），直接 `dart run build_runner build`
 - **sqlite3 3.x（drift 用）第一次编译时从 GitHub 下载 SQLite**，下载失败会编译不过（ADR-0010 有办法）
+- **go_router 的 `NoTransitionPage` / 自定义的 `CustomTransitionPage` 不会在被盖住时让开**：我们的页面没有底色，详情页推进来时两层内容会叠在一起（P2-5 专辑网格就踩了）。同一个模块里几个「视图」切换不想要推入动画时，用**同一个 `MaterialPage`（固定 key）**，只换内容（见 `music_module.dart`）
 - 发现新的「版本变化导致的坑」，就补充到这里
 
 ## 每次会话结束（必做）

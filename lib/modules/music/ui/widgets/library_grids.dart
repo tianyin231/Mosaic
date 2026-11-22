@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/design/components/pressable.dart';
@@ -78,7 +77,7 @@ class AlbumGridSliver extends ConsumerWidget {
                 ? (a.year?.toString() ?? '')
                 : (a.artist ?? l10n.music_unknownArtist);
             return Pressable(
-              onPressed: () => context.push(albumLocation(a.id)),
+              onPressed: () => openMusicPage(context, albumLocation(a.id)),
               semanticLabel: title,
               builder: (context, _) => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -156,7 +155,7 @@ class ArtistGridSliver extends ConsumerWidget {
             final a = artists[i];
             final name = a.name ?? l10n.music_unknownArtist;
             return Pressable(
-              onPressed: () => context.push(artistLocation(a.id)),
+              onPressed: () => openMusicPage(context, artistLocation(a.id)),
               semanticLabel: name,
               builder: (context, _) => Column(
                 children: [

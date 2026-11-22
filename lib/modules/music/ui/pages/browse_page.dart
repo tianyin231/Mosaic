@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/empty_state.dart';
@@ -92,7 +91,7 @@ class MusicBrowsePage extends ConsumerWidget {
                   title: f,
                   subtitle: l10n.music_metaSongs(index.countUnder(f)),
                   trailing: const Icon(AppIcons.caretRight),
-                  onTap: () => context.push(folderLocation(f)),
+                  onTap: () => openMusicPage(context, folderLocation(f)),
                 ),
             ],
           ),
@@ -100,8 +99,10 @@ class MusicBrowsePage extends ConsumerWidget {
       ),
     };
 
-    // 视图切换时淡入（地址变了，页面是新建的）
+    // 四种视图是同一个页面：换视图时新内容淡入（key 跟着视图变，动画重新开始，
+    // 每个视图也有自己的滚动位置）。不用交叉淡化，免得两层内容叠在一起
     return TweenAnimationBuilder<double>(
+      key: ValueKey(view),
       tween: Tween(begin: 0, end: 1),
       duration: AppMotion.standard,
       builder: (context, v, child) => Opacity(opacity: v, child: child),

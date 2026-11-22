@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show MaterialPage;
 import 'package:go_router/go_router.dart';
 
 import 'package:mosaic/core/module/app_module.dart';
@@ -55,7 +56,11 @@ class MusicModule extends AppModule implements MusicLibraryOwner {
   @override
   IconData get selectedIcon => AppIcons.musicNotesFill;
 
-  /// 地址（docs/modules/music.md 第 3 节）：`/music` 跳到「歌曲」；四种视图之间切换不做推入动画
+  /// 地址（docs/modules/music.md 第 3 节）：`/music/<视图>`，`/music` 跳到「歌曲」。
+  ///
+  /// 四种视图是**同一个页面**（固定的 key），切换视图只换内容、不推入；
+  /// 这样详情页推进来时它也和别的页面一样往左让开、淡出（页面没有底色，不让开会叠在一起）。
+  /// 详情页：`/music/albums/<id>`、`/music/artists/<id>`、`/music/folders/open?path=...`
   @override
   List<RouteBase> get routes => [
     GoRoute(
@@ -63,34 +68,30 @@ class MusicModule extends AppModule implements MusicLibraryOwner {
       redirect: (context, state) =>
           state.uri.path == '/music' ? MusicView.songs.location : null,
       routes: [
-        _view(MusicView.songs),
-        _view(
-          MusicView.albums,
+        GoRoute(
+          path: ':view',
+          redirect: (context, state) =>
+              _viewOf(state) == null ? MusicView.songs.location : null,
+          pageBuilder: (context, state) => MaterialPage(
+            key: const ValueKey('music-browse'),
+            child: MusicBrowsePage(view: _viewOf(state)!),
+          ),
           routes: [
             GoRoute(
-              path: ':albumId',
-              builder: (context, state) =>
-                  AlbumPage(albumId: state.pathParameters['albumId']!),
-            ),
-          ],
-        ),
-        _view(
-          MusicView.artists,
-          routes: [
-            GoRoute(
-              path: ':artistId',
-              builder: (context, state) =>
-                  ArtistPage(artistId: state.pathParameters['artistId']!),
-            ),
-          ],
-        ),
-        _view(
-          MusicView.folders,
-          routes: [
-            GoRoute(
-              path: 'open',
-              builder: (context, state) =>
-                  FolderPage(path: state.uri.queryParameters['path'] ?? ''),
+              path: ':item',
+              builder: (context, state) {
+                final item = state.pathParameters['item']!;
+                return switch (_viewOf(state)!) {
+                  MusicView.albums => AlbumPage(albumId: item),
+                  MusicView.artists => ArtistPage(artistId: item),
+                  MusicView.folders => FolderPage(
+                    path: state.uri.queryParameters['path'] ?? '',
+                  ),
+                  MusicView.songs => const MusicBrowsePage(
+                    view: MusicView.songs,
+                  ),
+                };
+              },
             ),
           ],
         ),
@@ -98,15 +99,9 @@ class MusicModule extends AppModule implements MusicLibraryOwner {
     ),
   ];
 
-  static GoRoute _view(MusicView v, {List<RouteBase> routes = const []}) =>
-      GoRoute(
-        path: v.path,
-        pageBuilder: (context, state) => NoTransitionPage(
-          key: state.pageKey,
-          child: MusicBrowsePage(view: v),
-        ),
-        routes: routes,
-      );
+  static MusicView? _viewOf(GoRouterState state) => MusicView.values
+      .where((v) => v.path == state.pathParameters['view'])
+      .firstOrNull;
 
   @override
   List<NavChild> navChildren(BuildContext context) => [

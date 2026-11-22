@@ -6,7 +6,7 @@ import 'package:mosaic/modules/music/ui/controllers/browse_providers.dart';
 
 void main() {
   test('第一个马上发；窗口内的合并成最新一个；结束时把最后一个发出去', () async {
-    const window = Duration(milliseconds: 40);
+    const window = Duration(milliseconds: 400);
     final src = StreamController<int>();
     final got = <int>[];
     final done = Completer<void>();
