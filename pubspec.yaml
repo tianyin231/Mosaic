@@ -80,9 +80,10 @@ flutter:
   uses-material-design: true
 
   assets:
-    # 字体许可证，「关于」页的开源许可里会显示（lib/design/theme/font_licenses.dart）
+    # 字体和数据的许可证，「关于」页的开源许可里会显示（lib/design/theme/font_licenses.dart）
     - assets/fonts/inter/OFL.txt
     - assets/fonts/phosphor/LICENSE.txt
+    - assets/licenses/unicode.txt
 
   # Inter 字体（SIL OFL 1.1）。中文用系统字体兜底，见 docs/DESIGN.md 第 3 节
   fonts:
