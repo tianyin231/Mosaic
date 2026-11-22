@@ -141,10 +141,17 @@ if ($android) {
 
 # ---------- 2. 安装包体积 ----------
 Write-Step '2/3 安装包体积：编译 Windows 正式版'
+# 各种模式共用 build\flutter_assets。调试版在里面留下的 kernel_blob.bin（100 多 MB）
+# 不会被正式版删掉，会被一起拷进 Release 文件夹，所以先把这个文件夹删掉（编译时会重新生成）
+$sharedAssets = Join-Path $ProjectDir 'build\flutter_assets'
+if (Test-Path $sharedAssets) { Remove-Item $sharedAssets -Recurse -Force }
 Invoke-Flutter @('build', 'windows', '--release')
 $winDir = Join-Path $ProjectDir 'build\windows\x64\runner\Release'
 $winExe = Join-Path $winDir 'mosaic.exe'
 if (-not (Test-Path $winExe)) { Stop-WithError "编译完了但没找到 $winExe" }
+if (Test-Path (Join-Path $winDir 'data\flutter_assets\kernel_blob.bin')) {
+  Write-Warn 'Release 文件夹里还有调试版的 kernel_blob.bin，体积不准，请告诉 AI'
+}
 $winBytes = (Get-ChildItem $winDir -Recurse -File | Measure-Object -Property Length -Sum).Sum
 Add-Result ("Windows 正式版文件夹：{0}（build\windows\x64\runner\Release）" -f (Format-MB $winBytes))
 

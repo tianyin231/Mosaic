@@ -53,6 +53,7 @@
 - **file_picker 13**：是静态方法 `FilePicker.pickFile(type: FileType.image)`（返回 `PlatformFile?`），再 `await file.readAsBytes()`。**不是**旧版的 `FilePicker.platform.pickFiles(withData: true)`（ADR-0007）
 - **ReorderableList**：`onReorder` 已弃用，用 `onReorderItem`（新位置已经扣掉了被拿走的那一项，直接 `removeAt` 再 `insert`）
 - **material_ui 自带 `GlobalMaterialLocalizations`**，和旧 `flutter_localizations` 里的同名类不是一个类型。MaterialApp 要用 `appLocalizationsDelegates`（`lib/l10n/l10n.dart`），**不要**用 gen-l10n 生成的 `AppLocalizations.localizationsDelegates`（ADR-0008）。测试里自己搭 MaterialApp 时也要传它，否则组件取文案会报错
+- **Windows 正式版会混进调试版的 `kernel_blob.bin`**（100 多 MB）：各种模式共用 `build\flutter_assets`，`flutter build windows --release` 不会删掉调试版留下的这个文件。量体积、打包前先删 `build\flutter_assets`（`tools/perf/measure-baseline.ps1` 已经这样做）
 - **gen-l10n 没有「合成包」了**：生成的代码在 `lib/l10n/app_localizations*.dart`（不提交），`import 'package:mosaic/l10n/l10n.dart';` 就行
 - **flutter_test 里真的读写文件**（模块 init 写数据目录等）在假时钟下不会自己完成，页面会一直停在「加载中」：用 `tester.runAsync` 放行（见 CONVENTIONS 第 6 节）
 - 发现新的「版本变化导致的坑」，就补充到这里
