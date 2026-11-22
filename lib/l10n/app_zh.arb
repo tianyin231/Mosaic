@@ -230,6 +230,95 @@
   "music_autoScanDescription": "每次打开音乐时，自动收录新加的歌、去掉已经删除的",
   "music_folders": "曲库文件夹",
   "music_foldersDescription": "移除文件夹只是不再收录，不会删除文件",
+  "music_viewSongs": "歌曲",
+  "music_viewAlbums": "专辑",
+  "music_viewArtists": "艺人",
+  "music_viewFolders": "文件夹",
+  "music_viewSwitcher": "浏览方式",
+  "music_searchPlaceholder": "搜索歌曲、艺人、专辑（可以用拼音）",
+  "music_sort": "排序",
+  "music_sortTitle": "标题",
+  "music_sortArtist": "艺人",
+  "music_sortAlbum": "专辑",
+  "music_sortAdded": "加入时间",
+  "music_sortDuration": "时长",
+  "music_sortYear": "年份",
+  "music_sortName": "名称",
+  "music_sortAscending": "正序",
+  "music_sortDescending": "倒序",
+  "music_metaSongs": "{count} 首",
+  "@music_metaSongs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "music_metaAlbums": "{count} 张专辑",
+  "@music_metaAlbums": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "music_metaArtists": "{count} 位艺人",
+  "@music_metaArtists": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "music_metaFolders": "{count} 个文件夹",
+  "@music_metaFolders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "music_metaMinutes": "{minutes} 分钟",
+  "@music_metaMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "music_metaHours": "{hours} 小时 {minutes} 分钟",
+  "@music_metaHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "music_noResults": "没有找到「{query}」",
+  "@music_noResults": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "music_disc": "第 {number} 张碟",
+  "@music_disc": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "music_kindAlbum": "专辑",
+  "music_kindArtist": "艺人",
+  "music_albumMissing": "找不到这张专辑，可能已经从曲库里移除了",
+  "music_artistMissing": "找不到这位艺人，可能已经从曲库里移除了",
+  "music_folderEmpty": "这个文件夹里没有音乐",
+  "music_columnNumber": "#",
   "files_title": "文件",
   "files_description": "浏览和预览本地文件：图片、文本、PDF",
   "video_title": "视频",

@@ -114,6 +114,16 @@ abstract final class AppIcons {
   static const IconData folderSimple = IconData(0xe25a, fontFamily: _regular);
   static const IconData folderSimpleFill = IconData(0xe25a, fontFamily: _fill);
 
+  /// folder-simple-dashed
+  static const IconData folderSimpleDashed = IconData(
+    0xec2a,
+    fontFamily: _regular,
+  );
+  static const IconData folderSimpleDashedFill = IconData(
+    0xec2a,
+    fontFamily: _fill,
+  );
+
   /// funnel
   static const IconData funnel = IconData(0xe266, fontFamily: _regular);
   static const IconData funnelFill = IconData(0xe266, fontFamily: _fill);
@@ -156,6 +166,16 @@ abstract final class AppIcons {
     fontFamily: _fill,
   );
 
+  /// microphone-stage
+  static const IconData microphoneStage = IconData(
+    0xe75c,
+    fontFamily: _regular,
+  );
+  static const IconData microphoneStageFill = IconData(
+    0xe75c,
+    fontFamily: _fill,
+  );
+
   /// minus
   static const IconData minus = IconData(0xe32a, fontFamily: _regular);
   static const IconData minusFill = IconData(0xe32a, fontFamily: _fill);
@@ -163,6 +183,10 @@ abstract final class AppIcons {
   /// moon
   static const IconData moon = IconData(0xe330, fontFamily: _regular);
   static const IconData moonFill = IconData(0xe330, fontFamily: _fill);
+
+  /// music-note
+  static const IconData musicNote = IconData(0xe33c, fontFamily: _regular);
+  static const IconData musicNoteFill = IconData(0xe33c, fontFamily: _fill);
 
   /// music-notes
   static const IconData musicNotes = IconData(0xe340, fontFamily: _regular);
@@ -238,6 +262,17 @@ abstract final class AppIcons {
     fontFamily: _fill,
   );
 
+  /// sort-ascending
+  static const IconData sortAscending = IconData(0xe444, fontFamily: _regular);
+  static const IconData sortAscendingFill = IconData(0xe444, fontFamily: _fill);
+
+  /// sort-descending
+  static const IconData sortDescending = IconData(0xe446, fontFamily: _regular);
+  static const IconData sortDescendingFill = IconData(
+    0xe446,
+    fontFamily: _fill,
+  );
+
   /// speaker-high
   static const IconData speakerHigh = IconData(0xe44a, fontFamily: _regular);
   static const IconData speakerHighFill = IconData(0xe44a, fontFamily: _fill);
@@ -269,6 +304,14 @@ abstract final class AppIcons {
   /// upload-simple
   static const IconData uploadSimple = IconData(0xe4c0, fontFamily: _regular);
   static const IconData uploadSimpleFill = IconData(0xe4c0, fontFamily: _fill);
+
+  /// user
+  static const IconData user = IconData(0xe4c2, fontFamily: _regular);
+  static const IconData userFill = IconData(0xe4c2, fontFamily: _fill);
+
+  /// vinyl-record
+  static const IconData vinylRecord = IconData(0xecac, fontFamily: _regular);
+  static const IconData vinylRecordFill = IconData(0xecac, fontFamily: _fill);
 
   /// warning
   static const IconData warning = IconData(0xe4e0, fontFamily: _regular);

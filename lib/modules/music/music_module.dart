@@ -11,10 +11,15 @@ import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/music/data/library_database.dart';
 import 'package:mosaic/modules/music/data/music_library.dart';
 import 'package:mosaic/modules/music/data/music_library_owner.dart';
-import 'package:mosaic/modules/music/ui/pages/music_page.dart';
+import 'package:mosaic/modules/music/ui/controllers/browse_providers.dart';
+import 'package:mosaic/modules/music/ui/pages/album_page.dart';
+import 'package:mosaic/modules/music/ui/pages/artist_page.dart';
+import 'package:mosaic/modules/music/ui/pages/browse_page.dart';
+import 'package:mosaic/modules/music/ui/pages/folder_page.dart';
+import 'package:mosaic/modules/music/ui/widgets/browse_header.dart';
 import 'package:mosaic/modules/music/ui/widgets/music_settings_section.dart';
 
-/// 音乐模块（docs/modules/music.md）。P2-4：曲库（选文件夹、后台扫描、读标签和封面、存数据库）。
+/// 音乐模块（docs/modules/music.md）。P2-4 曲库；P2-5 浏览（歌曲 / 专辑 / 艺人 / 文件夹）。
 ///
 /// id `music` 是正式的，以后不改。
 class MusicModule extends AppModule implements MusicLibraryOwner {
@@ -50,9 +55,72 @@ class MusicModule extends AppModule implements MusicLibraryOwner {
   @override
   IconData get selectedIcon => AppIcons.musicNotesFill;
 
+  /// 地址（docs/modules/music.md 第 3 节）：`/music` 跳到「歌曲」；四种视图之间切换不做推入动画
   @override
   List<RouteBase> get routes => [
-    GoRoute(path: '/music', builder: (context, state) => const MusicPage()),
+    GoRoute(
+      path: '/music',
+      redirect: (context, state) =>
+          state.uri.path == '/music' ? MusicView.songs.location : null,
+      routes: [
+        _view(MusicView.songs),
+        _view(
+          MusicView.albums,
+          routes: [
+            GoRoute(
+              path: ':albumId',
+              builder: (context, state) =>
+                  AlbumPage(albumId: state.pathParameters['albumId']!),
+            ),
+          ],
+        ),
+        _view(
+          MusicView.artists,
+          routes: [
+            GoRoute(
+              path: ':artistId',
+              builder: (context, state) =>
+                  ArtistPage(artistId: state.pathParameters['artistId']!),
+            ),
+          ],
+        ),
+        _view(
+          MusicView.folders,
+          routes: [
+            GoRoute(
+              path: 'open',
+              builder: (context, state) =>
+                  FolderPage(path: state.uri.queryParameters['path'] ?? ''),
+            ),
+          ],
+        ),
+      ],
+    ),
+  ];
+
+  static GoRoute _view(MusicView v, {List<RouteBase> routes = const []}) =>
+      GoRoute(
+        path: v.path,
+        pageBuilder: (context, state) => NoTransitionPage(
+          key: state.pageKey,
+          child: MusicBrowsePage(view: v),
+        ),
+        routes: routes,
+      );
+
+  @override
+  List<NavChild> navChildren(BuildContext context) => [
+    for (final (v, icon) in [
+      (MusicView.songs, AppIcons.musicNote),
+      (MusicView.albums, AppIcons.vinylRecord),
+      (MusicView.artists, AppIcons.microphoneStage),
+      (MusicView.folders, AppIcons.folderSimple),
+    ])
+      NavChild(
+        label: musicViewLabel(context, v),
+        icon: icon,
+        location: v.location,
+      ),
   ];
 
   @override

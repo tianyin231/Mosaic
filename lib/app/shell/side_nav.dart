@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/app/shell/shell_destinations.dart';
 import 'package:mosaic/app/shell/window_controls.dart';
+import 'package:mosaic/core/module/nav_child.dart';
 import 'package:mosaic/core/platform/window/desktop_window.dart';
 import 'package:mosaic/core/services/settings/settings.dart';
 import 'package:mosaic/design/components/pressable.dart';
@@ -49,11 +50,38 @@ class Sidebar extends ConsumerWidget {
     required this.destinations,
     required this.current,
     required this.onSelect,
+    this.location = '',
+    this.onSelectChild,
   });
 
   final List<ShellDestination> destinations;
   final ShellDestination? current;
   final ValueChanged<ShellDestination> onSelect;
+
+  /// 当前地址：当前模块有子入口时，用它判断哪一项选中
+  final String location;
+  final ValueChanged<NavChild>? onSelectChild;
+
+  List<Widget> _items(ShellDestination d) {
+    final isCurrent = d.id == current?.id;
+    final kids = isCurrent ? d.children : const <NavChild>[];
+    final activeKid = kids.where((k) => k.matches(location)).firstOrNull;
+    return [
+      _SidebarItem(
+        destination: d,
+        selected: isCurrent,
+        // 子入口选中时，模块这一行只把图标和文字变强调色，不画选中底色
+        highlight: isCurrent && activeKid == null,
+        onTap: () => onSelect(d),
+      ),
+      for (final k in kids)
+        _SidebarChildItem(
+          child: k,
+          selected: k == activeKid,
+          onTap: () => onSelectChild?.call(k),
+        ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -94,23 +122,13 @@ class Sidebar extends ConsumerWidget {
                       padding: const EdgeInsets.only(bottom: AppSpacing.md),
                       children: [
                         for (final d in destinations)
-                          if (!d.pinned)
-                            _SidebarItem(
-                              destination: d,
-                              selected: d.id == current?.id,
-                              onTap: () => onSelect(d),
-                            ),
+                          if (!d.pinned) ..._items(d),
                       ],
                     ),
                   ),
                   // 固定在最下面的入口（设置）
                   for (final d in destinations)
-                    if (d.pinned)
-                      _SidebarItem(
-                        destination: d,
-                        selected: d.id == current?.id,
-                        onTap: () => onSelect(d),
-                      ),
+                    if (d.pinned) ..._items(d),
                   if (destinations.any((d) => d.pinned))
                     const SizedBox(height: AppSpacing.sm),
                 ],
@@ -175,11 +193,17 @@ class _SidebarItem extends StatelessWidget {
   const _SidebarItem({
     required this.destination,
     required this.selected,
+    required this.highlight,
     required this.onTap,
   });
 
   final ShellDestination destination;
+
+  /// 当前模块：图标变强调色、文字加粗
   final bool selected;
+
+  /// 画选中底色（当前模块、并且没有选中的子入口）
+  final bool highlight;
   final VoidCallback onTap;
 
   @override
@@ -196,9 +220,9 @@ class _SidebarItem extends StatelessWidget {
           visible: states.contains(WidgetState.focused),
           radius: t.radii.md,
           child: AnimatedSurface(
-            stateKey: (states.key, selected),
+            stateKey: (states.key, highlight),
             radius: t.radii.md,
-            color: selected
+            color: highlight
                 ? c.fillStrong
                 : states.contains(WidgetState.hovered)
                 ? c.fill
@@ -218,6 +242,78 @@ class _SidebarItem extends StatelessWidget {
                     Expanded(
                       child: Text(
                         destination.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.text.callout.copyWith(
+                          fontWeight: selected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 当前模块下面的子入口（比如音乐的「专辑」）：缩进一级，图标小一号。
+class _SidebarChildItem extends StatelessWidget {
+  const _SidebarChildItem({
+    required this.child,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final NavChild child;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = t.colors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
+      child: Pressable(
+        onPressed: onTap,
+        selected: selected,
+        semanticLabel: child.label,
+        builder: (context, states) => FocusRing(
+          visible: states.contains(WidgetState.focused),
+          radius: t.radii.md,
+          child: AnimatedSurface(
+            stateKey: (states.key, selected),
+            radius: t.radii.md,
+            color: selected
+                ? c.fillStrong
+                : states.contains(WidgetState.hovered)
+                ? c.fill
+                : const Color(0x00000000),
+            child: SizedBox(
+              height: t.density.sidebarRow,
+              child: Padding(
+                // 缩进到父级文字的位置：父级的内边距 + 图标 + 间距
+                padding: const EdgeInsets.only(
+                  left: AppSpacing.sm + AppIconSizes.list + AppSpacing.sm,
+                  right: AppSpacing.sm,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      child.icon,
+                      size: AppIconSizes.list,
+                      color: selected ? c.accentInk : c.textSecondary,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        child.label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: t.text.callout.copyWith(

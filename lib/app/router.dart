@@ -37,8 +37,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: <RouteBase>[
       StatefulShellRoute(
-        builder: (context, state, navigationShell) =>
-            AppShell(navigationShell: navigationShell),
+        builder: (context, state, navigationShell) => AppShell(
+          navigationShell: navigationShell,
+          location: state.uri.path,
+        ),
         navigatorContainerBuilder: (context, navigationShell, children) =>
             BranchSwitcher(
               currentIndex: navigationShell.currentIndex,

@@ -114,4 +114,15 @@ abstract final class CoverSizes {
 
   /// 手机档列表
   static const double listMobile = 44;
+
+  /// 专辑网格里每格最窄多宽（电脑）；手机上固定两列
+  static const double gridMinDesktop = 160;
+
+  /// 艺人头像（网格里）
+  static const double artistDesktop = 136;
+  static const double artistMobile = 100;
+
+  /// 专辑页、艺人页顶部的大封面
+  static const double detailDesktop = 208;
+  static const double detailMobile = 232;
 }

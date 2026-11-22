@@ -28,9 +28,16 @@ import 'package:mosaic/l10n/l10n.dart';
 ///
 /// 窗口拖窄、拖宽时会自动切换，切换时各模块的页面状态不会丢。
 class AppShell extends ConsumerWidget {
-  const AppShell({super.key, required this.navigationShell});
+  const AppShell({
+    super.key,
+    required this.navigationShell,
+    this.location = '',
+  });
 
   final StatefulNavigationShell navigationShell;
+
+  /// 当前地址（侧栏的子入口靠它判断哪一项选中）
+  final String location;
 
   void _select(ShellDestination d) => navigationShell.goBranch(
     d.branchIndex,
@@ -84,6 +91,8 @@ class AppShell extends ConsumerWidget {
                   destinations: destinations,
                   current: current,
                   onSelect: _select,
+                  location: location,
+                  onSelectChild: (child) => context.go(child.location),
                 )
               else
                 NavRail(

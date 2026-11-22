@@ -131,6 +131,10 @@ class ModuleContext {
 - 打开命令面板：Ctrl+K / ⌘K（`core/platform/shortcuts.dart`）、电脑工具栏中间的搜索框、手机首页的搜索按钮和下拉。
   模块里想打开它就发 `OpenCommandPaletteIntent`，外壳在最外层（`app/commands/global_shortcuts.dart`）处理，模块不用 import 外壳
 
+**侧栏子项（P2-5 已实现）：** `List<NavChild> navChildren(BuildContext context) => const [];`
+`NavChild`（core/module/nav_child.dart）：名字、图标、地址。只在**完整侧栏**里、这个模块是当前模块时，缩进显示在模块下面；
+当前地址等于子项地址或在它下面时选中（这时模块那一行只变色、不画选中底色）。图标侧栏和手机上不显示，模块要在页面里自己放切换控件。
+
 **以后的任务会继续给 AppModule 加可选能力**（都有默认实现，已有模块不用改）：
 「用…打开」`fileHandlers`（P3）、外壳挂件 `buildShellAccessory`（P2，迷你播放条）。ModuleContext 也会加上 FileOpener、CommandBus。
 

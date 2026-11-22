@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/app/app.dart';
 import 'package:mosaic/app/router.dart';
+import 'package:mosaic/app/shell/side_nav.dart';
 import 'package:mosaic/core/platform/audio_access.dart';
 import 'package:mosaic/modules/home/home_module.dart';
 import 'package:mosaic/modules/music/music_module.dart';
@@ -79,23 +80,100 @@ void main() {
     return c;
   }
 
-  testWidgets('空曲库 → 添加文件夹 → 扫描 → 显示歌曲', (tester) async {
-    await pumpMusic(tester);
-    expect(find.text('还没有音乐'), findsOneWidget);
-
+  Future<void> addLibrary(WidgetTester tester) async {
     await tester.tap(find.text('添加音乐文件夹'));
     await settleIo(tester, rounds: 20);
+    await tester.pump(const Duration(seconds: 3)); // 让轻提示消失
+  }
 
-    expect(find.text('3 首歌'), findsOneWidget);
+  testWidgets('空曲库 → 添加文件夹 → 扫描 → 显示歌曲（手机样式）', (tester) async {
+    await pumpMusic(tester);
+    expect(find.text('还没有音乐'), findsOneWidget);
+    await addLibrary(tester);
+
+    expect(find.text('3 首 · 8 分钟'), findsOneWidget);
     expect(find.text('晚风停靠'), findsOneWidget);
     expect(find.text('退潮以后'), findsOneWidget);
     expect(find.text('林间信号 · 海岸线'), findsNWidgets(2));
     // 没有标签：标题用文件名，艺人专辑显示「未知」
     expect(find.text('c'), findsOneWidget);
     expect(find.text('未知艺人 · 未知专辑'), findsOneWidget);
+  });
+
+  testWidgets('电脑：表格显示时长；侧栏的子项切换视图；打开专辑和艺人', (tester) async {
+    final c = await pumpMusic(tester);
+    await addLibrary(tester);
     expect(find.text('3:52'), findsOneWidget);
     expect(find.text('--:--'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 3)); // 让轻提示消失
+
+    // 侧栏「音乐」下面的子项
+    Finder inSidebar(String text) =>
+        find.descendant(of: find.byType(Sidebar), matching: find.text(text));
+    for (final label in ['歌曲', '专辑', '艺人', '文件夹']) {
+      expect(inSidebar(label), findsOneWidget);
+    }
+    await tester.tap(inSidebar('专辑'));
+    await settleIo(tester);
+    expect(c.read(routerProvider).state.uri.path, '/music/albums');
+    expect(find.text('2 张专辑'), findsOneWidget);
+    expect(find.text('海岸线'), findsOneWidget);
+    expect(find.text('未知专辑'), findsOneWidget);
+
+    await tester.tap(find.text('海岸线'));
+    await settleIo(tester);
+    expect(find.text('2 首 · 8 分钟'), findsOneWidget);
+    expect(find.text('晚风停靠'), findsOneWidget);
+    expect(find.text('c'), findsNothing);
+
+    // 头部的艺人名可以点（表格里的艺人列也有这几个字）
+    await tester.tap(find.text('林间信号').first);
+    await settleIo(tester);
+    expect(find.text('1 张专辑 · 2 首'), findsOneWidget);
+    // 返回：回到专辑页
+    await tester.tap(find.bySemanticsLabel('返回'));
+    await settleIo(tester);
+    expect(find.text('2 首 · 8 分钟'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('搜索：可以用拼音首字母；切换视图后搜索词还在', (tester) async {
+    final c = await pumpMusic(tester);
+    await addLibrary(tester);
+    await tester.enterText(find.byType(EditableText), 'wftk');
+    await settleIo(tester);
+    expect(find.text('晚风停靠'), findsOneWidget);
+    expect(find.text('退潮以后'), findsNothing);
+
+    await tester.enterText(find.byType(EditableText), '没有这首');
+    await settleIo(tester);
+    expect(find.text('没有找到「没有这首」'), findsOneWidget);
+
+    await tester.enterText(find.byType(EditableText), 'haian');
+    await settleIo(tester);
+    c.read(routerProvider).go('/music/albums');
+    await settleIo(tester);
+    expect(find.text('haian'), findsOneWidget);
+    expect(find.text('海岸线'), findsOneWidget);
+    expect(find.text('未知专辑'), findsNothing);
+  });
+
+  testWidgets('文件夹：曲库文件夹 → 子文件夹和歌', (tester) async {
+    final c = await pumpMusic(tester);
+    await addLibrary(tester);
+    c.read(routerProvider).go('/music/folders');
+    await settleIo(tester);
+    expect(find.text(music.path), findsOneWidget);
+    expect(find.text('3 首'), findsOneWidget);
+
+    await tester.tap(find.text(music.path));
+    await settleIo(tester);
+    expect(find.text('音乐'), findsWidgets); // 标题是文件夹名
+    expect(find.text('专辑'), findsWidgets); // 子文件夹
+    expect(find.text('晚风停靠'), findsOneWidget);
+    expect(find.text('退潮以后'), findsNothing); // 在子文件夹里
+
+    await tester.tap(find.text('1 首'));
+    await settleIo(tester);
+    expect(find.text('退潮以后'), findsOneWidget);
   });
 
   testWidgets('没给权限：提示，不打开选择框', (tester) async {
@@ -121,9 +199,7 @@ void main() {
 
   testWidgets('设置分区：列出文件夹、移除后歌也没了', (tester) async {
     final c = await pumpMusic(tester);
-    await tester.tap(find.text('添加音乐文件夹'));
-    await settleIo(tester, rounds: 20);
-    await tester.pump(const Duration(seconds: 3));
+    await addLibrary(tester);
 
     c.read(routerProvider).go('/settings');
     await settleIo(tester);

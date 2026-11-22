@@ -4,10 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:mosaic/core/module/command.dart';
 import 'package:mosaic/core/module/home_widget.dart';
 import 'package:mosaic/core/module/module_context.dart';
+import 'package:mosaic/core/module/nav_child.dart';
 
 export 'package:mosaic/core/module/command.dart';
 export 'package:mosaic/core/module/command_palette_intent.dart';
 export 'package:mosaic/core/module/home_widget.dart';
+export 'package:mosaic/core/module/nav_child.dart';
 
 /// 模块在导航里的固定位置（见 [AppModule.navPin]）。
 enum NavPin {
@@ -75,6 +77,12 @@ abstract class AppModule {
   /// 只在模块打开着时显示，按模块在导航里的顺序排。小组件 [HomeWidgetSpec.needsInit] 为 true 时，
   /// 首页会先初始化模块（显示「加载中」，失败时显示「重试」）
   List<HomeWidgetSpec> homeWidgets(BuildContext context) => const [];
+
+  /// 完整侧栏里显示在模块下面的子入口（见 [NavChild]），默认没有。
+  ///
+  /// 只在这个模块是当前模块时展开。图标侧栏和手机布局里不显示，模块要在页面里自己放切换控件
+  /// （判断办法：`AppLayout.navStyleFor(MediaQuery.sizeOf(context).width) != NavStyle.sidebar`）
+  List<NavChild> navChildren(BuildContext context) => const [];
 
   /// 命令面板里的命令（见 [AppCommand]），默认没有。只在模块打开着时出现；带快捷键的在整个 App 里都能用。
   ///

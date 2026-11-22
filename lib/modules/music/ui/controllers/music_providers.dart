@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:mosaic/core/module/module_providers.dart';
 import 'package:mosaic/core/module/module_registry.dart';
-import 'package:mosaic/modules/music/data/library_database.dart';
 import 'package:mosaic/modules/music/data/music_library.dart';
 import 'package:mosaic/modules/music/data/music_library_owner.dart';
 
@@ -23,11 +22,6 @@ MusicLibraryOwner? _ownerOf(Ref ref) {
   final m = ref.watch(moduleRegistryProvider).byId(musicModuleId);
   return m is MusicLibraryOwner ? m as MusicLibraryOwner : null;
 }
-
-/// 曲库里的全部歌曲（数据库变了会自动更新）
-final allTracksProvider = StreamProvider<List<TrackRow>>(
-  (ref) => ref.watch(musicLibraryProvider).db.watchAll(),
-);
 
 /// 选文件夹，返回系统给的地址（安卓上是 content:// 地址，用 `folderPathFromUri` 转成路径）。
 /// 包一层 provider，测试里换成假的（测试环境打不开系统的选择框）

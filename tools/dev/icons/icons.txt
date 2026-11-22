@@ -78,3 +78,12 @@ queue
 waveform
 speaker-high
 speaker-x
+
+# 音乐模块的视图和排序
+music-note
+vinyl-record
+microphone-stage
+user
+sort-ascending
+sort-descending
+folder-simple-dashed

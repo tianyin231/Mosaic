@@ -26,6 +26,7 @@ class ShellDestination {
     required this.selectedIcon,
     required this.branchIndex,
     this.pinned = false,
+    this.children = const [],
   });
 
   final String id;
@@ -38,6 +39,9 @@ class ShellDestination {
 
   /// 固定在侧栏最下面（设置）。Dock 里排在最后
   final bool pinned;
+
+  /// 完整侧栏里显示在下面的子入口（模块的 `navChildren`）
+  final List<NavChild> children;
 }
 
 /// 导航里模块的顺序：固定在最上面的（首页）→ 打开着的模块（按用户排的顺序）→ 固定在最下面的（设置）。
@@ -68,6 +72,7 @@ List<ShellDestination> shellDestinations(BuildContext context, WidgetRef ref) {
         selectedIcon: m.selectedIcon,
         branchIndex: branchIds.indexOf(m.id),
         pinned: m.navPin == NavPin.bottom,
+        children: m.navChildren(context),
       ),
   ];
 }
