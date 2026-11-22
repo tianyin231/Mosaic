@@ -11,7 +11,9 @@ import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/home/domain/greeting.dart';
+import 'package:mosaic/modules/home/ui/home_texts.dart';
 import 'package:mosaic/modules/home/domain/home_grid.dart';
 import 'package:mosaic/modules/home/ui/widgets/equal_height_row.dart';
 import 'package:mosaic/modules/home/ui/widgets/home_widget_host.dart';
@@ -99,13 +101,13 @@ class _HomePageState extends ConsumerState<HomePage> {
                         Semantics(
                           header: true,
                           child: Text(
-                            greetingFor(now),
+                            greetingText(context.l10n, now),
                             style: t.text.largeTitle,
                           ),
                         ),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
-                          dateLabel(now),
+                          dateText(context.l10n, now),
                           style: t.text.callout.copyWith(
                             color: t.colors.textSecondary,
                           ),
@@ -117,17 +119,17 @@ class _HomePageState extends ConsumerState<HomePage> {
                   if (dock)
                     AppIconButton(
                       icon: AppIcons.magnifyingGlass,
-                      tooltip: '搜索',
+                      tooltip: context.l10n.common_search,
                       onPressed: _openSearch,
                     ),
                 ],
               ),
               const SizedBox(height: AppSpacing.xl),
               if (entries.isEmpty)
-                const EmptyState(
+                EmptyState(
                   icon: AppIcons.squaresFour,
-                  title: '首页还没有小组件',
-                  message: '打开的模块会把小组件放在这里',
+                  title: context.l10n.home_emptyTitle,
+                  message: context.l10n.home_emptyMessage,
                 )
               else
                 for (var r = 0; r < rows.length; r++) ...[

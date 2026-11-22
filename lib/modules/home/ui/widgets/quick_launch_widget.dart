@@ -11,6 +11,7 @@ import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/controls.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 能放进「快捷入口」的模块：打开着的、有页面的、不是固定位置的（首页、设置不放）
 List<AppModule> quickLaunchModules(WidgetRef ref) => [
@@ -25,7 +26,7 @@ class QuickLaunchWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return HomeWidgetCard(
-      title: '快捷入口',
+      title: context.l10n.home_quickLaunch,
       child: Wrap(
         spacing: AppSpacing.sm,
         runSpacing: AppSpacing.sm,
@@ -52,7 +53,7 @@ class _Shortcut extends StatelessWidget {
     final title = module.title(context);
     return Pressable(
       onPressed: () => context.go(_path),
-      semanticLabel: '打开$title',
+      semanticLabel: context.l10n.common_openModule(title),
       builder: (context, states) => FocusRing(
         visible: states.contains(WidgetState.focused),
         radius: t.radii.md,

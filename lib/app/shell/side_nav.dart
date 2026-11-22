@@ -12,6 +12,7 @@ import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/controls.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 完整侧栏的宽度（用户可以拖动右边缘调整，200–280，保存在 `shell.sidebarWidth`）。
 final sidebarWidthProvider = NotifierProvider<SidebarWidthController, double>(
@@ -81,7 +82,7 @@ class Sidebar extends ConsumerWidget {
                       AppSpacing.xs,
                     ),
                     child: Text(
-                      '模块',
+                      context.l10n.shell_modulesHeader,
                       style: t.text.caption.copyWith(
                         fontWeight: FontWeight.w600,
                         color: t.colors.textSecondary,

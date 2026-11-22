@@ -11,6 +11,7 @@ import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/controls.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 单行输入框：浅灰底、圆角，聚焦时外面有一圈强调色的框。
 ///
@@ -139,7 +140,7 @@ class _AppTextFieldState extends State<AppTextField> {
                 if (showClear)
                   Pressable(
                     onPressed: _clear,
-                    semanticLabel: '清空',
+                    semanticLabel: context.l10n.design_clear,
                     builder: (context, states) => Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.sm,

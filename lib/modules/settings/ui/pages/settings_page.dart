@@ -6,6 +6,7 @@ import 'package:mosaic/core/module/module_providers.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/settings/ui/sections/about_section.dart';
 import 'package:mosaic/modules/settings/ui/sections/appearance_section.dart';
 import 'package:mosaic/modules/settings/ui/sections/background_section.dart';
@@ -28,7 +29,7 @@ class SettingsPage extends ConsumerWidget {
         AppLayout.navStyleFor(MediaQuery.sizeOf(context).width) ==
         NavStyle.dock;
     final sections = <Widget>[
-      if (dock) Text('设置', style: t.text.largeTitle),
+      if (dock) Text(context.l10n.settings_title, style: t.text.largeTitle),
       const AppearanceSection(),
       const BackgroundSection(),
       const ModulesSection(),

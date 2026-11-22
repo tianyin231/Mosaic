@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/design/components/empty_state.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 视频模块（占位）：Phase 4 开始做，现在只有一个「即将推出」页面。
 ///
@@ -16,10 +17,10 @@ class VideoModule extends AppModule {
   String get id => 'video';
 
   @override
-  String title(BuildContext context) => '视频';
+  String title(BuildContext context) => context.l10n.video_title;
 
   @override
-  String? description(BuildContext context) => '本地视频、字幕、倍速、手势调节';
+  String? description(BuildContext context) => context.l10n.video_description;
 
   @override
   IconData get icon => AppIcons.filmStrip;
@@ -42,11 +43,12 @@ class _ComingSoonPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // SafeArea：手机布局下避开底部的 Dock
-    return const SafeArea(
+    final l10n = context.l10n;
+    return SafeArea(
       child: EmptyState(
         icon: AppIcons.filmStrip,
-        title: '视频 · 即将推出',
-        message: '本地视频、字幕、倍速、手势调节',
+        title: l10n.common_comingSoon(l10n.video_title),
+        message: l10n.video_description,
       ),
     );
   }

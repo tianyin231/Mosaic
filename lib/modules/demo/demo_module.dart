@@ -1,16 +1,16 @@
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/core/module/module_context.dart';
-import 'package:mosaic/core/platform/shortcuts.dart';
 import 'package:mosaic/design/components/toast.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
+import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/demo/data/demo_init_log.dart';
 import 'package:mosaic/modules/demo/domain/demo_items.dart';
 import 'package:mosaic/modules/demo/ui/controllers/demo_controllers.dart';
+import 'package:mosaic/modules/demo/ui/demo_shortcuts.dart';
 import 'package:mosaic/modules/demo/ui/pages/demo_item_page.dart';
 import 'package:mosaic/modules/demo/ui/pages/demo_page.dart';
 import 'package:mosaic/modules/demo/ui/widgets/demo_counter_widget.dart';
@@ -26,10 +26,10 @@ class DemoModule extends AppModule {
   String get id => demoModuleId;
 
   @override
-  String title(BuildContext context) => '示例';
+  String title(BuildContext context) => context.l10n.demo_title;
 
   @override
-  String? description(BuildContext context) => '模块协议的样板（开发用，Phase 2 删除）';
+  String? description(BuildContext context) => context.l10n.demo_description;
 
   @override
   IconData get icon => AppIcons.star;
@@ -60,7 +60,7 @@ class DemoModule extends AppModule {
   List<HomeWidgetSpec> homeWidgets(BuildContext context) => [
     HomeWidgetSpec(
       id: 'counter',
-      title: DemoCounterWidget.title,
+      title: context.l10n.demo_counterWidget,
       builder: (context) => const DemoCounterWidget(),
     ),
   ];
@@ -69,17 +69,21 @@ class DemoModule extends AppModule {
   List<AppCommand> commands(BuildContext context) => [
     AppCommand(
       id: 'increment',
-      title: '示例：计数加一',
+      title: context.l10n.demo_incrementCommand,
       icon: AppIcons.plus,
-      keywords: const ['demo', 'count', '计数'],
-      shortcut: AppShortcuts.primary(LogicalKeyboardKey.keyD, shift: true),
+      keywords: [
+        'demo',
+        'count',
+        ...context.l10n.demo_commandKeywords.split(' '),
+      ],
+      shortcut: DemoShortcuts.increment,
       run: (context) async {
         final container = ProviderScope.containerOf(context);
         await container.read(demoCounterProvider.notifier).increment();
         if (context.mounted) {
           AppToast.show(
             context,
-            '计数：${container.read(demoCounterProvider)}',
+            context.l10n.demo_countToast(container.read(demoCounterProvider)),
             icon: AppIcons.plus,
           );
         }

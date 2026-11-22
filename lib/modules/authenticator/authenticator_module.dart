@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/design/components/empty_state.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 验证器模块（占位）：Phase 5 开始做，现在只有一个「即将推出」页面。
 ///
@@ -16,10 +17,11 @@ class AuthenticatorModule extends AppModule {
   String get id => 'authenticator';
 
   @override
-  String title(BuildContext context) => '验证器';
+  String title(BuildContext context) => context.l10n.authenticator_title;
 
   @override
-  String? description(BuildContext context) => '两步验证码，加密保存在本机，不联网';
+  String? description(BuildContext context) =>
+      context.l10n.authenticator_description;
 
   @override
   IconData get icon => AppIcons.shieldCheck;
@@ -42,11 +44,12 @@ class _ComingSoonPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // SafeArea：手机布局下避开底部的 Dock
-    return const SafeArea(
+    final l10n = context.l10n;
+    return SafeArea(
       child: EmptyState(
         icon: AppIcons.shieldCheck,
-        title: '验证器 · 即将推出',
-        message: '两步验证码，加密保存在本机，不联网',
+        title: l10n.common_comingSoon(l10n.authenticator_title),
+        message: l10n.authenticator_description,
       ),
     );
   }

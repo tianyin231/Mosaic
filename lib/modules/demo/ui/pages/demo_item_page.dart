@@ -4,6 +4,7 @@ import 'package:mosaic/design/components/empty_state.dart';
 import 'package:mosaic/design/components/page_header.dart';
 import 'package:mosaic/design/components/settings_rows.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
+import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/demo/domain/demo_items.dart';
 import 'package:mosaic/modules/demo/ui/widgets/demo_page_frame.dart';
 
@@ -15,15 +16,16 @@ class DemoItemPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final item = demoItemById(itemId);
     if (item == null) {
-      return const DemoPageFrame(
+      return DemoPageFrame(
         children: [
-          AppPageHeader(title: '示例条目'),
+          AppPageHeader(title: l10n.demo_itemTitle),
           EmptyState(
             icon: AppIcons.question,
-            title: '找不到这个条目',
-            message: '它可能已经被删掉了，返回上一页看看',
+            title: l10n.demo_itemNotFound,
+            message: l10n.demo_itemNotFoundMessage,
           ),
         ],
       );
@@ -32,13 +34,15 @@ class DemoItemPage extends StatelessWidget {
       children: [
         AppPageHeader(title: item.name, subtitle: item.note),
         SettingsGroup(
-          title: '详情',
+          title: l10n.demo_details,
           children: [
             SettingsRow(label: 'id', trailing: Text(item.id)),
             SettingsRow(
-              label: '搜索关键词',
+              label: l10n.demo_keywords,
               trailing: Text(
-                item.keywords.isEmpty ? '无' : item.keywords.join('、'),
+                item.keywords.isEmpty
+                    ? l10n.demo_none
+                    : item.keywords.join(', '),
               ),
             ),
           ],

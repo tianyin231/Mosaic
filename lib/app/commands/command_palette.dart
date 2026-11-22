@@ -20,6 +20,7 @@ import 'package:mosaic/design/tokens/controls.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/motion.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 打开命令面板（已经开着就不再开一个）。[navigatorContext] 是最外层导航栈下面的 context。
 Future<void> showCommandPalette(BuildContext navigatorContext) async {
@@ -28,6 +29,7 @@ Future<void> showCommandPalette(BuildContext navigatorContext) async {
   await navigator.push(
     _CommandPaletteRoute(
       barrierTint: navigatorContext.tokens.colors.scrim,
+      label: navigatorContext.l10n.shell_closePalette,
       themes: InheritedTheme.capture(
         from: navigatorContext,
         to: navigator.context,
@@ -37,11 +39,18 @@ Future<void> showCommandPalette(BuildContext navigatorContext) async {
 }
 
 class _CommandPaletteRoute extends PopupRoute<void> {
-  _CommandPaletteRoute({required this.barrierTint, required this.themes});
+  _CommandPaletteRoute({
+    required this.barrierTint,
+    required this.label,
+    required this.themes,
+  });
 
   static bool isOpen = false;
 
   final Color barrierTint;
+
+  /// 遮罩的读屏文字「关闭命令面板」
+  final String label;
   final CapturedThemes themes;
 
   @override
@@ -51,7 +60,7 @@ class _CommandPaletteRoute extends PopupRoute<void> {
   bool get barrierDismissible => true;
 
   @override
-  String? get barrierLabel => '关闭命令面板';
+  String? get barrierLabel => label;
 
   @override
   Duration get transitionDuration => AppMotion.popover;
@@ -229,7 +238,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
         : scored;
     final groups = <_Group>[
       if (shown.isNotEmpty)
-        _Group('命令', [
+        _Group(context.l10n.shell_commandsGroup, [
           for (final (_, _, c) in shown)
             _Item(
               title: c.title,
@@ -323,7 +332,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
       scopesRoute: true,
       namesRoute: true,
       explicitChildNodes: true,
-      label: '命令面板',
+      label: context.l10n.shell_commandPalette,
       child: Align(
         alignment: Alignment.topCenter,
         child: Padding(
@@ -386,7 +395,7 @@ class _SearchInput extends StatelessWidget {
                     cursorColor: t.colors.accentFill,
                     textInputAction: TextInputAction.search,
                     decoration: InputDecoration.collapsed(
-                      hintText: '搜索模块、命令或内容',
+                      hintText: context.l10n.shell_searchHint,
                       hintStyle: t.text.body.copyWith(
                         color: t.colors.textTertiary,
                       ),
@@ -396,7 +405,7 @@ class _SearchInput extends StatelessWidget {
               ),
               AppIconButton(
                 icon: AppIcons.x,
-                tooltip: '关闭',
+                tooltip: context.l10n.common_close,
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
             ],
@@ -430,7 +439,7 @@ class _Results extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.all(AppSpacing.xl),
         child: Text(
-          '没有找到「$query」',
+          context.l10n.shell_noResults(query),
           textAlign: TextAlign.center,
           style: t.text.callout.copyWith(color: t.colors.textSecondary),
         ),
@@ -455,7 +464,7 @@ class _Results extends StatelessWidget {
               AppSpacing.xs,
             ),
             child: Text(
-              g.loading ? '${g.name} · 搜索中…' : g.name,
+              g.loading ? context.l10n.shell_searching(g.name) : g.name,
               style: secondary.copyWith(fontWeight: FontWeight.w600),
             ),
           ),

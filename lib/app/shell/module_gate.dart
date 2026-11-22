@@ -7,6 +7,7 @@ import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 模块页面的「门」：模块初始化好之前不显示它的页面（懒初始化，ARCHITECTURE.md 第 4 节）。
 ///
@@ -54,16 +55,21 @@ class _Failed extends StatelessWidget {
                 color: t.colors.textSecondary,
               ),
               const SizedBox(height: AppSpacing.md),
-              Text('「${title ?? '这个模块'}」没能启动', style: t.text.headline),
+              Text(
+                context.l10n.shell_moduleFailed(
+                  title ?? context.l10n.shell_thisModule,
+                ),
+                style: t.text.headline,
+              ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                '可以点「重试」再试一次。如果一直不行，重启 App 试试。',
+                context.l10n.shell_moduleFailedMessage,
                 textAlign: TextAlign.center,
                 style: t.text.callout.copyWith(color: t.colors.textSecondary),
               ),
               const SizedBox(height: AppSpacing.lg),
               AppButton(
-                label: '重试',
+                label: context.l10n.common_retry,
                 icon: AppIcons.arrowClockwise,
                 variant: AppButtonVariant.primary,
                 onPressed: onRetry,

@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/controls.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 裁剪框：图片完整显示，上面一个固定比例的方框，框外变暗。
 ///
@@ -22,7 +23,7 @@ class AppImageCropper extends StatefulWidget {
     required this.aspectRatio,
     required this.onChanged,
     this.initial,
-    this.semanticLabel = '裁剪区域',
+    this.semanticLabel,
   });
 
   /// 显示用的图片（可以是缩小过的预览）
@@ -37,7 +38,8 @@ class AppImageCropper extends StatefulWidget {
   /// 每次改动后调用，参数是相对图片的比例（0–1）
   final ValueChanged<Rect> onChanged;
 
-  final String semanticLabel;
+  /// 读屏文字，不给时是「裁剪区域」
+  final String? semanticLabel;
 
   /// 图片里放得下的、比例为 [aspectRatio] 的最大区域（居中），用相对比例表示
   static Rect largestCentered(Size imageSize, double aspectRatio) {
@@ -203,8 +205,8 @@ class _AppImageCropperState extends State<AppImageCropper> {
                 FocusHighlightMode.traditional,
       ),
       child: Semantics(
-        label: widget.semanticLabel,
-        hint: '拖动方框选择位置，拖四个角调整大小',
+        label: widget.semanticLabel ?? context.l10n.design_cropArea,
+        hint: context.l10n.design_cropHint,
         child: LayoutBuilder(
           builder: (context, c) {
             final box = c.biggest;

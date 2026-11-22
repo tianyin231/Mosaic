@@ -9,6 +9,7 @@ import 'package:mosaic/design/tokens/controls.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/motion.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 弹出一个 Sheet，关闭时返回 [Navigator.pop] 传回的值。
 ///
@@ -21,7 +22,7 @@ Future<T?> showAppSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
   bool dismissible = true,
-  String barrierLabel = '关闭',
+  String? barrierLabel,
 }) {
   // 推到最外层的导航栈上：模块页面在外壳的分支导航栈里，推在那里会被 Dock 挡住，
   // 遮罩也盖不住侧栏
@@ -33,7 +34,7 @@ Future<T?> showAppSheet<T>(
       builder: builder,
       bottom: bottom,
       dismissible: dismissible,
-      label: barrierLabel,
+      label: barrierLabel ?? context.l10n.common_close,
       barrierTint: context.tokens.colors.scrim,
       themes: InheritedTheme.capture(from: context, to: navigator.context),
     ),

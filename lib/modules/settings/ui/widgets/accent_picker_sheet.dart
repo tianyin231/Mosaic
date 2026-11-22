@@ -8,6 +8,7 @@ import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/colors.dart';
 import 'package:mosaic/design/tokens/controls.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 弹出「自定义强调色」：取色器 + 实时预览。点「使用这个颜色」返回选的颜色，取消返回 null。
 Future<Color?> showAccentPickerSheet(BuildContext context, Color initial) =>
@@ -41,7 +42,7 @@ class _AccentPickerSheetState extends State<_AccentPickerSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('自定义强调色', style: t.text.title),
+        Text(context.l10n.settings_customAccent, style: t.text.title),
         const SizedBox(height: AppSpacing.lg),
         AppColorPicker(
           color: _color,
@@ -50,7 +51,7 @@ class _AccentPickerSheetState extends State<_AccentPickerSheet> {
         const SizedBox(height: AppSpacing.lg),
         // 预览：强调色按钮 + 强调色文字
         Semantics(
-          label: '预览',
+          label: context.l10n.settings_preview,
           child: Row(
             children: [
               AppSurface(
@@ -65,7 +66,7 @@ class _AccentPickerSheetState extends State<_AccentPickerSheet> {
                     child: Center(
                       widthFactor: 1,
                       child: Text(
-                        '按钮',
+                        context.l10n.settings_previewButton,
                         style: t.text.callout.copyWith(
                           fontWeight: FontWeight.w600,
                           color: preview.onAccent,
@@ -77,7 +78,7 @@ class _AccentPickerSheetState extends State<_AccentPickerSheet> {
               ),
               const SizedBox(width: AppSpacing.lg),
               Text(
-                '强调色文字',
+                context.l10n.settings_previewAccentText,
                 style: t.text.callout.copyWith(
                   fontWeight: FontWeight.w600,
                   color: preview.accentInk,
@@ -91,12 +92,12 @@ class _AccentPickerSheetState extends State<_AccentPickerSheet> {
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
             AppButton(
-              label: '取消',
+              label: context.l10n.common_cancel,
               onPressed: () => Navigator.of(context).pop(),
             ),
             const SizedBox(width: AppSpacing.sm),
             AppButton(
-              label: '使用这个颜色',
+              label: context.l10n.settings_useThisColor,
               variant: AppButtonVariant.primary,
               onPressed: () => Navigator.of(context).pop(_color),
             ),

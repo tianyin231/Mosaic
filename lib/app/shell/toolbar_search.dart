@@ -9,6 +9,7 @@ import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/controls.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 电脑工具栏中间的搜索框（原型）：看起来像输入框，点一下打开命令面板。右边标着快捷键。
 class ToolbarSearch extends StatelessWidget {
@@ -25,7 +26,7 @@ class ToolbarSearch extends StatelessWidget {
         onPressed: () =>
             Actions.invoke(context, const OpenCommandPaletteIntent()),
         pressScale: null,
-        semanticLabel: '搜索或输入命令',
+        semanticLabel: context.l10n.shell_searchOrCommand,
         builder: (context, states) => FocusRing(
           visible: states.contains(WidgetState.focused),
           radius: t.radii.sm,
@@ -51,7 +52,7 @@ class ToolbarSearch extends StatelessWidget {
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Text(
-                          '搜索模块、命令或内容',
+                          context.l10n.shell_searchHint,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: t.text.callout.copyWith(

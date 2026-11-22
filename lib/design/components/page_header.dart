@@ -4,6 +4,7 @@ import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 子页面顶部：返回按钮（能返回时才有）+ 标题，下面可以有一行说明。
 ///
@@ -26,7 +27,7 @@ class AppPageHeader extends StatelessWidget {
             if (navigator.canPop()) ...[
               AppIconButton(
                 icon: AppIcons.caretLeft,
-                tooltip: '返回',
+                tooltip: context.l10n.common_back,
                 onPressed: () => navigator.maybePop(),
               ),
               const SizedBox(width: AppSpacing.sm),

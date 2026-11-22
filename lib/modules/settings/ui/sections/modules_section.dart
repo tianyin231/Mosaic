@@ -14,6 +14,7 @@ import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/controls.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 「模块」分组：每个模块一行（图标、名字、说明、开关），可以拖动排序。
 ///
@@ -48,7 +49,7 @@ class ModulesSection extends ConsumerWidget {
     }
 
     return SettingsGroup(
-      title: '模块',
+      title: context.l10n.settings_modules,
       children: [
         ReorderableList(
           shrinkWrap: true,
@@ -185,7 +186,7 @@ class _ModuleRow extends StatelessWidget {
               const SizedBox(width: AppSpacing.md),
               AppSwitch(
                 value: enabled,
-                semanticLabel: '$title模块',
+                semanticLabel: context.l10n.settings_moduleSwitch(title),
                 onChanged: onChanged,
               ),
             ],
@@ -201,8 +202,9 @@ class _ModuleRow extends StatelessWidget {
 
     return Semantics(
       customSemanticsActions: {
-        const CustomSemanticsAction(label: '上移'): ?onMoveUp,
-        const CustomSemanticsAction(label: '下移'): ?onMoveDown,
+        CustomSemanticsAction(label: context.l10n.settings_moveUp): ?onMoveUp,
+        CustomSemanticsAction(label: context.l10n.settings_moveDown):
+            ?onMoveDown,
       },
       child: Column(
         mainAxisSize: MainAxisSize.min,

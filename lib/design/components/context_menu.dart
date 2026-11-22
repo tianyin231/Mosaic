@@ -11,6 +11,7 @@ import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/motion.dart';
 import 'package:mosaic/design/tokens/radii.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 菜单里的一项：菜单项或者分隔线。
 sealed class AppMenuEntry {
@@ -88,6 +89,7 @@ Future<void> showAppMenu(
     _MenuRoute(
       position: local,
       entries: entries,
+      label: context.l10n.design_closeMenu,
       themes: InheritedTheme.capture(from: context, to: navigator.context),
     ),
   );
@@ -97,11 +99,15 @@ class _MenuRoute extends PopupRoute<void> {
   _MenuRoute({
     required this.position,
     required this.entries,
+    required this.label,
     required this.themes,
   });
 
   final Offset position;
   final List<AppMenuEntry> entries;
+
+  /// 遮罩的读屏文字「关闭菜单」
+  final String label;
   final CapturedThemes themes;
 
   @override
@@ -111,7 +117,7 @@ class _MenuRoute extends PopupRoute<void> {
   bool get barrierDismissible => true;
 
   @override
-  String? get barrierLabel => '关闭菜单';
+  String? get barrierLabel => label;
 
   @override
   Duration get transitionDuration => AppMotion.micro;

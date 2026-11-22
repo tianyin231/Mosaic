@@ -14,6 +14,7 @@ import 'package:mosaic/design/theme/appearance.dart';
 import 'package:mosaic/design/tokens/backgrounds.dart';
 import 'package:mosaic/design/tokens/colors.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/settings/data/image_picker.dart';
 import 'package:mosaic/modules/settings/ui/widgets/crop_background_dialog.dart';
 
@@ -31,7 +32,9 @@ class _BackgroundSectionState extends ConsumerState<BackgroundSection> {
   Future<void> _pickImage() async {
     setState(() => _picking = true);
     try {
-      final bytes = await ref.read(pickImageProvider)();
+      final bytes = await ref.read(pickImageProvider)(
+        context.l10n.settings_pickImageDialogTitle,
+      );
       if (bytes == null || !mounted) return; // 用户取消了
       // 先解码一张缩小的预览，让用户框选要显示的区域（比例和当前窗口一样）
       final preview = await BackgroundImageStore.decode(
@@ -58,7 +61,9 @@ class _BackgroundSectionState extends ConsumerState<BackgroundSection> {
           .read(appearanceProvider.notifier)
           .update((s) => s.copyWith(background: AppBackground.custom));
     } on FormatException {
-      if (mounted) AppToast.show(context, '这张图片打不开，换一张试试');
+      if (mounted) {
+        AppToast.show(context, context.l10n.settings_imageUnreadable);
+      }
     } finally {
       if (mounted) setState(() => _picking = false);
     }
@@ -67,6 +72,7 @@ class _BackgroundSectionState extends ConsumerState<BackgroundSection> {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final l10n = context.l10n;
     final mobile = t.formFactor == FormFactor.mobile;
     final s = ref.watch(appearanceProvider);
     final controller = ref.read(appearanceProvider.notifier);
@@ -84,17 +90,29 @@ class _BackgroundSectionState extends ConsumerState<BackgroundSection> {
       children: [
         SegmentedControl<AppBackground>(
           segments: [
-            const AppSegment(value: AppBackground.none, label: '无'),
-            const AppSegment(value: AppBackground.aurora, label: '极光'),
-            const AppSegment(value: AppBackground.dusk, label: '暮色'),
+            AppSegment(
+              value: AppBackground.none,
+              label: l10n.settings_backgroundNone,
+            ),
+            AppSegment(
+              value: AppBackground.aurora,
+              label: l10n.settings_backgroundAurora,
+            ),
+            AppSegment(
+              value: AppBackground.dusk,
+              label: l10n.settings_backgroundDusk,
+            ),
             if (hasCustom)
-              const AppSegment(value: AppBackground.custom, label: '我的图片'),
+              AppSegment(
+                value: AppBackground.custom,
+                label: l10n.settings_backgroundCustom,
+              ),
           ],
           selected: selected,
           onChanged: (v) => controller.update((s) => s.copyWith(background: v)),
         ),
         AppButton(
-          label: '选择图片…',
+          label: l10n.settings_pickImage,
           icon: AppIcons.image,
           onPressed: _picking ? null : _pickImage,
         ),
@@ -102,21 +120,33 @@ class _BackgroundSectionState extends ConsumerState<BackgroundSection> {
     );
 
     return SettingsGroup(
-      title: '背景与透明',
+      title: l10n.settings_backgroundSection,
       children: [
         if (window != null)
           SettingsRow(
-            label: '窗口材质',
-            description: '窗口怎么透出桌面；系统不支持时自动用不透明',
+            label: l10n.settings_windowMaterial,
+            description: l10n.settings_windowMaterialDescription,
             hint: selected == AppBackground.none
                 ? null
-                : '背景图盖住了桌面，窗口材质不起作用；背景图选「无」后恢复',
+                : l10n.settings_windowMaterialCovered,
             trailing: SegmentedControl<WindowMaterial>(
-              segments: const [
-                AppSegment(value: WindowMaterial.opaque, label: '不透明'),
-                AppSegment(value: WindowMaterial.mica, label: '云母'),
-                AppSegment(value: WindowMaterial.acrylic, label: '亚克力'),
-                AppSegment(value: WindowMaterial.transparent, label: '透明'),
+              segments: [
+                AppSegment(
+                  value: WindowMaterial.opaque,
+                  label: l10n.settings_materialOpaque,
+                ),
+                AppSegment(
+                  value: WindowMaterial.mica,
+                  label: l10n.settings_materialMica,
+                ),
+                AppSegment(
+                  value: WindowMaterial.acrylic,
+                  label: l10n.settings_materialAcrylic,
+                ),
+                AppSegment(
+                  value: WindowMaterial.transparent,
+                  label: l10n.settings_materialTransparent,
+                ),
               ],
               selected: s.windowMaterial,
               onChanged: selected == AppBackground.none
@@ -126,14 +156,14 @@ class _BackgroundSectionState extends ConsumerState<BackgroundSection> {
             ),
           ),
         SettingsRow(
-          label: '背景图',
-          description: '铺在内容后面，可以用自己的图片',
+          label: l10n.settings_background,
+          description: l10n.settings_backgroundDescription,
           stacked: mobile,
           trailing: backgroundPicker,
         ),
         SettingsSliderRow(
-          label: '背景图模糊',
-          description: '只模糊背景图，文字和卡片不受影响',
+          label: l10n.settings_backgroundBlur,
+          description: l10n.settings_backgroundBlurDescription,
           value: s.backgroundBlur,
           min: AppBackgrounds.minBlur,
           max: AppBackgrounds.maxBlur,
@@ -146,14 +176,14 @@ class _BackgroundSectionState extends ConsumerState<BackgroundSection> {
               controller.update((s) => s.copyWith(backgroundBlur: v)),
         ),
         SettingsSliderRow(
-          label: '透明度',
-          description: '内容底色有多透；调得太高，文字可能看不清',
+          label: l10n.settings_transparency,
+          description: l10n.settings_transparencyDescription,
           // 窗口不透明又没有背景图时，透明度不起作用，要告诉用户（DESIGN.md 7.2）
           hint: t.seeThrough
               ? null
               : window != null
-              ? '要先选窗口材质或背景图，透明度才会生效'
-              : '要先选一张背景图，透明度才会生效',
+              ? l10n.settings_transparencyNeedsBackdrop
+              : l10n.settings_transparencyNeedsImage,
           value: s.transparency,
           min: AppColors.minTransparency,
           max: AppColors.maxTransparency,

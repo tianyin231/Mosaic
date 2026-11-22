@@ -9,6 +9,7 @@ import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/motion.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 选背景图的显示区域。返回相对图片的比例（0–1），取消返回 null。
 ///
@@ -79,10 +80,10 @@ class _CropDialogState extends State<_CropDialog> {
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('选择显示的区域', style: t.text.title),
+        Text(context.l10n.settings_cropTitle, style: t.text.title),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          '拖动方框选择位置，拖四个角调整大小',
+          context.l10n.settings_cropHint,
           style: t.text.callout.copyWith(color: t.colors.textSecondary),
         ),
         const SizedBox(height: AppSpacing.lg),
@@ -98,12 +99,12 @@ class _CropDialogState extends State<_CropDialog> {
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
             AppButton(
-              label: '取消',
+              label: context.l10n.common_cancel,
               onPressed: () => Navigator.of(context).pop(),
             ),
             const SizedBox(width: AppSpacing.sm),
             AppButton(
-              label: '使用这个区域',
+              label: context.l10n.settings_useThisArea,
               variant: AppButtonVariant.primary,
               onPressed: () => Navigator.of(context).pop(_crop),
             ),

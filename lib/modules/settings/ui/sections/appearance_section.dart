@@ -15,28 +15,32 @@ import 'package:mosaic/design/tokens/glass.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/radii.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/settings/ui/widgets/accent_picker_sheet.dart';
 
 /// 「外观」分组：外观模式、强调色、浮层毛玻璃、圆角大小、界面密度、窗口按钮。
 class AppearanceSection extends ConsumerWidget {
   const AppearanceSection({super.key});
 
-  static const Map<AccentPreset, String> accentNames = {
-    AccentPreset.blue: '蓝',
-    AccentPreset.indigo: '靛',
-    AccentPreset.purple: '紫',
-    AccentPreset.pink: '粉',
-    AccentPreset.red: '红',
-    AccentPreset.orange: '橙',
-    AccentPreset.yellow: '黄',
-    AccentPreset.green: '绿',
-    AccentPreset.teal: '青',
-    AccentPreset.graphite: '石墨',
-  };
+  /// 预设强调色的名字（读屏用）
+  static String accentName(AppLocalizations l10n, AccentPreset preset) =>
+      switch (preset) {
+        AccentPreset.blue => l10n.settings_accentBlue,
+        AccentPreset.indigo => l10n.settings_accentIndigo,
+        AccentPreset.purple => l10n.settings_accentPurple,
+        AccentPreset.pink => l10n.settings_accentPink,
+        AccentPreset.red => l10n.settings_accentRed,
+        AccentPreset.orange => l10n.settings_accentOrange,
+        AccentPreset.yellow => l10n.settings_accentYellow,
+        AccentPreset.green => l10n.settings_accentGreen,
+        AccentPreset.teal => l10n.settings_accentTeal,
+        AccentPreset.graphite => l10n.settings_accentGraphite,
+      };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
+    final l10n = context.l10n;
     final mobile = t.formFactor == FormFactor.mobile;
     final s = ref.watch(appearanceProvider);
     final controller = ref.read(appearanceProvider.notifier);
@@ -52,22 +56,28 @@ class AppearanceSection extends ConsumerWidget {
     final custom = !AccentPreset.values.any((p) => p.color == s.accent);
 
     return SettingsGroup(
-      title: '外观',
+      title: l10n.settings_appearance,
       children: [
         SettingsRow(
-          label: '外观模式',
+          label: l10n.settings_themeMode,
           trailing: SegmentedControl<ThemeMode>(
-            segments: const [
-              AppSegment(value: ThemeMode.light, label: '浅色'),
-              AppSegment(value: ThemeMode.dark, label: '深色'),
-              AppSegment(value: ThemeMode.system, label: '跟随系统'),
+            segments: [
+              AppSegment(
+                value: ThemeMode.light,
+                label: l10n.settings_themeLight,
+              ),
+              AppSegment(value: ThemeMode.dark, label: l10n.settings_themeDark),
+              AppSegment(
+                value: ThemeMode.system,
+                label: l10n.settings_themeSystem,
+              ),
             ],
             selected: s.themeMode,
             onChanged: (v) => update((s) => s.copyWith(themeMode: v)),
           ),
         ),
         SettingsRow(
-          label: '强调色',
+          label: l10n.settings_accent,
           stacked: mobile,
           trailing: Wrap(
             spacing: sizes.swatchGap,
@@ -76,14 +86,16 @@ class AppearanceSection extends ConsumerWidget {
               for (final preset in AccentPreset.values)
                 AppColorSwatch(
                   color: preset.color,
-                  semanticLabel: '强调色：${accentNames[preset]}',
+                  semanticLabel: l10n.settings_accentNamed(
+                    accentName(l10n, preset),
+                  ),
                   selected: s.accent == preset.color,
                   onTap: () => update((s) => s.copyWith(accent: preset.color)),
                 ),
               // 自定义：选过自定义颜色时显示那个颜色，否则是带 + 的灰色块
               AppColorSwatch(
                 color: custom ? s.accent : t.colors.fill,
-                semanticLabel: '自定义强调色',
+                semanticLabel: l10n.settings_customAccent,
                 selected: custom,
                 onTap: () async {
                   final picked = await showAccentPickerSheet(context, s.accent);
@@ -103,8 +115,8 @@ class AppearanceSection extends ConsumerWidget {
           ),
         ),
         SettingsSliderRow(
-          label: '浮层毛玻璃',
-          description: '侧栏、Dock、播放条和弹窗；调到 0 就是「降低透明度」',
+          label: l10n.settings_glass,
+          description: l10n.settings_glassDescription,
           value: s.glassStrength,
           min: AppGlass.minStrength,
           max: AppGlass.maxStrength,
@@ -114,7 +126,7 @@ class AppearanceSection extends ConsumerWidget {
           onCommit: (v) => update((s) => s.copyWith(glassStrength: v)),
         ),
         SettingsSliderRow(
-          label: '圆角大小',
+          label: l10n.settings_cornerScale,
           value: s.cornerScale,
           min: AppRadii.minScale,
           max: AppRadii.maxScale,
@@ -124,11 +136,17 @@ class AppearanceSection extends ConsumerWidget {
           onCommit: (v) => update((s) => s.copyWith(cornerScale: v)),
         ),
         SettingsRow(
-          label: '界面密度',
+          label: l10n.settings_density,
           trailing: SegmentedControl<UiDensity>(
-            segments: const [
-              AppSegment(value: UiDensity.comfortable, label: '舒适'),
-              AppSegment(value: UiDensity.compact, label: '紧凑'),
+            segments: [
+              AppSegment(
+                value: UiDensity.comfortable,
+                label: l10n.settings_densityComfortable,
+              ),
+              AppSegment(
+                value: UiDensity.compact,
+                label: l10n.settings_densityCompact,
+              ),
             ],
             selected: s.density,
             onChanged: (v) => update((s) => s.copyWith(density: v)),
@@ -136,14 +154,17 @@ class AppearanceSection extends ConsumerWidget {
         ),
         if (showWindowControls)
           SettingsRow(
-            label: '窗口按钮',
-            description: '只影响 Windows；Mac 上始终用系统的红绿灯',
+            label: l10n.settings_windowControls,
+            description: l10n.settings_windowControlsDescription,
             trailing: SegmentedControl<WindowControlsStyle>(
-              segments: const [
-                AppSegment(value: WindowControlsStyle.macDots, label: 'mac 圆点'),
+              segments: [
+                AppSegment(
+                  value: WindowControlsStyle.macDots,
+                  label: l10n.settings_windowControlsMac,
+                ),
                 AppSegment(
                   value: WindowControlsStyle.windows,
-                  label: 'Windows 原生',
+                  label: l10n.settings_windowControlsWindows,
                 ),
               ],
               selected: s.windowControls,

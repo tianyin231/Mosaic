@@ -18,6 +18,7 @@ import 'package:mosaic/core/platform/shortcuts.dart';
 import 'package:mosaic/core/module/command_palette_intent.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/layout.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 响应式外壳（DESIGN.md 第 9 节），**按窗口宽度**选导航方式，不按平台：
 ///
@@ -208,7 +209,9 @@ class _NarrowTitleBar extends ConsumerWidget {
           const Expanded(child: WindowDragArea()),
           AppIconButton(
             icon: AppIcons.magnifyingGlass,
-            tooltip: '搜索（${AppShortcuts.label(AppShortcuts.commandPalette)}）',
+            tooltip: context.l10n.shell_searchWithShortcut(
+              AppShortcuts.label(AppShortcuts.commandPalette),
+            ),
             onPressed: () =>
                 Actions.invoke(context, const OpenCommandPaletteIntent()),
           ),

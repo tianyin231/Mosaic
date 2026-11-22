@@ -7,6 +7,7 @@ import 'package:mosaic/core/module/module_providers.dart';
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/home_widget_card.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 放一个小组件：需要时先初始化它的模块（加载中 / 失败可重试），画的时候出错只影响它自己。
 class HomeWidgetHost extends ConsumerWidget {
@@ -25,10 +26,13 @@ class HomeWidgetHost extends ConsumerWidget {
       AsyncData() => _build(context),
       AsyncError() => _Message(
         title: spec.title,
-        message: '没能加载',
+        message: context.l10n.home_widgetLoadFailed,
         onRetry: () => ref.invalidate(moduleReadyProvider(module.id)),
       ),
-      _ => _Message(title: spec.title, message: '加载中…'),
+      _ => _Message(
+        title: spec.title,
+        message: context.l10n.home_widgetLoading,
+      ),
     };
   }
 
@@ -37,7 +41,10 @@ class HomeWidgetHost extends ConsumerWidget {
       return spec.builder(context);
     } on Object catch (e, s) {
       _log.warning('小组件 ${module.id}.${spec.id} 出错了', e, s);
-      return _Message(title: spec.title, message: '这个小组件出错了');
+      return _Message(
+        title: spec.title,
+        message: context.l10n.home_widgetCrashed,
+      );
     }
   }
 }
@@ -56,7 +63,7 @@ class _Message extends StatelessWidget {
       title: title,
       trailing: onRetry == null
           ? null
-          : AppButton(label: '重试', onPressed: onRetry),
+          : AppButton(label: context.l10n.common_retry, onPressed: onRetry),
       child: Text(
         message,
         style: t.text.callout.copyWith(color: t.colors.textSecondary),

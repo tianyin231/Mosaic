@@ -90,7 +90,7 @@ void main() {
     final c = await pumpSettings(
       tester,
       size: const Size(800, 2000),
-      overrides: [pickImageProvider.overrideWithValue(() async => png)],
+      overrides: [pickImageProvider.overrideWithValue((_) async => png)],
     );
     await showSection(tester);
     expect(find.text('我的图片'), findsNothing);
@@ -116,7 +116,7 @@ void main() {
     final c = await pumpSettings(
       tester,
       size: const Size(800, 2000),
-      overrides: [pickImageProvider.overrideWithValue(() async => png)],
+      overrides: [pickImageProvider.overrideWithValue((_) async => png)],
     );
     await showSection(tester);
     await pickAndWaitForCropper(tester, c);
@@ -133,7 +133,7 @@ void main() {
       size: const Size(800, 2000),
       overrides: [
         pickImageProvider.overrideWithValue(
-          () async => Uint8List.fromList([0, 1, 2, 3]),
+          (_) async => Uint8List.fromList([0, 1, 2, 3]),
         ),
       ],
     );
@@ -152,7 +152,7 @@ void main() {
     final c = await pumpSettings(
       tester,
       size: const Size(800, 2000),
-      overrides: [pickImageProvider.overrideWithValue(() async => null)],
+      overrides: [pickImageProvider.overrideWithValue((_) async => null)],
     );
     await showSection(tester);
     await tester.tap(find.text('选择图片…'));

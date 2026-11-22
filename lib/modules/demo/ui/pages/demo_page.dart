@@ -10,7 +10,10 @@ import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/design/tokens/typography.dart';
+import 'package:mosaic/l10n/l10n.dart';
+import 'package:mosaic/core/platform/shortcuts.dart';
 import 'package:mosaic/modules/demo/domain/demo_items.dart';
+import 'package:mosaic/modules/demo/ui/demo_shortcuts.dart';
 import 'package:mosaic/modules/demo/ui/controllers/demo_controllers.dart';
 import 'package:mosaic/modules/demo/ui/widgets/demo_page_frame.dart';
 
@@ -20,12 +23,15 @@ class DemoPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const DemoPageFrame(
+    return DemoPageFrame(
       children: [
-        AppPageHeader(title: '示例模块', subtitle: '把模块协议的每一项都用一次（开发用，Phase 2 删除）'),
-        _CounterGroup(),
-        _InitLogGroup(),
-        _ItemsGroup(),
+        AppPageHeader(
+          title: context.l10n.demo_pageTitle,
+          subtitle: context.l10n.demo_pageSubtitle,
+        ),
+        const _CounterGroup(),
+        const _InitLogGroup(),
+        const _ItemsGroup(),
       ],
     );
   }
@@ -37,14 +43,17 @@ class _CounterGroup extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
+    final l10n = context.l10n;
     final count = ref.watch(demoCounterProvider);
     final counter = ref.read(demoCounterProvider.notifier);
     return SettingsGroup(
-      title: '计数器',
+      title: l10n.demo_counter,
       children: [
         SettingsRow(
-          label: '当前计数',
-          description: '保存在设置里，重启后还在。也可以按 Ctrl+Shift+D，或在命令面板里搜「计数」',
+          label: l10n.demo_currentCount,
+          description: l10n.demo_currentCountDescription(
+            AppShortcuts.label(DemoShortcuts.increment),
+          ),
           trailing: Text(
             '$count',
             style: t.text.title.copyWith(
@@ -53,17 +62,17 @@ class _CounterGroup extends ConsumerWidget {
           ),
         ),
         SettingsRow(
-          label: '操作',
+          label: l10n.demo_actions,
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               AppButton(
-                label: '清零',
+                label: l10n.demo_reset,
                 onPressed: count == 0 ? null : counter.reset,
               ),
               const SizedBox(width: AppSpacing.sm),
               AppButton(
-                label: '加一',
+                label: l10n.demo_increment,
                 icon: AppIcons.plus,
                 variant: AppButtonVariant.primary,
                 onPressed: counter.increment,
@@ -89,12 +98,13 @@ class _InitLogGroup extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final log = ref.watch(demoInitLogProvider);
-    const title = '最近几次初始化（记在模块的数据目录里）';
+    final title = l10n.demo_initLog;
     return switch (log) {
-      AsyncData(:final value) when value.isEmpty => const SettingsGroup(
+      AsyncData(:final value) when value.isEmpty => SettingsGroup(
         title: title,
-        children: [SettingsRow(label: '还没有记录')],
+        children: [SettingsRow(label: l10n.demo_initLogEmpty)],
       ),
       AsyncData(:final value) => SettingsGroup(
         title: title,
@@ -103,7 +113,7 @@ class _InitLogGroup extends ConsumerWidget {
           for (final (i, time) in value.reversed.indexed)
             SettingsRow(
               label: _format(time),
-              description: i == 0 ? '这一次' : null,
+              description: i == 0 ? l10n.demo_initLogThisTime : null,
             ),
         ],
       ),
@@ -111,18 +121,18 @@ class _InitLogGroup extends ConsumerWidget {
         title: title,
         children: [
           SettingsRow(
-            label: '读不出初始化记录',
-            description: '详细错误在日志里',
+            label: l10n.demo_initLogFailed,
+            description: l10n.demo_seeLog,
             trailing: AppButton(
-              label: '重试',
+              label: l10n.common_retry,
               onPressed: () => ref.invalidate(demoInitLogProvider),
             ),
           ),
         ],
       ),
-      _ => const SettingsGroup(
+      _ => SettingsGroup(
         title: title,
-        children: [SettingsRow(label: '正在读取…')],
+        children: [SettingsRow(label: l10n.common_reading)],
       ),
     };
   }
@@ -135,7 +145,7 @@ class _ItemsGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return SettingsGroup(
-      title: '示例条目（也能在命令面板里搜到）',
+      title: context.l10n.demo_items,
       children: [
         for (final item in demoItems)
           SettingsRow(

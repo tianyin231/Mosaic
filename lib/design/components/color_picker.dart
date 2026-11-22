@@ -5,6 +5,7 @@ import 'package:mosaic/design/components/text_field.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/controls.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 取色器：上面是「饱和度 / 亮度」方块，中间是色相条，下面是十六进制输入框。
 ///
@@ -123,7 +124,7 @@ class _SaturationValuePlane extends StatelessWidget {
         String pct(double v) => '${(v.clamp(0.0, 1.0) * 100).round()}%';
         return Semantics(
           slider: true,
-          label: '饱和度',
+          label: context.l10n.design_saturation,
           value: pct(hsv.saturation),
           increasedValue: pct(hsv.saturation + step),
           decreasedValue: pct(hsv.saturation - step),
@@ -204,7 +205,7 @@ class _HueBar extends StatelessWidget {
         const step = 10.0;
         return Semantics(
           slider: true,
-          label: '色相',
+          label: context.l10n.design_hue,
           value: '${hue.round()}°',
           increasedValue: '${(hue + step).clamp(0, 360).round()}°',
           decreasedValue: '${(hue - step).clamp(0, 360).round()}°',

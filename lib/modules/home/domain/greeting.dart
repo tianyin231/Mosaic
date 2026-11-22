@@ -1,20 +1,16 @@
-/// 首页顶部的问候语和日期（纯逻辑）。P1-11 做国际化时把文字移进文案文件。
+/// 首页顶部的问候语用到的时段（纯逻辑）。文字在文案文件里（home_greeting*），见 ui/home_texts.dart。
 library;
 
-/// 按时间打招呼：0–5 点「夜深了」、5–11 点「早上好」、11–13 点「中午好」、13–18 点「下午好」、之后「晚上好」
-String greetingFor(DateTime time) {
-  final h = time.hour;
-  if (h < 5) return '夜深了';
-  if (h < 11) return '早上好';
-  if (h < 13) return '中午好';
-  if (h < 18) return '下午好';
-  return '晚上好';
-}
+/// 一天里的时段：0–5 点深夜、5–11 点早上、11–13 点中午、13–18 点下午、之后晚上
+enum DayPeriod { lateNight, morning, noon, afternoon, evening }
 
-/// 「11 月 20 日 · 星期四」
-String dateLabel(DateTime time) {
-  const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
-  return '${time.month} 月 ${time.day} 日 · 星期${weekdays[time.weekday - 1]}';
+DayPeriod dayPeriodOf(DateTime time) {
+  final h = time.hour;
+  if (h < 5) return DayPeriod.lateNight;
+  if (h < 11) return DayPeriod.morning;
+  if (h < 13) return DayPeriod.noon;
+  if (h < 18) return DayPeriod.afternoon;
+  return DayPeriod.evening;
 }
 
 /// 下一次问候语可能变的时间（下一个整点）

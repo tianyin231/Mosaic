@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/settings_rows.dart';
 import 'package:mosaic/design/components/switch.dart';
+import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/demo/ui/controllers/demo_controllers.dart';
 
 /// 设置页里的「示例」分区。
@@ -14,25 +15,26 @@ class DemoSettingsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final failInit = ref.watch(demoFailInitProvider);
     final count = ref.watch(demoCounterProvider);
     return SettingsGroup(
-      title: '示例',
+      title: l10n.demo_title,
       children: [
         SettingsRow(
-          label: '初始化时故意失败',
-          description: '下次初始化时生效（在上面把「示例」关掉再打开，或重启 App），用来检查「重试」页面',
+          label: l10n.demo_failInit,
+          description: l10n.demo_failInitDescription,
           trailing: AppSwitch(
             value: failInit,
-            semanticLabel: '初始化时故意失败',
+            semanticLabel: l10n.demo_failInit,
             onChanged: ref.read(demoFailInitProvider.notifier).set,
           ),
         ),
         SettingsRow(
-          label: '计数清零',
-          description: '现在是 $count',
+          label: l10n.demo_resetCount,
+          description: l10n.demo_countNow(count),
           trailing: AppButton(
-            label: '清零',
+            label: l10n.demo_reset,
             variant: AppButtonVariant.destructive,
             onPressed: count == 0
                 ? null

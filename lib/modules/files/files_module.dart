@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/design/components/empty_state.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 文件模块（占位）：Phase 3 开始做，现在只有一个「即将推出」页面。
 ///
@@ -16,10 +17,10 @@ class FilesModule extends AppModule {
   String get id => 'files';
 
   @override
-  String title(BuildContext context) => '文件';
+  String title(BuildContext context) => context.l10n.files_title;
 
   @override
-  String? description(BuildContext context) => '浏览和预览本地文件：图片、文本、PDF';
+  String? description(BuildContext context) => context.l10n.files_description;
 
   @override
   IconData get icon => AppIcons.folderSimple;
@@ -42,11 +43,12 @@ class _ComingSoonPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // SafeArea：手机布局下避开底部的 Dock
-    return const SafeArea(
+    final l10n = context.l10n;
+    return SafeArea(
       child: EmptyState(
         icon: AppIcons.folderSimple,
-        title: '文件 · 即将推出',
-        message: '浏览和预览本地文件：图片、文本、PDF',
+        title: l10n.common_comingSoon(l10n.files_title),
+        message: l10n.files_description,
       ),
     );
   }

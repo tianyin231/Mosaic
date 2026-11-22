@@ -21,7 +21,7 @@ class DemoItem {
   final List<String> keywords;
 }
 
-/// 写死的示例条目
+/// 写死的示例条目。名字和说明算「内容」（像歌名、文件名），不放进文案文件
 const List<DemoItem> demoItems = [
   DemoItem(id: 'mosaic', name: '马赛克', note: '这个 App 的名字', keywords: ['mosaic']),
   DemoItem(

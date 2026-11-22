@@ -7,6 +7,7 @@ import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 开源许可：按名字列出（字体、图标、Dart 包），点一行展开许可原文。
 ///
@@ -56,11 +57,11 @@ class _LicensesPageState extends State<LicensesPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const AppPageHeader(title: '开源许可'),
+                      AppPageHeader(title: context.l10n.settings_licenses),
                       const SizedBox(height: AppSpacing.lg),
                       if (licenses == null)
                         Text(
-                          '正在读取…',
+                          context.l10n.common_reading,
                           style: t.text.callout.copyWith(
                             color: t.colors.textSecondary,
                           ),
@@ -115,7 +116,9 @@ class _LicenseRow extends StatelessWidget {
       children: [
         SettingsRow(
           label: name,
-          description: texts.length > 1 ? '${texts.length} 份许可' : null,
+          description: texts.length > 1
+              ? context.l10n.settings_licenseCount(texts.length)
+              : null,
           onTap: onTap,
           trailing: Icon(
             expanded ? AppIcons.caretUp : AppIcons.caretDown,

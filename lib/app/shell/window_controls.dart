@@ -10,6 +10,7 @@ import 'package:mosaic/design/theme/appearance.dart';
 import 'package:mosaic/design/tokens/controls.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/window_colors.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 现在应该在哪里、画哪种窗口按钮（DESIGN.md 第 11 节）。
 enum WindowButtonsPlacement {
@@ -80,7 +81,7 @@ class _MacWindowDotsState extends ConsumerState<MacWindowDots> {
           _Dot(
             color: WindowButtonColors.close,
             glyph: AppIcons.x,
-            label: '关闭',
+            label: context.l10n.shell_windowClose,
             showGlyph: _hovered,
             onTap: window.close,
           ),
@@ -88,7 +89,7 @@ class _MacWindowDotsState extends ConsumerState<MacWindowDots> {
           _Dot(
             color: WindowButtonColors.minimize,
             glyph: AppIcons.minus,
-            label: '最小化',
+            label: context.l10n.shell_windowMinimize,
             showGlyph: _hovered,
             onTap: window.minimize,
           ),
@@ -98,7 +99,9 @@ class _MacWindowDotsState extends ConsumerState<MacWindowDots> {
             builder: (context, maximized, _) => _Dot(
               color: WindowButtonColors.zoom,
               glyph: AppIcons.plus,
-              label: maximized ? '还原' : '最大化',
+              label: maximized
+                  ? context.l10n.shell_windowRestore
+                  : context.l10n.shell_windowMaximize,
               showGlyph: _hovered,
               onTap: window.toggleMaximize,
             ),
@@ -169,20 +172,22 @@ class WindowsCaptionButtons extends ConsumerWidget {
       children: [
         _CaptionButton(
           icon: AppIcons.minus,
-          label: '最小化',
+          label: context.l10n.shell_windowMinimize,
           onTap: window.minimize,
         ),
         ValueListenableBuilder<bool>(
           valueListenable: window.maximized,
           builder: (context, maximized, _) => _CaptionButton(
             icon: maximized ? AppIcons.copy : AppIcons.square,
-            label: maximized ? '还原' : '最大化',
+            label: maximized
+                ? context.l10n.shell_windowRestore
+                : context.l10n.shell_windowMaximize,
             onTap: window.toggleMaximize,
           ),
         ),
         _CaptionButton(
           icon: AppIcons.x,
-          label: '关闭',
+          label: context.l10n.shell_windowClose,
           onTap: window.close,
           isClose: true,
         ),

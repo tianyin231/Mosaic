@@ -10,6 +10,7 @@ import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/controls.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 底部悬浮的玻璃 Dock（窗口宽度 < 600）：最多 5 个入口，再多就把后面的收进「更多」。
 class Dock extends StatelessWidget {
@@ -39,7 +40,7 @@ class Dock extends StatelessWidget {
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      label: '模块导航',
+      label: context.l10n.shell_moduleNav,
       child: GlassPanel(
         kind: GlassKind.bar,
         radius: height / 2,
@@ -56,7 +57,7 @@ class Dock extends StatelessWidget {
               ),
             if (overflow)
               _DockItem(
-                label: '更多',
+                label: context.l10n.shell_more,
                 icon: AppIcons.dotsThree,
                 selected: hidden.any((d) => d.id == current?.id),
                 onTap: () => _showMore(context, hidden),
@@ -78,7 +79,7 @@ class Dock extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: Text('更多', style: t.text.title),
+              child: Text(sheetContext.l10n.shell_more, style: t.text.title),
             ),
             for (final d in hidden)
               AppListTile(

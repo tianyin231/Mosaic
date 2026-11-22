@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/design/components/empty_state.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
+import 'package:mosaic/l10n/l10n.dart';
 
 /// 音乐模块（占位）：Phase 2 开始做，现在只有一个「即将推出」页面。
 ///
@@ -16,10 +17,10 @@ class MusicModule extends AppModule {
   String get id => 'music';
 
   @override
-  String title(BuildContext context) => '音乐';
+  String title(BuildContext context) => context.l10n.music_title;
 
   @override
-  String? description(BuildContext context) => '本地音乐库、歌词、后台播放';
+  String? description(BuildContext context) => context.l10n.music_description;
 
   @override
   IconData get icon => AppIcons.musicNotes;
@@ -42,11 +43,12 @@ class _ComingSoonPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // SafeArea：手机布局下避开底部的 Dock
-    return const SafeArea(
+    final l10n = context.l10n;
+    return SafeArea(
       child: EmptyState(
         icon: AppIcons.musicNotes,
-        title: '音乐 · 即将推出',
-        message: '本地音乐库、歌词、后台播放',
+        title: l10n.common_comingSoon(l10n.music_title),
+        message: l10n.music_description,
       ),
     );
   }

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/core/platform/shortcuts.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
+import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/settings/ui/pages/licenses_page.dart';
 import 'package:mosaic/modules/settings/ui/pages/settings_page.dart';
 
@@ -18,7 +19,7 @@ class SettingsModule extends AppModule {
   String get id => 'settings';
 
   @override
-  String title(BuildContext context) => '设置';
+  String title(BuildContext context) => context.l10n.settings_title;
 
   @override
   IconData get icon => AppIcons.gearSix;

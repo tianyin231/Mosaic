@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
+import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/home/ui/pages/home_page.dart';
 import 'package:mosaic/modules/home/ui/widgets/quick_launch_widget.dart';
 
@@ -16,7 +17,7 @@ class HomeModule extends AppModule {
   String get id => 'home';
 
   @override
-  String title(BuildContext context) => '首页';
+  String title(BuildContext context) => context.l10n.home_title;
 
   @override
   IconData get icon => AppIcons.house;
@@ -34,7 +35,7 @@ class HomeModule extends AppModule {
   List<HomeWidgetSpec> homeWidgets(BuildContext context) => [
     HomeWidgetSpec(
       id: HomePage.quickLaunchId,
-      title: '快捷入口',
+      title: context.l10n.home_quickLaunch,
       size: HomeWidgetSize.wide,
       // 只读模块清单，不需要初始化
       needsInit: false,
