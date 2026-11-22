@@ -53,6 +53,13 @@ add_subdirectory(${FLUTTER_MANAGED_DIR})
 add_subdirectory("runner")
 
 
+# P2-1 spike: just_audio_windows / audio_service_win use C++/WinRT under C++17,
+# which pulls <experimental/coroutine>; MSVC 14.52 (VS 2026) turns that into
+# error STL1011. just_audio_windows also has a non-UTF-8 header that trips
+# C4819 (treated as error) on code page 936. Applies to plugins added below.
+add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
+add_compile_options(/utf-8)
+
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
 include(flutter/generated_plugins.cmake)
