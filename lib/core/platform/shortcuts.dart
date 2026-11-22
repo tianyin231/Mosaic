@@ -10,9 +10,11 @@ abstract final class AppShortcuts {
       defaultTargetPlatform == TargetPlatform.macOS ||
       defaultTargetPlatform == TargetPlatform.iOS;
 
-  /// 主修饰键 + [key]：比如 Ctrl+K / ⌘K
-  static SingleActivator primary(LogicalKeyboardKey key) =>
-      SingleActivator(key, control: !_apple, meta: _apple);
+  /// 主修饰键 + [key]：比如 Ctrl+K / ⌘K；[shift] 为 true 时再加 Shift（Ctrl+Shift+D / ⌘⇧D）
+  static SingleActivator primary(
+    LogicalKeyboardKey key, {
+    bool shift = false,
+  }) => SingleActivator(key, control: !_apple, meta: _apple, shift: shift);
 
   /// 打开命令面板：Ctrl+K / ⌘K
   static SingleActivator get commandPalette => primary(LogicalKeyboardKey.keyK);
