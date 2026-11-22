@@ -6,7 +6,7 @@
 ## 当前状态
 
 - **当前阶段：** Phase 2 · 音乐播放器（本地）（Phase 1 已完成，tag `phase-1`）
-- **下一个任务：** 先删掉示例模块 `demo`（见「已知问题」），再做 **P2-2** 按模板写 `docs/modules/music.md`
+- **下一个任务：** **P2-2** 按模板写 `docs/modules/music.md`（示例模块已删掉，`settleIo` 挪到了 `test/helpers/io_harness.dart`）
 - **会话状态：** 2026-11-22 P2-1 完成：选定 media_kit + audio_service(+_win) + audio_metadata_reader（ADR-0009），用户在 Windows 和手机上实测通过
 - **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境和 Windows 都已安装）
 - **最近一次验证：**
@@ -29,7 +29,6 @@
 - 建议用户把 Path 里的 `C:\platform-tools` 换成 `E:\Android_Studio_sdk\platform-tools`：两个不同版本的 adb 会互相抢着连手机（`flutter doctor` 有警告，不影响构建）
 - 临时代码（到对应任务时替换）：
   - `lib/app/module_list.dart`：音乐、文件、视频、验证器现在是占位模块（只有「即将推出」页面），到 Phase 2–5 再做内容
-  - 示例模块 `lib/modules/demo/`（只在调试版里登记）：**P2-1 已结束，下一步就删掉**（连同 `test/modules/demo/`、`docs/modules/demo.md`、module_list 里那一行、ARCHITECTURE 目录树里那一行、ARB 里 `demo_` 开头的文案）
 - 设置页还没做的（docs/modules/settings.md「以后再做」）：恢复默认设置、删除「我的图片」、导出 / 导入主题、在命令面板里直接搜设置项
 - 命令面板暂时不支持拼音搜索（用户决定），P2 音乐曲库要搜歌名时再评估（自己做对照表或选一个包；lpinyin 已 5 年没更新）
 - 外壳里还没有通用的「返回」按钮：模块内的子页面在页面顶部放 `AppPageHeader`（带返回按钮）。以后子页面多了再考虑放进工具栏

@@ -16,7 +16,7 @@ void main() {
       'common',
       'shell',
       'design',
-      for (final m in builtInModules(includeDemo: true)) m.id,
+      for (final m in builtInModules()) m.id,
     };
     final keyPattern = RegExp(r'^([a-z][a-z0-9]*)_[a-z][a-zA-Z0-9]*$');
     final bad = <String>[];
