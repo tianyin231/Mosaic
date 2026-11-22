@@ -47,6 +47,7 @@ lib/
     files/                  文件
     video/                  视频
     authenticator/          2FA
+    demo/                   示例模块（只在调试版里有，Phase 2 删除）：写新模块时照着它看每项协议怎么接，见 docs/modules/demo.md
 assets/
   fonts/inter/              Inter 字体和它的许可证（OFL.txt）
   fonts/phosphor/           Phosphor 图标字体和许可证（ADR-0005）

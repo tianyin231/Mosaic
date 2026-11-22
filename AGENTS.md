@@ -52,6 +52,7 @@
 - **window_manager 不要升到 0.6+**：新版改用 nativeapi，会在每个平台（包括安卓、AI 端跑测试的 Linux）编译一整套 C++，AI 端测试会全部失败。原因和以后怎么升级见 ADR-0006
 - **file_picker 13**：是静态方法 `FilePicker.pickFile(type: FileType.image)`（返回 `PlatformFile?`），再 `await file.readAsBytes()`。**不是**旧版的 `FilePicker.platform.pickFiles(withData: true)`（ADR-0007）
 - **ReorderableList**：`onReorder` 已弃用，用 `onReorderItem`（新位置已经扣掉了被拿走的那一项，直接 `removeAt` 再 `insert`）
+- **flutter_test 里真的读写文件**（模块 init 写数据目录等）在假时钟下不会自己完成，页面会一直停在「加载中」：用 `tester.runAsync` 放行（见 CONVENTIONS 第 6 节）
 - 发现新的「版本变化导致的坑」，就补充到这里
 
 ## 每次会话结束（必做）
