@@ -26,7 +26,7 @@ void main() {
   });
 
   test('id 格式不对或是保留字时报错', () {
-    for (final id in ['Music', 'my-music', '2fa', '', 'shell']) {
+    for (final id in ['Music', 'my-music', '2fa', '', 'shell', 'common']) {
       expect(
         () => ModuleRegistry([FakeModule(id)]),
         throwsArgumentError,

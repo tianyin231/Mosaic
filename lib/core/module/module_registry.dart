@@ -38,7 +38,15 @@ class ModuleRegistry {
   }
 
   /// 外壳自己用的名字，不能当模块 id
-  static const Set<String> reservedIds = {'shell', 'app', 'core', 'design'};
+  /// 外壳和各层自己用的名字：设置命名空间、文案 key 前缀（common_ / shell_ / design_）会撞上
+  static const Set<String> reservedIds = {
+    'shell',
+    'app',
+    'core',
+    'design',
+    'common',
+    'l10n',
+  };
 
   static final RegExp _idPattern = RegExp(r'^[a-z][a-z0-9]*$');
 
