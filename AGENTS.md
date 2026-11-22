@@ -56,7 +56,7 @@
 - **Windows 正式版会混进调试版的 `kernel_blob.bin`**（100 多 MB）：各种模式共用 `build\flutter_assets`，`flutter build windows --release` 不会删掉调试版留下的这个文件。量体积、打包前先删 `build\flutter_assets`（`tools/perf/measure-baseline.ps1` 已经这样做）
 - **gen-l10n 没有「合成包」了**：生成的代码在 `lib/l10n/app_localizations*.dart`（不提交），`import 'package:mosaic/l10n/l10n.dart';` 就行
 - **flutter_test 里真的读写文件**（模块 init 写数据目录等）在假时钟下不会自己完成，页面会一直停在「加载中」：用 `tester.runAsync` 放行（见 CONVENTIONS 第 6 节）
-- **VS 2026（MSVC 14.52）编译用了 C++/WinRT 的老插件会报 STL1011**（弃用的 `<experimental/coroutine>`），中文系统上还可能报 C4819。在 `windows/CMakeLists.txt` 里加开关绕过，写法见 ADR-0009（P2-3 加 audio_service_win 时要用到）
+- **VS 2026（MSVC 14.52）编译用了 C++/WinRT 的老插件会报 STL1011**（弃用的 `<experimental/coroutine>`），中文系统上还可能报 C4819。已经在 `windows/CMakeLists.txt` 里加了开关绕过（ADR-0009），别删
 - 发现新的「版本变化导致的坑」，就补充到这里
 
 ## 每次会话结束（必做）

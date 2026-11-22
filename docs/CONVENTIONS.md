@@ -59,6 +59,7 @@
 - 修 bug 时，能写回归测试就写
 - 架构守卫测试（`test/architecture_test.dart`）必须一直通过
 - widget 测试用的是假时钟：**真的读写文件**（模块 init、读数据目录）不会自己完成，要用 `tester.runAsync` 放行，每一步读写放行一轮（用 `test/helpers/io_harness.dart` 的 `settleIo`）
+- 用到播放器或系统媒体控制的测试：覆盖 `mediaPlayerFactoryProvider` 和 `mediaSessionProvider`，用 `test/helpers/fake_media.dart` 里不出声的 `FakeMediaPlayer` / `FakeMediaSession`（AI 端没有 libmpv）
 - 测试文件的位置和 `lib/` 对应：`lib/modules/music/domain/lrc_parser.dart` → `test/modules/music/domain/lrc_parser_test.dart`
 
 ## 7. 平台差异

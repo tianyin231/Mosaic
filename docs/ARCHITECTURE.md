@@ -201,8 +201,8 @@ class ModuleContext {
 | 命令 / 搜索 | 模块通过 `AppModule.commands` / `search` 提供，外壳在 `app/commands/` 汇总；命令面板和全局快捷键 | P1 ✅ |
 | 首页小组件 | 模块直接通过 `AppModule.homeWidgets` 提供，首页从 `enabledModulesProvider` 取，不需要单独的注册表 | P1 ✅ |
 | FileHandlerRegistry / FileOpener | 「用…打开」 | P1 定协议，P3 用起来 |
-| MediaEngine | 封装音视频播放引擎 | P2 |
-| MediaSessionService | 系统媒体控制（通知栏、锁屏、媒体键） | P2 |
+| MediaPlayer | 播放器接口（`core/services/media/media_player.dart`）：打开本地文件、播放暂停跳转音量、状态流。模块用 `ref.read(mediaPlayerFactoryProvider)()` 自己创建、自己释放；实现是 media_kit（`media_kit_player.dart`），libmpv 在第一次创建时才加载 | P2 ✅ |
+| MediaSession | 系统媒体控制（`media_session.dart`）：`show` 正在放的内容、`update` 播放状态、监听 `commands`（通知栏、锁屏、媒体卡片、媒体键、耳机线控）。整个 App 一个（`mediaSessionProvider`），实现是 audio_service（`system_media_session.dart`）。两者都由 `MediaBackend.start()` 在 main.dart 里准备好（ADR-0009） | P2 ✅ |
 | SecureStore | 加密存储 | P5 |
 
 ## 9. 依赖清单
@@ -225,9 +225,9 @@ class ModuleContext {
 | ~~flutter_acrylic~~ | 窗口材质：没人维护，改为自己写（ADR-0006） | P1 | 不用 |
 | hotkey_manager | 全局快捷键 | P1/P2 | 候选 |
 | drift、drift_flutter、drift_dev、build_runner | 数据库 | P2 | 计划 |
-| media_kit、media_kit_libs_audio | 播放引擎（ADR-0009；视频模块换 media_kit_libs_video） | P2 | 计划（P2-3 加） |
+| media_kit、media_kit_libs_audio | 播放引擎（ADR-0009；视频模块换 media_kit_libs_video） | P2 | 已用 |
 | ~~just_audio~~ | 播放引擎：Windows 上中文路径打不开（ADR-0009） | P2 | 不用 |
-| audio_service、audio_service_win | 系统媒体控制（安卓、Windows；Windows 编译要加两个开关，见 ADR-0009） | P2 | 计划（P2-3 加） |
+| audio_service、audio_service_win | 系统媒体控制（安卓、Windows；Windows 编译要加两个开关，见 ADR-0009） | P2 | 已用 |
 | ~~smtc_windows~~ | Windows 系统媒体控制：久未更新、要 Rust（ADR-0009） | P2 | 不用 |
 | audio_metadata_reader | 读取标签和封面（纯 Dart，ADR-0009） | P2 | 计划（P2-4 加） |
 | file_picker | 选择文件和文件夹（P1 用来选背景图，ADR-0007） | P1 | 已用 |

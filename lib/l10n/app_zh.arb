@@ -99,6 +99,10 @@
     "description": "模块名拿不到时的说法"
   },
   "shell_moduleFailedMessage": "可以点「重试」再试一次。如果一直不行，重启 App 试试。",
+  "shell_mediaChannelName": "媒体播放",
+  "@shell_mediaChannelName": {
+    "description": "安卓「设置 → 通知」里，播放控制通知的类别名"
+  },
   "design_saturation": "饱和度",
   "design_hue": "色相",
   "design_closeMenu": "关闭菜单",

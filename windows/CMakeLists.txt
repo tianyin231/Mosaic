@@ -53,6 +53,13 @@ add_subdirectory(${FLUTTER_MANAGED_DIR})
 add_subdirectory("runner")
 
 
+# audio_service_win uses C++/WinRT under C++17, which pulls
+# <experimental/coroutine>; MSVC 14.52 (VS 2026) turns that into error STL1011.
+# /utf-8 avoids C4819 (treated as error) for plugin sources that are not valid
+# in code page 936. Applies to plugins added below. See ADR-0009.
+add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
+add_compile_options(/utf-8)
+
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
 include(flutter/generated_plugins.cmake)
