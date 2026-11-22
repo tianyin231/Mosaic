@@ -6,7 +6,9 @@ plugins {
 
 android {
     namespace = "com.mosaic.mosaic"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android 14 要求用 Android SDK 37 编译（ADR-0010）。
+    // 只影响编译，不影响能装在哪些手机上（minSdk）和系统行为（targetSdk）
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

@@ -30,6 +30,7 @@ P2-4 要做曲库：选文件夹、在后台扫描、读标签和封面、存进
 - **sqlite3 3.x 在第一次编译时从 GitHub 下载预编译好的 SQLite**（通过 Dart 的 hooks 机制）。下载时会核对 sha256，被篡改的文件用不了。GitHub 访问不了时编译会失败（解决办法：配置 `hooks.user_defines.sqlite3.source` 用系统的 SQLite，或者换镜像，见 sqlite3 包的 `doc/hook.md`）
 - sqlite3_flutter_libs 0.6.0 被一起装进来，但它现在只是一个空壳（sqlite3 3.x 不再需要它），没有影响
 - audio_metadata_reader 读 MP3 时，`readMetadata` 会把「专辑艺人」（TPE2）当成艺人。我们读 MP3 时改用 `readAllMetadata` 自己取 TPE1 和 TPE2（`modules/music/data/tag_reader.dart`）
+- permission_handler_android 14 要求用 **Android SDK 37 编译**：`android/app/build.gradle.kts` 里 `compileSdk = 37`（Flutter 默认是 36）。只是编译用的 SDK，minSdk、targetSdk 不变。第一次编译时 Gradle 会自动下载 SDK 37
 - 改了表结构必须写迁移，并加迁移测试（铁律 6）。表结构的快照放在 `drift_schemas/`，用来做迁移测试
 
 ## 考虑过的其他方案
