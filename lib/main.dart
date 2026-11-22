@@ -15,11 +15,14 @@ import 'package:mosaic/core/services/app_paths.dart';
 import 'package:mosaic/core/services/settings/key_value_store.dart';
 import 'package:mosaic/core/services/settings/settings.dart';
 import 'package:mosaic/design/theme/font_licenses.dart';
+import 'package:mosaic/modules/demo/demo_module.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   setupLogging();
   registerFontLicenses();
+  // P2-1 技术验证（spike 分支）：示例模块只在调试版里有
+  if (kDebugMode) await DemoModule.initAudioSpike();
 
   // 启动前准备好：设置（一次性读进内存）、数据目录、模块清单
   final store = await SharedPrefsKeyValueStore.open();

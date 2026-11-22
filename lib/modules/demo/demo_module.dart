@@ -11,6 +11,8 @@ import 'package:mosaic/modules/demo/data/demo_init_log.dart';
 import 'package:mosaic/modules/demo/domain/demo_items.dart';
 import 'package:mosaic/modules/demo/ui/controllers/demo_controllers.dart';
 import 'package:mosaic/modules/demo/ui/demo_shortcuts.dart';
+import 'package:mosaic/modules/demo/spike/spike_audio_handler.dart';
+import 'package:mosaic/modules/demo/ui/pages/audio_spike_page.dart';
 import 'package:mosaic/modules/demo/ui/pages/demo_item_page.dart';
 import 'package:mosaic/modules/demo/ui/pages/demo_page.dart';
 import 'package:mosaic/modules/demo/ui/widgets/demo_counter_widget.dart';
@@ -37,12 +39,20 @@ class DemoModule extends AppModule {
   @override
   IconData get selectedIcon => AppIcons.starFill;
 
+  /// P2-1 技术验证（spike 分支）：启动时初始化播放器和系统媒体控制
+  static Future<void> initAudioSpike() => initAudioSpikeImpl();
+
   @override
   List<RouteBase> get routes => [
     GoRoute(
       path: '/demo',
       builder: (context, state) => const DemoPage(),
       routes: [
+        // P2-1 技术验证（spike 分支）
+        GoRoute(
+          path: 'audio',
+          builder: (context, state) => const AudioSpikePage(),
+        ),
         GoRoute(
           path: 'item/:itemId',
           builder: (context, state) =>

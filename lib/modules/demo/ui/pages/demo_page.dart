@@ -32,6 +32,17 @@ class DemoPage extends StatelessWidget {
         const _CounterGroup(),
         const _InitLogGroup(),
         const _ItemsGroup(),
+        // P2-1 技术验证（spike 分支）
+        SettingsGroup(
+          title: 'P2-1 技术验证',
+          children: [
+            SettingsRow(
+              label: '音频技术验证',
+              description: '对比 media_kit 和 just_audio，读标签和封面',
+              onTap: () => context.go('/demo/audio'),
+            ),
+          ],
+        ),
       ],
     );
   }
