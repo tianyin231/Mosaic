@@ -28,8 +28,8 @@
 ## 铁律
 
 1. **一次只做一个 ROADMAP 任务**（比如 P1-3）。做完、验证、记录之后，再开始下一个。
-2. **模块之间不能互相 import。** 模块只能依赖 `core/` 和 `design/`。模块之间要协作，就通过注册表（命令、文件处理器、首页小组件）或 `core/` 里的公共服务。
-3. **界面里不写死颜色、字号、间距、圆角、动画时长**，全部从 `design/` 的 tokens 里取。
+2. **模块之间不能互相 import。** 模块只能依赖 `core/`、`design/` 和 `l10n/`（界面文案）。模块之间要协作，就通过注册表（命令、文件处理器、首页小组件）或 `core/` 里的公共服务。
+3. **界面里不写死颜色、字号、间距、圆角、动画时长**，全部从 `design/` 的 tokens 里取；**界面文字也不写死**，放进 `lib/l10n/app_zh.arb`，用 `context.l10n.xxx`（CONVENTIONS 第 10 节）。
 4. **不凭记忆写第三方库的 API。** 以 `pubspec.lock` 里锁定的版本为准，不确定就去查官方文档或源码。
 5. **不擅自加依赖、不擅自改架构或技术选型。** 确实需要时，先向用户说明理由，用户同意后写 ADR（`docs/decisions/`）。
 6. **数据库结构有变动，必须写迁移（migration）**，绝不能让用户已有的数据丢失。
@@ -52,6 +52,8 @@
 - **window_manager 不要升到 0.6+**：新版改用 nativeapi，会在每个平台（包括安卓、AI 端跑测试的 Linux）编译一整套 C++，AI 端测试会全部失败。原因和以后怎么升级见 ADR-0006
 - **file_picker 13**：是静态方法 `FilePicker.pickFile(type: FileType.image)`（返回 `PlatformFile?`），再 `await file.readAsBytes()`。**不是**旧版的 `FilePicker.platform.pickFiles(withData: true)`（ADR-0007）
 - **ReorderableList**：`onReorder` 已弃用，用 `onReorderItem`（新位置已经扣掉了被拿走的那一项，直接 `removeAt` 再 `insert`）
+- **material_ui 自带 `GlobalMaterialLocalizations`**，和旧 `flutter_localizations` 里的同名类不是一个类型。MaterialApp 要用 `appLocalizationsDelegates`（`lib/l10n/l10n.dart`），**不要**用 gen-l10n 生成的 `AppLocalizations.localizationsDelegates`（ADR-0008）。测试里自己搭 MaterialApp 时也要传它，否则组件取文案会报错
+- **gen-l10n 没有「合成包」了**：生成的代码在 `lib/l10n/app_localizations*.dart`（不提交），`import 'package:mosaic/l10n/l10n.dart';` 就行
 - **flutter_test 里真的读写文件**（模块 init 写数据目录等）在假时钟下不会自己完成，页面会一直停在「加载中」：用 `tester.runAsync` 放行（见 CONVENTIONS 第 6 节）
 - 发现新的「版本变化导致的坑」，就补充到这里
 

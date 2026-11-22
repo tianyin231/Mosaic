@@ -87,8 +87,12 @@
 
 ## 10. 文案与国际化
 
-- 从 P1-11 开始，界面文案不再写死在代码里，统一放进 `lib/l10n/app_zh.arb`；先只做中文
-- key 加上模块前缀（见第 2 节）
+- 界面文案不写死在代码里，统一放进 `lib/l10n/app_zh.arb`，代码里用 `context.l10n.xxx`（`lib/l10n/l10n.dart`）；先只做中文（ADR-0008）
+- key 写成 `<前缀>_<名字>`：前缀是 `common`（大家共用的词）、`shell`（外壳）、`design`（设计组件）或模块 id，比如 `music_playAll`。测试会检查前缀
+- 带参数的用 ARB 的占位符（`"打开{module}"`），不要在代码里拼字符串；数量用 `{count}` 加 `int` 类型
+- 改了 ARB 后，`flutter pub get` / `flutter run` 会自动重新生成代码；生成的 `app_localizations*.dart` 不提交
+- 纯 Dart 的 `domain/` 不碰文案：返回枚举或数字，在 UI 层换成文字（例子：`modules/home/domain/greeting.dart` + `ui/home_texts.dart`）
+- 不用搬进 ARB 的：日志、给开发者看的异常和断言、调试版才有的开发页面、用户或模块的「内容」（歌名、文件名）
 - 文案风格：简短、口语化；按钮用动词（写「添加文件夹」，不写「确定」）
 
 ## 11. Git 提交

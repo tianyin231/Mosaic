@@ -39,7 +39,7 @@ lib/
     theme/                  AppTheme（生成主题）、AppTokens（ThemeExtension）、外观设置
     components/             基础组件（GlassPanel、AppButton……，清单见 DESIGN.md 第 14 节）
     icons/                  AppIcons：Phosphor 图标常量（由 tools/dev/icons/ 生成）
-  l10n/                     界面文案（ARB 文件）
+  l10n/                     界面文案：app_zh.arb（全部文案）、l10n.dart（context.l10n 和 delegates）；生成的 app_localizations*.dart 不提交（ADR-0008）
   modules/
     home/                   首页（小组件墙），核心模块，不能关闭
     settings/               设置，核心模块，不能关闭
@@ -76,19 +76,20 @@ modules/<id>/
 | 谁 | 可以 import | 不能 import |
 |---|---|---|
 | `app/` | 所有 | — |
-| `modules/A/` | `core/`、`design/`、自己内部 | **其他模块**、`app/` |
-| `design/` | `core/` | `modules/`、`app/` |
-| `core/` | 只用第三方包 | `design/`、`modules/`、`app/` |
+| `modules/A/` | `core/`、`design/`、`l10n/`、自己内部 | **其他模块**、`app/` |
+| `design/` | `core/`、`l10n/` | `modules/`、`app/` |
+| `core/` | 只用第三方包 | `design/`、`modules/`、`app/`、`l10n/`（core 不放界面文字） |
+| `l10n/` | 只用第三方包 | 本项目别的目录 |
 
 ## 4. 模块协议（P1-4 已实现，代码在 `lib/core/module/`）
 
 ```dart
 abstract class AppModule {
   /// 全局唯一：一个小写英文单词（可以带数字），定下来就永远不改。
-  /// 数据目录、设置的命名空间、路由前缀都依赖它。shell / app / core / design 是保留字
+  /// 数据目录、设置的命名空间、路由前缀、文案 key 前缀都依赖它。shell / app / core / design / common / l10n 是保留字
   String get id;
 
-  String title(BuildContext context);   // 显示名（P1-11 之后从 l10n 里取）
+  String title(BuildContext context);   // 显示名，从文案文件里取：context.l10n.music_title
   String? description(BuildContext context) => null;  // 一句话说明（设置页的模块列表里显示）
   IconData get icon;
   IconData get selectedIcon => icon;
@@ -218,7 +219,7 @@ class ModuleContext {
 | path_provider | 应用目录 | P0 | 已用 |
 | logging | 日志 | P0 | 已用 |
 | uuid | 生成 ID（v7） | P0 | 已用 |
-| flutter_localizations / intl | 国际化 | P1 | 计划 |
+| flutter_localizations / intl | 国际化（gen-l10n，ADR-0008） | P1 | 已用 |
 | ~~phosphor_flutter~~ | 图标：和 Flutter 3.50 不兼容，改为自带 Phosphor 字体（ADR-0005） | P1 | 不用 |
 | window_manager | 桌面窗口控制（0.5.x，不要升到 0.6+，原因见 ADR-0006） | P1 | 已用 |
 | screen_retriever | 判断屏幕位置（恢复窗口位置时用） | P1 | 已用 |
