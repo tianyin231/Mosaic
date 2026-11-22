@@ -84,6 +84,12 @@ bash tools/dev/pub.sh add <包名>     # 增删依赖：在镜像目录里跑，
 dart format lib test                 # 格式化可以直接在项目文件夹里跑
 ```
 
+**用户在 Windows 上测性能（每个阶段结束时）：**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File E:\codexwork\new\tools\perf\measure-baseline.ps1
+```
+
 **用户在 Windows 上：**
 
 ```bash

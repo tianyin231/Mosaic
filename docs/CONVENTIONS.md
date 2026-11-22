@@ -41,6 +41,9 @@
 - 频繁变化的部分（进度条、歌词）用 `RepaintBoundary` 隔离；进度这类高频状态用 `ValueListenable` 或 `select`，避免整页重建
 - 毛玻璃的使用规则见 DESIGN.md（同一屏最多 2 层）
 - 性能问题用 `flutter run --profile` 加 DevTools 定位，不靠猜
+- **性能基线**：每个阶段结束时在 Windows 上跑一次 `tools/perf/measure-baseline.ps1`（冷启动、安装包体积、空闲内存，手机连着会一起测），结果记进 PROGRESS 的「性能基线」表，和上一次比。
+  冷启动 = 引擎启动到第一帧画出来（`flutter run --profile --trace-startup`，不含系统创建进程的时间），取 3 次的中间值
+- **看掉帧**：`flutter run --profile` 后在终端里按 `P` 打开性能浮层，上下两条图（界面线程、绘制线程）的竖条不超过横线就是不掉帧
 
 ## 5. 错误处理与日志
 
