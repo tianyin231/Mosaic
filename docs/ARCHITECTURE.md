@@ -226,10 +226,11 @@ class ModuleContext {
 | ~~flutter_acrylic~~ | 窗口材质：没人维护，改为自己写（ADR-0006） | P1 | 不用 |
 | hotkey_manager | 全局快捷键 | P1/P2 | 候选 |
 | drift、drift_flutter、drift_dev、build_runner | 数据库 | P2 | 计划 |
-| media_kit 系列 / just_audio | 播放引擎 | P2 | 候选（P2-1 验证） |
-| audio_service | 系统媒体控制（安卓、苹果） | P2 | 候选 |
-| smtc_windows | Windows 系统媒体控制 | P2 | 候选 |
-| audio_metadata_reader / metadata_god | 读取标签和封面 | P2 | 候选 |
+| media_kit、media_kit_libs_audio | 播放引擎（ADR-0009；视频模块换 media_kit_libs_video） | P2 | 计划（P2-3 加） |
+| ~~just_audio~~ | 播放引擎：Windows 上中文路径打不开（ADR-0009） | P2 | 不用 |
+| audio_service、audio_service_win | 系统媒体控制（安卓、Windows；Windows 编译要加两个开关，见 ADR-0009） | P2 | 计划（P2-3 加） |
+| ~~smtc_windows~~ | Windows 系统媒体控制：久未更新、要 Rust（ADR-0009） | P2 | 不用 |
+| audio_metadata_reader | 读取标签和封面（纯 Dart，ADR-0009） | P2 | 计划（P2-4 加） |
 | file_picker | 选择文件和文件夹（P1 用来选背景图，ADR-0007） | P1 | 已用 |
 | pdfrx | PDF 渲染 | P3 | 候选 |
 | flutter_secure_storage | 安全存储 | P5 | 候选 |
