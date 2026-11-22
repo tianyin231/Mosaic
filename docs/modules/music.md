@@ -113,14 +113,14 @@
 
 | 表 | 主要字段 |
 |---|---|
-| `tracks` | `id`（本地自增）、`path`（唯一）、`folder`、`file_size`、`modified_at`、`title`、`artist`、`album_artist`、`album`、`disc_no`、`track_no`、`year`、`genre`、`duration_ms`、`bitrate`、`sample_rate`、`format`、`cover_key`、`has_embedded_lyrics`、`track_key`、`sort_title`、`sort_artist`、`added_at` |
-| `albums` | `id`、`title`、`artist`、`year`、`cover_key`、`track_count`、`duration_ms`、`sort_title`（扫描完重算，加快专辑网格） |
-| `artists` | `id`、`name`、`cover_key`、`album_count`、`track_count`、`sort_name` |
+| `tracks`（P2-4 已建，v1） | `id`（本地自增）、`path`（唯一）、`root`（属于哪个曲库文件夹）、`folder`、`file_size`、`modified_ms`、`title`、`artist`、`album_artist`、`album`、`disc_no`、`track_no`、`year`、`genre`、`duration_ms`、`bitrate`、`sample_rate`、`format`、`cover_file`、`has_lyrics`、`track_key`、`added_ms`。排序用的 `sort_title` / `sort_artist`（拼音）P2-5 加（迁移到 v2） |
+| `albums`（P2-5 再定要不要） | `id`、`title`、`artist`、`year`、`cover_file`、`track_count`、`duration_ms`、`sort_title`（扫描完重算，加快专辑网格；也可能直接从 `tracks` 分组查询，P2-5 实测一万首的速度再定） |
+| `artists`（同上） | `id`、`name`、`cover_file`、`album_count`、`track_count`、`sort_name` |
 
 - 没有标签时：标题用文件名，艺人和专辑显示「未知艺人」「未知专辑」
 - 专辑按「专辑艺人（没有就用艺人）+ 专辑名」归组，避免合辑被拆散
-- 封面：按图片内容的哈希去重（同一张专辑的歌只存一份），存成两种尺寸的缩略图：`covers/<哈希>_s.png`（128，列表用）、`covers/<哈希>_l.png`（768，专辑页和正在播放页用）。主色也算好存起来，正在播放页直接用
-- **`track_key`（跨设备认歌用，ADR-0003 第 4 条）**：`标题|艺人|专辑|时长（秒，四舍五入）`，统一小写、去掉首尾空格后取哈希。同一首歌在电脑和手机上路径不同，但 `track_key` 一样
+- 封面：按图片内容的指纹去重（同一张专辑的歌只存一份），P2-4 先存原图 `covers/<指纹>-<字节数>.<jpg|png…>`，显示时按显示尺寸解码。P2-5 测一万首的滚动，卡的话再生成小缩略图。主色 P2-7 再算
+- **`track_key`（跨设备认歌用，ADR-0003 第 4 条）**：`标题|艺人|专辑|时长（秒，四舍五入）`，统一小写、去掉首尾空格，**直接存这串文字**（不取哈希，出问题时看得懂）。同一首歌在电脑和手机上路径不同，但 `track_key` 一样
 
 **用户数据（遵守 ADR-0003：UUID v7 主键、UTC 毫秒时间、`created_at`/`updated_at`、软删除 `deleted_at`）：**
 

@@ -15,7 +15,7 @@ import 'package:mosaic/modules/video/video_module.dart';
 /// 首页固定在导航最上面、设置固定在最下面（`navPin`）。
 List<AppModule> builtInModules() => [
   const HomeModule(),
-  const MusicModule(),
+  MusicModule(),
   const FilesModule(),
   const VideoModule(),
   const AuthenticatorModule(),

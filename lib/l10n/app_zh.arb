@@ -165,6 +165,71 @@
   "home_widgetCrashed": "这个小组件出错了",
   "music_title": "音乐",
   "music_description": "本地音乐库、歌词、后台播放",
+  "music_emptyTitle": "还没有音乐",
+  "music_emptyMessage": "选择存放音乐的文件夹，Mosaic 会在后台把它们整理成曲库。只读取，不会改动你的文件。",
+  "music_addFolder": "添加音乐文件夹",
+  "music_chooseFolderTitle": "选择音乐文件夹",
+  "music_folderAdded": "已添加，正在扫描",
+  "music_folderAlreadyAdded": "这个文件夹已经在曲库里了",
+  "music_folderUnsupported": "这个位置读不了，请选手机存储或存储卡里的文件夹",
+  "music_trackCount": "{count} 首歌",
+  "@music_trackCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "music_scanning": "正在扫描曲库",
+  "music_scanFinding": "正在查找音乐文件…",
+  "music_scanProgress": "{done} / {total}",
+  "@music_scanProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "music_scanHint": "扫到的歌会先显示出来",
+  "music_scanFailed": "扫描出了问题，可以在设置里重新扫描",
+  "music_missingFolders": "{count} 个曲库文件夹找不到了（比如移动硬盘没插），里面的歌先保留着",
+  "@music_missingFolders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "music_unknownArtist": "未知艺人",
+  "music_unknownAlbum": "未知专辑",
+  "music_permissionTitle": "需要读取音乐的权限",
+  "music_permissionMessage": "Mosaic 要读取手机里的音乐文件才能整理曲库，只读取，不会改动或上传。你之前选了「不再询问」，请在系统设置里给 Mosaic 打开「音乐和音频」权限。",
+  "music_permissionDenied": "没有权限，读取不了音乐文件",
+  "music_openSettings": "去设置",
+  "music_noFolders": "还没有添加文件夹",
+  "music_removeFolder": "移除",
+  "music_folderRemoved": "已移除（文件没有删除）",
+  "music_rescan": "重新扫描",
+  "music_rescanStarted": "正在重新扫描",
+  "music_lastScan": "上次扫描：{time} · {count} 首",
+  "@music_lastScan": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "music_neverScanned": "还没有扫描过",
+  "music_autoScan": "打开时检查新歌",
+  "music_autoScanDescription": "每次打开音乐时，自动收录新加的歌、去掉已经删除的",
+  "music_folders": "曲库文件夹",
+  "music_foldersDescription": "移除文件夹只是不再收录，不会删除文件",
   "files_title": "文件",
   "files_description": "浏览和预览本地文件：图片、文本、PDF",
   "video_title": "视频",

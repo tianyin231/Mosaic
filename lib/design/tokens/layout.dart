@@ -106,3 +106,12 @@ abstract final class AppIconSizes {
   /// 手机导航
   static const double mobileNav = 24;
 }
+
+/// 列表里的小封面（音乐模块的歌曲行等，docs/modules/music.md 第 3 节）。
+abstract final class CoverSizes {
+  /// 电脑档列表
+  static const double listDesktop = 32;
+
+  /// 手机档列表
+  static const double listMobile = 44;
+}

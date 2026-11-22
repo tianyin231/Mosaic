@@ -57,6 +57,9 @@
 - **gen-l10n 没有「合成包」了**：生成的代码在 `lib/l10n/app_localizations*.dart`（不提交），`import 'package:mosaic/l10n/l10n.dart';` 就行
 - **flutter_test 里真的读写文件**（模块 init 写数据目录等）在假时钟下不会自己完成，页面会一直停在「加载中」：用 `tester.runAsync` 放行（见 CONVENTIONS 第 6 节）
 - **VS 2026（MSVC 14.52）编译用了 C++/WinRT 的老插件会报 STL1011**（弃用的 `<experimental/coroutine>`），中文系统上还可能报 C4819。已经在 `windows/CMakeLists.txt` 里加了开关绕过（ADR-0009），别删
+- **file_picker 13 选文件夹**：`getDirectoryPath` 已弃用，用 `FilePicker.pickDirectory()`（返回 `Uri`）。电脑上是 `file:` 地址；**安卓上是 `content://` 地址**，音乐模块用 `folderPathFromUri` 转成 `/storage/...` 路径（有读音频的权限才能按路径读）
+- **build_runner 2.17** 去掉了 `--delete-conflicting-outputs`（加了会警告），直接 `dart run build_runner build`
+- **sqlite3 3.x（drift 用）第一次编译时从 GitHub 下载 SQLite**，下载失败会编译不过（ADR-0010 有办法）
 - 发现新的「版本变化导致的坑」，就补充到这里
 
 ## 每次会话结束（必做）
@@ -83,6 +86,7 @@
 bash tools/dev/check.sh              # 格式检查 + flutter analyze + flutter test（在镜像目录里跑）
 bash tools/dev/check.sh test/xxx     # 只跑指定的测试
 bash tools/dev/pub.sh add <包名>     # 增删依赖：在镜像目录里跑，再把 pubspec.yaml / pubspec.lock 拷回项目
+bash tools/dev/gen.sh                # drift 代码生成（改了表结构后）：生成的文件要提交（ADR-0010）
 dart format lib test                 # 格式化可以直接在项目文件夹里跑
 ```
 
@@ -103,7 +107,7 @@ flutter run --profile -d windows   # 性能模式运行（测流畅度用）
 flutter analyze                    # 静态检查，必须 0 个问题
 flutter test                       # 运行全部测试
 dart format .                      # 格式化代码
-dart run build_runner build --delete-conflicting-outputs   # 生成代码（P2 引入 drift 之后才需要）
+# 生成的数据库代码已经提交，Windows 上不用跑 build_runner
 ```
 
 ## 文档地图

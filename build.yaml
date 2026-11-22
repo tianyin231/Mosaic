@@ -1,0 +1,10 @@
+# drift 的代码生成设置（ADR-0010）。运行：bash tools/dev/gen.sh
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          databases:
+            music_library: lib/modules/music/data/library_database.dart
+          schema_dir: drift_schemas/
+          test_dir: test/drift/

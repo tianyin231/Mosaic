@@ -11,6 +11,7 @@ abstract final class PlatformInfo {
   static bool get isWindows => !kIsWeb && Platform.isWindows;
   static bool get isMacOS => !kIsWeb && Platform.isMacOS;
   static bool get isLinux => !kIsWeb && Platform.isLinux;
+  static bool get isAndroid => !kIsWeb && Platform.isAndroid;
 
   /// 电脑系统（有可以拖动、缩放的窗口）
   static bool get isDesktop => isWindows || isMacOS || isLinux;

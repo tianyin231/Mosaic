@@ -85,6 +85,8 @@
 
 - 遵守 ADR-0003：UUID 主键、UTC 时间、`updated_at`、软删除
 - 每个模块用独立的数据库文件。改表结构时必须：升 `schemaVersion` + 写 migration + 写迁移测试
+- drift 生成的代码（`*.g.dart`）、表结构快照（`drift_schemas/`）、迁移测试辅助（`test/drift/`）**都提交**（ADR-0010）。AI 端改了表结构后运行 `bash tools/dev/gen.sh`，它会在镜像目录里跑 build_runner 和 `drift_dev make-migrations`，再把生成的文件拷回来
+- 数据库测试用内存数据库：`LibraryDatabase(NativeDatabase.memory())`（`package:drift/native.dart`）
 - 分清两种数据：
   - **用户数据**（歌单、收藏、2FA 条目、设置）：绝对不能丢，以后要同步
   - **缓存**（曲库索引、缩略图）：可以删掉重建，不参与同步

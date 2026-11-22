@@ -27,9 +27,9 @@ lib/
     dev/                    开发用页面（组件预览）：只在调试版登记到 devToolsProvider，从设置「关于」打开
   core/
     module/                 AppModule 协议、ModuleRegistry、ModuleContext、各种注册表
-    services/               公共服务（设置、文件、媒体、安全存储……）
+    services/               公共服务：设置 settings/、媒体 media/（播放器和系统媒体控制，ADR-0009）、背景图……
     platform/               平台差异封装（唯一允许出现 Platform.isXxx 的地方）：设备形态 form_factor.dart、
-                            系统判断 platform_info.dart、桌面窗口 window/（ADR-0006）
+                            系统判断 platform_info.dart、桌面窗口 window/（ADR-0006）、读音频的权限 audio_access.dart
     log/                    日志
     dev/                    devToolsProvider：调试版登记的开发页面（模块不用 import app/ 也能打开）
     app_info.dart           App 名字和版本号（测试检查它和 pubspec.yaml 一致）
@@ -43,7 +43,7 @@ lib/
   modules/
     home/                   首页（小组件墙），核心模块，不能关闭
     settings/               设置，核心模块，不能关闭
-    music/                  音乐
+    music/                  音乐（docs/modules/music.md）：data/ 里是数据库（drift）、扫描器、读标签
     files/                  文件
     video/                  视频
     authenticator/          2FA
@@ -176,7 +176,7 @@ class ModuleContext {
     background.png               用户选的背景图（缩小到最长边 1600 的副本，属于用户数据）
   modules/
     music/library.sqlite           drift 数据库
-    music/covers/                  封面缩略图缓存（可以删掉重建）
+    music/covers/                  封面（从标签里取出来，按内容去重；属于缓存，可以删掉重建）
     authenticator/vault.bin        加密文件
   logs/
 ```
