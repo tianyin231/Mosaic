@@ -23,7 +23,11 @@ abstract final class AppToast {
     Duration duration = AppMotion.toastDuration,
   }) {
     _current?.dismiss(immediately: true);
-    final overlay = Overlay.of(context, rootOverlay: true);
+    // context 可能就是最外层的导航栈本身（命令执行时拿到的就是它），它的浮层在它下面，
+    // 往上找不到，这时直接用导航栈自己的浮层
+    final overlay =
+        Overlay.maybeOf(context, rootOverlay: true) ??
+        Navigator.of(context, rootNavigator: true).overlay!;
     final handle = _ToastHandle();
     final entry = OverlayEntry(
       builder: (_) => _ToastView(

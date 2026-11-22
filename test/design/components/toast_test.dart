@@ -1,8 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/design/components/toast.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
+import 'package:mosaic/design/theme/app_theme.dart';
+import 'package:mosaic/design/theme/app_tokens.dart';
+import 'package:mosaic/design/theme/appearance.dart';
 import 'package:mosaic/design/tokens/motion.dart';
 
 import '../../helpers/theme_harness.dart';
@@ -53,5 +57,26 @@ void main() {
     await tester.tap(find.text('已保存'));
     await tester.pumpAndSettle();
     expect(find.text('已保存'), findsNothing);
+  });
+
+  testWidgets('传入的 context 是导航栈本身（命令执行时就是这样）也能显示', (tester) async {
+    final navigatorKey = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigatorKey,
+        theme: AppTheme.build(
+          brightness: Brightness.light,
+          settings: const AppearanceSettings(),
+          formFactor: FormFactor.desktop,
+          backdrop: WindowBackdrop.solid,
+        ),
+        home: const SizedBox(),
+      ),
+    );
+    AppToast.show(navigatorKey.currentContext!, '来自命令');
+    await tester.pumpAndSettle();
+    expect(find.text('来自命令'), findsOneWidget);
+    await tester.pump(AppMotion.toastDuration);
+    await tester.pumpAndSettle();
   });
 }
