@@ -3,9 +3,8 @@ import 'package:flutter/widgets.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
-import 'package:mosaic/modules/music/ui/widgets/player_bar.dart';
 
-/// 音乐模块页面的外框：能滚动、左右留页面边距、底部避开 Dock；最下面是播放条（P2-9 挪进外壳）。
+/// 音乐模块页面的外框：能滚动、左右留页面边距、底部避开 Dock 和迷你播放条（外壳加进了 padding）。
 ///
 /// [header] 是顶部不滚出去的部分之前的内容（标题等），[slivers] 是列表和网格。
 class MusicPageFrame extends StatelessWidget {
@@ -23,14 +22,7 @@ class MusicPageFrame extends StatelessWidget {
     final t = context.tokens;
     final inset = AppLayout.pageInset(t.formFactor);
     // SafeArea：手机布局下避开底部的 Dock（外壳把 Dock 的高度加进了 padding）
-    return SafeArea(
-      child: Column(
-        children: [
-          Expanded(child: _scroll(inset)),
-          const MusicPlayerBar(),
-        ],
-      ),
-    );
+    return SafeArea(child: _scroll(inset));
   }
 
   Widget _scroll(double inset) {

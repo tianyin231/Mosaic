@@ -13,6 +13,10 @@ import 'package:mosaic/design/tokens/spacing.dart';
 ///
 /// 同一时间只显示一个，新的会替换旧的。点一下可以提前关闭。读屏软件会自动读出来。
 abstract final class AppToast {
+  /// 外壳底部被挡住了多高（不含系统安全区），比如 Dock 加上迷你播放条。外壳负责更新。
+  /// 轻提示在最外层的浮层里，看不到外壳给页面加的底部留白，所以由外壳告诉它
+  static final ValueNotifier<double> shellBottomInset = ValueNotifier(0);
+
   static _ToastHandle? _current;
 
   /// 显示一条轻提示。
@@ -130,10 +134,13 @@ class _ToastViewState extends State<_ToastView>
     final sizes = ControlSizes.of(t.formFactor);
     final media = MediaQuery.of(context);
     final dock = AppLayout.navStyleFor(media.size.width) == NavStyle.dock;
-    // 手机布局下显示在 Dock 上方
+    // 手机布局下显示在 Dock 上方；有迷你播放条时在它上方
     final bottom =
         media.viewPadding.bottom +
-        (dock ? AppLayout.dockClearance : AppSpacing.xxl);
+        [
+          dock ? AppLayout.dockClearance : AppSpacing.xxl,
+          AppToast.shellBottomInset.value,
+        ].reduce((a, b) => a > b ? a : b);
     final curved = CurvedAnimation(
       parent: _anim,
       curve: AppMotion.standardCurve,

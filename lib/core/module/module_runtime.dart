@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:mosaic/core/module/module_context.dart';
 import 'package:mosaic/core/module/module_registry.dart';
 
@@ -17,6 +19,9 @@ class ModuleRuntime {
   final Map<String, Future<void>> _initializing = {};
   final Set<String> _ready = {};
 
+  /// 初始化好、或者被释放时通知（外壳据此显示 / 去掉模块的挂件，见 `moduleIsReadyProvider`）
+  final ValueNotifier<int> changes = ValueNotifier(0);
+
   /// 是否已经初始化完成
   bool isReady(String id) => _ready.contains(id);
 
@@ -33,6 +38,7 @@ class ModuleRuntime {
       context.dataDir.createSync(recursive: true);
       await module.init(context);
       _ready.add(id);
+      changes.value++;
       context.log.info('初始化完成');
     } catch (e, s) {
       // 去掉失败的记录，下次请求时重新初始化（removeWhere 不返回被删掉的 Future，不会被误当成没 await）
@@ -53,6 +59,7 @@ class ModuleRuntime {
       return;
     }
     _ready.remove(id);
+    changes.value++;
     final module = registry.byId(id);
     if (module == null) return;
     try {

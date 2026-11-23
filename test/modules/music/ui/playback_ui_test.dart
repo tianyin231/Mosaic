@@ -9,8 +9,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/app/app.dart';
 import 'package:mosaic/app/router.dart';
+import 'package:mosaic/app/shell/dock.dart';
 import 'package:mosaic/app/shell/side_nav.dart';
+import 'package:mosaic/core/module/module_providers.dart';
 import 'package:mosaic/core/platform/audio_access.dart';
+import 'package:mosaic/core/services/settings/key_value_store.dart';
 import 'package:mosaic/core/services/media/media_player.dart';
 import 'package:mosaic/core/services/media/media_session.dart';
 import 'package:mosaic/modules/home/home_module.dart';
@@ -57,12 +60,17 @@ void main() {
   });
 
   /// 打开音乐页并扫好曲库。歌曲按标题排：c、退潮以后、晚风停靠
+  /// [phone]：手机大小的屏幕（Dock 布局，播放条和 Dock 合在一起）；否则是 1280×900 的电脑窗口
   Future<ProviderContainer> pumpLibrary(
     WidgetTester tester, {
     bool animations = false,
+    bool phone = false,
+    KeyValueStore? store,
+    bool addLibrary = true,
   }) async {
     tester.view.physicalSize =
-        const Size(1280, 900) * tester.view.devicePixelRatio;
+        (phone ? const Size(400, 860) : const Size(1280, 900)) *
+        tester.view.devicePixelRatio;
     addTearDown(tester.view.resetPhysicalSize);
     // 正在放的那首有跳动的音量柱：关掉动画，不然 pumpAndSettle 停不下来
     if (!animations) {
@@ -80,6 +88,7 @@ void main() {
             MusicModule(openDatabase: (_) => memoryDb(), scanRunner: scanHere),
             const SettingsModule(),
           ],
+          store: store,
         ),
         audioAccessProvider.overrideWithValue(_Granted()),
         pickMusicFolderProvider.overrideWithValue(
@@ -94,6 +103,7 @@ void main() {
       UncontrolledProviderScope(container: container, child: const MosaicApp()),
     );
     await tester.pumpAndSettle();
+    if (!addLibrary) return container;
     container.read(routerProvider).go('/music');
     await settleIo(tester);
     await tester.tap(find.text('添加音乐文件夹'));
@@ -108,9 +118,8 @@ void main() {
   );
 
   testWidgets('手机：点一首就放，整个列表成了队列；播放条出现，点开是正在播放页', (tester) async {
-    final container = await pumpLibrary(tester);
-    expect(find.byType(MusicPlayerBar), findsOneWidget);
-    expect(inBar('c'), findsNothing); // 没放过歌：播放条不显示
+    final container = await pumpLibrary(tester, phone: true);
+    expect(find.byType(MusicPlayerBar), findsNothing); // 没放过歌：没有播放条
 
     await tester.tap(find.text('c'));
     await settleIo(tester);
@@ -170,7 +179,7 @@ void main() {
   });
 
   testWidgets('手机：「⋯」菜单里「下一首播放」；队列里能看到，能移出', (tester) async {
-    final container = await pumpLibrary(tester);
+    final container = await pumpLibrary(tester, phone: true);
     await tester.tap(find.text('c'));
     await settleIo(tester);
 
@@ -257,7 +266,7 @@ void main() {
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('手机：正在播放页从下面滑上来，封面从播放条飞到大图；往下拖跟手收起', (tester) async {
-    final container = await pumpLibrary(tester, animations: true);
+    final container = await pumpLibrary(tester, animations: true, phone: true);
     final player = container.read(musicPlayerProvider);
     final rows = [
       for (final t in container.read(libraryIndexProvider).value!.tracks) t.row,
@@ -327,7 +336,7 @@ void main() {
       .opacity;
 
   testWidgets('手机：「歌词」按钮切到歌词；当前行跟着播放高亮；点一行跳过去', (tester) async {
-    await pumpLibrary(tester);
+    await pumpLibrary(tester, phone: true);
     await tester.tap(find.text('晚风停靠'));
     await settleIo(tester);
     await tester.tap(inBar('晚风停靠'));
@@ -371,4 +380,86 @@ void main() {
     await settleIo(tester);
     expect(find.text('第一句'), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  group('迷你播放条在外壳里（P2-9）', () {
+    testWidgets('电脑：去了别的模块播放条还在；队列从右边滑出，侧栏不被盖住', (tester) async {
+      final container = await pumpLibrary(tester);
+      await tester.tap(find.text('c'));
+      await tester.pump(kDoubleTapMinTime);
+      await tester.tap(find.text('c'));
+      await settleIo(tester);
+
+      container.read(routerProvider).go('/home');
+      await settleIo(tester);
+      expect(inBar('c'), findsOneWidget);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(MusicPlayerBar),
+          matching: find.bySemanticsLabel('播放队列'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final queue = find.byType(QueueView);
+      expect(queue, findsOneWidget);
+      // 面板在右边，侧栏还在
+      expect(tester.getTopLeft(queue).dx, greaterThan(800));
+      expect(find.byType(Sidebar), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(queue, findsNothing);
+      // 关掉以后读屏能找到侧栏里的入口（内容区自己的导航栈不会把侧栏挡掉）
+      expect(find.bySemanticsLabel(RegExp('设置')), findsWidgets);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+    testWidgets('手机：播放条和 Dock 合在一起；往下滚收成一行，往上滚、点圆按钮恢复', (tester) async {
+      final container = await pumpLibrary(tester, phone: true);
+      await tester.tap(find.text('c'));
+      await settleIo(tester);
+      container.read(routerProvider).go('/settings');
+      await settleIo(tester);
+      expect(inBar('c'), findsOneWidget);
+
+      Finder dockLabel(String text) =>
+          find.descendant(of: find.byType(Dock), matching: find.text(text));
+      expect(dockLabel('首页'), findsOneWidget);
+
+      // 设置页够长，可以滚
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(dockLabel('首页'), findsNothing); // 收起：只剩圆按钮 + 播放条
+      expect(inBar('c'), findsOneWidget);
+
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 100));
+      await tester.pumpAndSettle();
+      expect(dockLabel('首页'), findsOneWidget);
+
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+      await tester.pumpAndSettle();
+      expect(dockLabel('首页'), findsNothing);
+      await tester.tap(find.bySemanticsLabel('模块导航').last);
+      await tester.pumpAndSettle();
+      expect(dockLabel('首页'), findsOneWidget);
+    });
+
+    testWidgets('上次关掉时队列里有歌：启动后不用打开音乐页，音乐模块也会在后台准备好', (tester) async {
+      final store = MemoryKeyValueStore();
+      await store.set('music.hasQueue', true);
+      final container = await pumpLibrary(
+        tester,
+        store: store,
+        addLibrary: false,
+      );
+      await settleIo(tester);
+      expect(container.read(moduleIsReadyProvider('music')), isTrue);
+      expect(container.read(moduleIsReadyProvider('settings')), isFalse);
+    });
+
+    testWidgets('没有播放记录时不提前初始化音乐', (tester) async {
+      final container = await pumpLibrary(tester, addLibrary: false);
+      await settleIo(tester);
+      expect(container.read(moduleIsReadyProvider('music')), isFalse);
+    });
+  });
 }

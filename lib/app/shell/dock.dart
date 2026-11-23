@@ -9,21 +9,43 @@ import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/controls.dart';
 import 'package:mosaic/design/tokens/layout.dart';
+import 'package:mosaic/design/tokens/motion.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/l10n/l10n.dart';
 
 /// 底部悬浮的玻璃 Dock（窗口宽度 < 600）：最多 5 个入口，再多就把后面的收进「更多」。
-class Dock extends StatelessWidget {
+///
+/// 有外壳挂件（[accessory]，比如迷你播放条）时和它合成一块玻璃：上面一行是挂件，下面是导航。
+/// [collapsed] 时整块收成一行：左边一个圆按钮（当前模块的图标，点了展开），右边是挂件。
+class Dock extends StatefulWidget {
   const Dock({
     super.key,
     required this.destinations,
     required this.current,
     required this.onSelect,
+    this.accessory,
+    this.collapsed = false,
+    this.onExpand,
   });
 
   final List<ShellDestination> destinations;
   final ShellDestination? current;
   final ValueChanged<ShellDestination> onSelect;
+  final Widget? accessory;
+  final bool collapsed;
+  final VoidCallback? onExpand;
+
+  @override
+  State<Dock> createState() => _DockState();
+}
+
+class _DockState extends State<Dock> {
+  // 挂件在「展开」「收起」两种排法之间搬家时保留状态
+  final _accessoryKey = GlobalKey();
+
+  List<ShellDestination> get destinations => widget.destinations;
+  ShellDestination? get current => widget.current;
+  ValueChanged<ShellDestination> get onSelect => widget.onSelect;
 
   @override
   Widget build(BuildContext context) {
@@ -37,32 +59,83 @@ class Dock extends StatelessWidget {
         : const <ShellDestination>[];
     const height = ControlSizes.dockItemHeight + ControlSizes.dockPadding * 2;
 
-    return Semantics(
-      container: true,
-      explicitChildNodes: true,
-      label: context.l10n.shell_moduleNav,
-      child: GlassPanel(
-        kind: GlassKind.bar,
-        radius: height / 2,
-        padding: const EdgeInsets.all(ControlSizes.dockPadding),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final d in visible)
+    final items = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final d in visible)
+          _DockItem(
+            label: d.label,
+            icon: d.id == current?.id ? d.selectedIcon : d.icon,
+            selected: d.id == current?.id,
+            onTap: () => onSelect(d),
+          ),
+        if (overflow)
+          _DockItem(
+            label: context.l10n.shell_more,
+            icon: AppIcons.dotsThree,
+            selected: hidden.any((d) => d.id == current?.id),
+            onTap: () => _showMore(context, hidden),
+          ),
+      ],
+    );
+    final accessory = widget.accessory;
+    if (accessory == null) {
+      return Semantics(
+        container: true,
+        explicitChildNodes: true,
+        label: context.l10n.shell_moduleNav,
+        child: GlassPanel(
+          kind: GlassKind.bar,
+          radius: height / 2,
+          padding: const EdgeInsets.all(ControlSizes.dockPadding),
+          child: items,
+        ),
+      );
+    }
+
+    final t = context.tokens;
+    final row = KeyedSubtree(
+      key: _accessoryKey,
+      child: SizedBox(height: AppLayout.dockAccessoryHeight, child: accessory),
+    );
+    final c = current;
+    final content = widget.collapsed
+        ? Row(
+            children: [
               _DockItem(
-                label: d.label,
-                icon: d.id == current?.id ? d.selectedIcon : d.icon,
-                selected: d.id == current?.id,
-                onTap: () => onSelect(d),
+                label: context.l10n.shell_moduleNav,
+                icon: c?.selectedIcon ?? AppIcons.squaresFour,
+                selected: false,
+                compact: true,
+                onTap: widget.onExpand ?? () {},
               ),
-            if (overflow)
-              _DockItem(
-                label: context.l10n.shell_more,
-                icon: AppIcons.dotsThree,
-                selected: hidden.any((d) => d.id == current?.id),
-                onTap: () => _showMore(context, hidden),
-              ),
-          ],
+              Expanded(child: row),
+            ],
+          )
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              row,
+              Center(child: items),
+            ],
+          );
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: AppLayout.dockMaxWidth),
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        label: context.l10n.shell_moduleNav,
+        child: GlassPanel(
+          kind: GlassKind.bar,
+          radius: t.radii.xl,
+          padding: const EdgeInsets.all(ControlSizes.dockPadding),
+          child: AnimatedSize(
+            duration: AppMotion.standard,
+            curve: AppMotion.standardCurve,
+            alignment: Alignment.bottomCenter,
+            child: content,
+          ),
         ),
       ),
     );
@@ -104,12 +177,16 @@ class _DockItem extends StatelessWidget {
     required this.icon,
     required this.selected,
     required this.onTap,
+    this.compact = false,
   });
 
   final String label;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
+
+  /// 只有图标的圆按钮（Dock 收起时代表导航）
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -135,26 +212,30 @@ class _DockItem extends StatelessWidget {
                 ? c.fill
                 : const Color(0x00000000),
             child: SizedBox(
-              width: ControlSizes.dockItemWidth,
+              width: compact
+                  ? ControlSizes.dockItemHeight
+                  : ControlSizes.dockItemWidth,
               height: ControlSizes.dockItemHeight,
               child: ExcludeSemantics(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(icon, size: AppIconSizes.mobileNav, color: fg),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.clip,
-                      style: t.text.caption.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: fg,
-                        height: 1,
+                child: compact
+                    ? Icon(icon, size: AppIconSizes.mobileNav, color: fg)
+                    : Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(icon, size: AppIconSizes.mobileNav, color: fg),
+                          const SizedBox(height: AppSpacing.xxs),
+                          Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.clip,
+                            style: t.text.caption.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: fg,
+                              height: 1,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
               ),
             ),
           ),

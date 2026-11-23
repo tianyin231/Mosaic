@@ -5,6 +5,7 @@ import 'package:mosaic/core/module/command.dart';
 import 'package:mosaic/core/module/home_widget.dart';
 import 'package:mosaic/core/module/module_context.dart';
 import 'package:mosaic/core/module/nav_child.dart';
+import 'package:mosaic/core/module/shell_accessory.dart';
 
 export 'package:mosaic/core/module/command.dart';
 export 'package:mosaic/core/module/command_palette_intent.dart';
@@ -83,6 +84,9 @@ abstract class AppModule {
   /// 只在这个模块是当前模块时展开。图标侧栏和手机布局里不显示，模块要在页面里自己放切换控件
   /// （判断办法：`AppLayout.navStyleFor(MediaQuery.sizeOf(context).width) != NavStyle.sidebar`）
   List<NavChild> navChildren(BuildContext context) => const [];
+
+  /// 外壳挂件（见 [ShellAccessory]）：放在所有页面上面的东西，比如音乐的迷你播放条。默认没有
+  ShellAccessory? get shellAccessory => null;
 
   /// 命令面板里的命令（见 [AppCommand]），默认没有。只在模块打开着时出现；带快捷键的在整个 App 里都能用。
   ///

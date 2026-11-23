@@ -31,3 +31,19 @@ final musicPlayerProvider = Provider<MusicPlayer>((ref) {
   ref.onDispose(() => unawaited(player.dispose()));
   return player;
 });
+
+/// 迷你播放条要不要显示：队列里有歌时显示（外壳挂件的 visible，P2-9）
+final musicBarVisibleProvider = NotifierProvider<_BarVisible, bool>(
+  _BarVisible.new,
+);
+
+class _BarVisible extends Notifier<bool> {
+  @override
+  bool build() {
+    final player = ref.watch(musicPlayerProvider);
+    void changed() => state = player.state.value.track != null;
+    player.state.addListener(changed);
+    ref.onDispose(() => player.state.removeListener(changed));
+    return player.state.value.track != null;
+  }
+}

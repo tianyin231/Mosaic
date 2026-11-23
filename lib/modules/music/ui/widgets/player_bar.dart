@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:mosaic/core/module/shell_accessory.dart';
 import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/pressable.dart';
@@ -10,6 +11,7 @@ import 'package:mosaic/design/components/surface.dart';
 import 'package:mosaic/design/components/toast.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
+import 'package:mosaic/design/tokens/controls.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/l10n/l10n.dart';
@@ -23,15 +25,18 @@ import 'package:mosaic/modules/music/ui/pages/now_playing_route.dart';
 import 'package:mosaic/modules/music/ui/widgets/queue_view.dart';
 import 'package:mosaic/modules/music/ui/widgets/track_cover.dart';
 
-/// 播放条（P2-6 先放在音乐页面底部；P2-9 挪进外壳，在所有页面都能看到）。
+/// 迷你播放条：音乐模块的外壳挂件（P2-9），在所有页面都能看到。
 ///
-/// - 电脑：毛玻璃条，左边封面和歌名，中间按钮和进度条，右边音量和队列
-/// - 手机：Dock 上方的一小条（封面、歌名、播放、下一首，顶上一条细进度线），点一下展开正在播放页
-/// - 电脑：点左边的封面和歌名打开正在播放页
+/// - [ShellAccessorySlot.desktopBar]：毛玻璃条，左边封面和歌名（点了打开正在播放页），
+///   中间按钮和进度条，右边音量和队列
+/// - [ShellAccessorySlot.dockRow]：和 Dock 合在一起的那一行（封面、歌名、播放、下一首，
+///   下边一条细进度线兼做和导航之间的分隔线），点一下展开正在播放页
 ///
-/// 队列是空的（没放过歌）时不显示。放不了的时候在这里弹提示。
+/// 队列是空的（没放过歌）时外壳不显示它。放不了的时候在这里弹提示。
 class MusicPlayerBar extends ConsumerStatefulWidget {
-  const MusicPlayerBar({super.key});
+  const MusicPlayerBar({super.key, required this.slot});
+
+  final ShellAccessorySlot slot;
 
   @override
   ConsumerState<MusicPlayerBar> createState() => _MusicPlayerBarState();
@@ -66,32 +71,25 @@ class _MusicPlayerBarState extends ConsumerState<MusicPlayerBar> {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
     final player = ref.watch(musicPlayerProvider);
     final library = ref.watch(musicLibraryProvider);
-    final mobile = t.formFactor == FormFactor.mobile;
-    final inset = mobile ? AppSpacing.sm : AppLayout.pageInset(t.formFactor);
     return PlayerStateBuilder(
       player: player,
       builder: (context, state) {
-        final track = state.track;
-        if (track == null) return const SizedBox.shrink();
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            inset,
-            AppSpacing.xs,
-            inset,
-            mobile ? AppSpacing.sm : AppSpacing.lg,
+        if (state.track == null) return const SizedBox.shrink();
+        return switch (widget.slot) {
+          ShellAccessorySlot.desktopBar => _DesktopBar(
+            player: player,
+            state: state,
+            library: library,
           ),
-          child: mobile
-              ? _MobileBar(
-                  player: player,
-                  state: state,
-                  library: library,
-                  coverKey: _coverKey,
-                )
-              : _DesktopBar(player: player, state: state, library: library),
-        );
+          ShellAccessorySlot.dockRow => _DockRow(
+            player: player,
+            state: state,
+            library: library,
+            coverKey: _coverKey,
+          ),
+        };
       },
     );
   }
@@ -145,17 +143,12 @@ class _DesktopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final track = state.track!;
+    final mobile = context.tokens.formFactor == FormFactor.mobile;
     return GlassPanel(
       kind: GlassKind.bar,
       radius: context.tokens.radii.lg,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.xs,
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minHeight: PlayerBarSizes.desktopHeight - AppSpacing.xs * 2,
-        ),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      child: SizedBox.expand(
         child: Row(
           children: [
             Expanded(
@@ -181,13 +174,16 @@ class _DesktopBar extends StatelessWidget {
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     TransportControls(
                       player: player,
                       state: state,
-                      playSize: PlayerBarSizes.playButton * 0.9,
+                      playSize: ControlSizes.desktop.buttonHeight,
                     ),
-                    ProgressBar(player: player, duration: state.duration),
+                    // 平板（手机档的控件更高）放不下进度条：只留按钮，进度在正在播放页里看
+                    if (!mobile)
+                      ProgressBar(player: player, duration: state.duration),
                   ],
                 ),
               ),
@@ -216,8 +212,8 @@ class _DesktopBar extends StatelessWidget {
   }
 }
 
-class _MobileBar extends StatelessWidget {
-  const _MobileBar({
+class _DockRow extends StatelessWidget {
+  const _DockRow({
     required this.player,
     required this.state,
     required this.library,
@@ -246,37 +242,11 @@ class _MobileBar extends StatelessWidget {
       onPressed: () => _open(context),
       pressScale: null,
       semanticLabel: context.l10n.music_openPlayer,
-      builder: (context, _) => GlassPanel(
-        kind: GlassKind.bar,
-        radius: t.radii.lg,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // 顶上的细进度线
-            RepaintBoundary(
-              child: ValueListenableBuilder<Duration>(
-                valueListenable: player.position,
-                builder: (context, p, _) => Align(
-                  alignment: Alignment.centerLeft,
-                  child: FractionallySizedBox(
-                    widthFactor: total > 0
-                        ? (p.inMilliseconds / total).clamp(0.0, 1.0)
-                        : 0,
-                    child: Container(
-                      height: AppSpacing.xxs,
-                      color: t.colors.accent,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.sm,
-                AppSpacing.xs,
-                AppSpacing.xs,
-                AppSpacing.sm,
-              ),
+      builder: (context, _) => Column(
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(left: AppSpacing.xs),
               child: Row(
                 children: [
                   KeyedSubtree(
@@ -293,8 +263,27 @@ class _MobileBar extends StatelessWidget {
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+          // 下边的细进度线，兼做和导航之间的分隔线
+          SizedBox(
+            height: AppSpacing.xxs,
+            child: ColoredBox(
+              color: t.colors.separator,
+              child: RepaintBoundary(
+                child: ValueListenableBuilder<Duration>(
+                  valueListenable: player.position,
+                  builder: (context, p, _) => FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: total > 0
+                        ? (p.inMilliseconds / total).clamp(0.0, 1.0)
+                        : 0,
+                    child: ColoredBox(color: t.colors.accent),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

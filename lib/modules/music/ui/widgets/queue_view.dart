@@ -11,6 +11,7 @@ import 'package:mosaic/design/components/surface.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/layout.dart';
+import 'package:mosaic/design/tokens/motion.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/music/data/library_database.dart';
@@ -22,10 +23,95 @@ import 'package:mosaic/modules/music/ui/widgets/level_meter.dart';
 import 'package:mosaic/modules/music/ui/widgets/player_controls.dart';
 import 'package:mosaic/modules/music/ui/widgets/track_cover.dart';
 
-/// 弹出播放队列（电脑上是居中的弹窗，手机上是 Sheet）。
-/// 电脑上从右边滑出的面板等 P2-9 迷你播放条挪进外壳时再做
-Future<void> showQueue(BuildContext context) =>
-    showAppSheet<void>(context, builder: (_) => const QueueView());
+/// 弹出播放队列：电脑上是从右边滑出的面板（只盖住内容区），手机上是 Sheet。
+Future<void> showQueue(BuildContext context) {
+  final narrow =
+      context.tokens.formFactor == FormFactor.mobile ||
+      AppLayout.navStyleFor(MediaQuery.sizeOf(context).width) == NavStyle.dock;
+  if (narrow) {
+    return showAppSheet<void>(context, builder: (_) => const QueueView());
+  }
+  final navigator = Navigator.of(context);
+  return navigator.push(
+    _QueuePanelRoute(
+      label: context.l10n.common_close,
+      themes: InheritedTheme.capture(from: context, to: navigator.context),
+    ),
+  );
+}
+
+/// 电脑：右边的队列面板（宽 [PlayerBarSizes.queueWidth]，浮层毛玻璃）。点外面、按 Esc 关闭
+class _QueuePanelRoute extends PopupRoute<void> {
+  _QueuePanelRoute({required this.label, required this.themes});
+
+  final String label;
+  final CapturedThemes themes;
+
+  @override
+  Color? get barrierColor => const Color(0x00000000);
+
+  @override
+  bool get barrierDismissible => true;
+
+  @override
+  String? get barrierLabel => label;
+
+  @override
+  Duration get transitionDuration => AppMotion.popover;
+
+  @override
+  Widget buildPage(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+  ) {
+    final t = context.tokens;
+    return themes.wrap(
+      Align(
+        alignment: Alignment.centerRight,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: SizedBox(
+            width: PlayerBarSizes.queueWidth,
+            height: double.infinity,
+            child: GlassPanel(
+              kind: GlassKind.popover,
+              radius: t.radii.xl,
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: const Align(
+                alignment: Alignment.topCenter,
+                child: QueueView(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: AppMotion.popoverCurve,
+    );
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final faded = FadeTransition(opacity: curved, child: child);
+    if (reduce) return faded;
+    return SlideTransition(
+      position: Tween(
+        begin: const Offset(0.3, 0),
+        end: Offset.zero,
+      ).animate(curved),
+      child: faded,
+    );
+  }
+}
 
 /// 播放队列：正在播放 + 接下来（可以拖动排序、移出、清空，点一首就放它）。
 class QueueView extends ConsumerWidget {

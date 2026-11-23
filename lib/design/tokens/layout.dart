@@ -32,6 +32,17 @@ abstract final class AppLayout {
   /// 手机 Dock 离屏幕底部（安全区以上）的距离
   static const double dockBottomGap = 16;
 
+  /// 外壳挂件（迷你播放条，P2-9）：电脑上浮在内容区底部的那一条有多高、离底部多远
+  static const double shellBarHeight = 64;
+  static const double shellBarBottomGap = 16;
+
+  /// 页面底部要给电脑挂件留出的空间（条 + 离底部的距离 + 和内容之间的一点空隙）
+  static const double shellBarClearance =
+      shellBarHeight + shellBarBottomGap + 8;
+
+  /// 手机：和 Dock 合在一起的挂件那一行有多高（不含中间 2 的分隔线 / 进度线）
+  static const double dockAccessoryHeight = 56;
+
   /// Dock 占掉的底部高度（Dock 本身 + 离底部的距离 + 一点余量）。
   /// 页面内容底部要留出这么多，才不会被 Dock 挡住（外壳会自动加到 MediaQuery 的 padding 里）
   static const double dockClearance =
@@ -133,9 +144,6 @@ abstract final class CoverSizes {
 
 /// 播放条（docs/modules/music.md 第 3 节「迷你播放条」）。
 abstract final class PlayerBarSizes {
-  /// 电脑播放条的高度
-  static const double desktopHeight = 64;
-
   /// 电脑播放条中间那一组（按钮 + 进度条）最宽多宽
   static const double controlsMaxWidth = 520;
 

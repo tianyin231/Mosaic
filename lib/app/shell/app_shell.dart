@@ -2,10 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/app/shell/background_layer.dart';
 import 'package:mosaic/app/shell/dock.dart';
+import 'package:mosaic/app/shell/shell_accessory_host.dart';
 import 'package:mosaic/app/shell/shell_destinations.dart';
 import 'package:mosaic/app/shell/side_nav.dart';
 import 'package:mosaic/app/shell/toolbar_search.dart';
@@ -16,8 +18,11 @@ import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/core/platform/shortcuts.dart';
 import 'package:mosaic/core/module/command_palette_intent.dart';
+import 'package:mosaic/core/module/shell_accessory.dart';
+import 'package:mosaic/design/components/toast.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/layout.dart';
+import 'package:mosaic/design/tokens/motion.dart';
 import 'package:mosaic/l10n/l10n.dart';
 
 /// 响应式外壳（DESIGN.md 第 9 节），**按窗口宽度**选导航方式，不按平台：
@@ -27,6 +32,8 @@ import 'package:mosaic/l10n/l10n.dart';
 /// - < 600：底部悬浮 Dock，页面内容自动在底部留出 Dock 的位置
 ///
 /// 窗口拖窄、拖宽时会自动切换，切换时各模块的页面状态不会丢。
+///
+/// 模块的外壳挂件（迷你播放条，P2-9）：电脑上浮在内容区底部，手机上和 Dock 合成一块。
 class AppShell extends ConsumerWidget {
   const AppShell({
     super.key,
@@ -52,6 +59,7 @@ class AppShell extends ConsumerWidget {
     final current = destinations
         .where((d) => d.branchIndex == navigationShell.currentIndex)
         .firstOrNull;
+    final accessory = ref.watch(activeShellAccessoryProvider);
 
     // 最底层是「窗口」（DESIGN.md 7.1）：有背景图就画背景图；窗口能透出桌面（云母、亚克力、透明）时
     // 不画底色，让系统材质露出来；否则是实色
@@ -62,11 +70,10 @@ class AppShell extends ConsumerWidget {
           final style = AppLayout.navStyleFor(constraints.maxWidth);
           if (style == NavStyle.dock) {
             final dock = _DockLayout(
-              dock: Dock(
-                destinations: destinations,
-                current: current,
-                onSelect: _select,
-              ),
+              destinations: destinations,
+              current: current,
+              onSelect: _select,
+              accessory: accessory,
               child: navigationShell,
             );
             // 电脑窗口拖窄成手机布局时，顶部还要留一条标题栏：拖动窗口、放窗口按钮
@@ -103,12 +110,19 @@ class AppShell extends ConsumerWidget {
               SizedBox(width: 1, child: ColoredBox(color: t.colors.separator)),
               Expanded(
                 child: _ContentSurface(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _Toolbar(title: current?.label ?? ''),
-                      Expanded(child: ClipRect(child: navigationShell)),
-                    ],
+                  child: ContentNavigator(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _Toolbar(title: current?.label ?? ''),
+                        Expanded(
+                          child: _BarLayout(
+                            accessory: accessory,
+                            child: ClipRect(child: navigationShell),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -117,10 +131,11 @@ class AppShell extends ConsumerWidget {
         },
       ),
     );
-    if (t.backdrop != WindowBackdrop.image) return shell;
+    final warm = ShellAccessoryWarmup(child: shell);
+    if (t.backdrop != WindowBackdrop.image) return warm;
     return Stack(
       fit: StackFit.expand,
-      children: [const BackgroundLayer(), shell],
+      children: [const BackgroundLayer(), warm],
     );
   }
 }
@@ -234,7 +249,6 @@ class _NarrowTitleBar extends ConsumerWidget {
   }
 }
 
-/// 手机布局：内容铺满，Dock 悬浮在底部。
 /// 内容区的底色（DESIGN.md 7.1 第 3 层：bg × (1 − 透明度)）。
 ///
 /// 整个内容区画一整块，**固定不动**：切换模块、推入新页面的动画只作用在页面内容上，
@@ -249,33 +263,135 @@ class _ContentSurface extends StatelessWidget {
       ColoredBox(color: context.tokens.colors.content, child: child);
 }
 
-class _DockLayout extends StatelessWidget {
-  const _DockLayout({required this.dock, required this.child});
+/// 电脑布局：页面铺满内容区，外壳挂件浮在底部（左右和页面内容对齐）。
+/// 有挂件时，告诉页面底部被挡住了多少（页面里的 SafeArea 自动避开）。
+class _BarLayout extends StatelessWidget {
+  const _BarLayout({required this.accessory, required this.child});
 
-  final Widget dock;
+  final ShellAccessory? accessory;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
+    final inset = AppLayout.pageInset(context.tokens.formFactor);
+    final a = accessory;
+    AppToast.shellBottomInset.value = a == null
+        ? 0
+        : AppLayout.shellBarClearance;
     return Stack(
       children: [
-        // 告诉页面底部被 Dock 挡住了多少：页面里的 SafeArea、列表的底部留白会自动避开
         Positioned.fill(
           child: MediaQuery(
             data: media.copyWith(
               padding: media.padding.copyWith(
-                bottom: media.padding.bottom + AppLayout.dockClearance,
+                bottom:
+                    media.padding.bottom +
+                    (a == null ? 0 : AppLayout.shellBarClearance),
               ),
             ),
             child: child,
           ),
         ),
         Positioned(
-          left: 0,
-          right: 0,
+          left: inset,
+          right: inset,
+          bottom: media.padding.bottom + AppLayout.shellBarBottomGap,
+          height: AppLayout.shellBarHeight,
+          child: AnimatedSwitcher(
+            duration: AppMotion.standard,
+            child: a == null
+                ? const SizedBox.shrink()
+                : KeyedSubtree(
+                    key: ObjectKey(a),
+                    child: a.build(context, ShellAccessorySlot.desktopBar),
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 手机布局：内容铺满，Dock 悬浮在底部；有外壳挂件时和 Dock 合成一块玻璃。
+/// 往下滚动页面时（有挂件才会）收成一行：左边一个圆按钮代表导航，右边是挂件；往上滚或者点圆按钮恢复。
+class _DockLayout extends StatefulWidget {
+  const _DockLayout({
+    required this.destinations,
+    required this.current,
+    required this.onSelect,
+    required this.accessory,
+    required this.child,
+  });
+
+  final List<ShellDestination> destinations;
+  final ShellDestination? current;
+  final ValueChanged<ShellDestination> onSelect;
+  final ShellAccessory? accessory;
+  final Widget child;
+
+  @override
+  State<_DockLayout> createState() => _DockLayoutState();
+}
+
+class _DockLayoutState extends State<_DockLayout> {
+  bool _collapsed = false;
+
+  bool _onScroll(UserScrollNotification n) {
+    if (widget.accessory == null || n.metrics.axis != Axis.vertical) {
+      return false;
+    }
+    final collapse = switch (n.direction) {
+      ScrollDirection.reverse => true,
+      ScrollDirection.forward => false,
+      ScrollDirection.idle => _collapsed,
+    };
+    if (collapse != _collapsed) setState(() => _collapsed = collapse);
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final a = widget.accessory;
+    // 留白按展开时的高度算：收起时不改，免得滚动时页面跳
+    final clearance =
+        AppLayout.dockClearance +
+        (a == null ? 0 : AppLayout.dockAccessoryHeight);
+    AppToast.shellBottomInset.value = clearance;
+    final collapsed = _collapsed && a != null;
+    return Stack(
+      children: [
+        // 告诉页面底部被 Dock 挡住了多少：页面里的 SafeArea、列表的底部留白会自动避开
+        Positioned.fill(
+          child: NotificationListener<UserScrollNotification>(
+            onNotification: _onScroll,
+            child: MediaQuery(
+              data: media.copyWith(
+                padding: media.padding.copyWith(
+                  bottom: media.padding.bottom + clearance,
+                ),
+              ),
+              child: widget.child,
+            ),
+          ),
+        ),
+        Positioned(
+          left: AppSpacing.sm,
+          right: AppSpacing.sm,
           bottom: media.viewPadding.bottom + AppLayout.dockBottomGap,
-          child: Center(child: dock),
+          child: Center(
+            child: Dock(
+              destinations: widget.destinations,
+              current: widget.current,
+              onSelect: widget.onSelect,
+              accessory: a == null
+                  ? null
+                  : a.build(context, ShellAccessorySlot.dockRow),
+              collapsed: collapsed,
+              onExpand: () => setState(() => _collapsed = false),
+            ),
+          ),
         ),
       ],
     );

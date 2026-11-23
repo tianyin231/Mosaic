@@ -16,6 +16,9 @@ abstract final class PlayerSettingKeys {
   static const shuffle = 'shuffle';
   static const repeat = 'repeat';
   static const volume = 'volume';
+
+  /// 播放队列里有没有歌（外壳据此决定启动时要不要提前准备迷你播放条，不用初始化模块就能读）
+  static const hasQueue = 'hasQueue';
 }
 
 /// 播放器的状态（界面显示用）。播放进度变得很快，单独放在 [MusicPlayer.position] 里。
@@ -184,6 +187,10 @@ class MusicPlayer {
 
   Future<void> _save() {
     final current = queue.current;
+    if ((settings.getBool(PlayerSettingKeys.hasQueue) ?? false) !=
+        (current != null)) {
+      unawaited(settings.setBool(PlayerSettingKeys.hasQueue, current != null));
+    }
     if (current == null) return store.save(null);
     return store.save(
       SavedPlayback(

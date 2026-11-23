@@ -7,11 +7,13 @@ import 'package:go_router/go_router.dart';
 
 import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/core/module/module_context.dart';
+import 'package:mosaic/core/module/shell_accessory.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/music/data/library_database.dart';
 import 'package:mosaic/modules/music/data/music_library.dart';
 import 'package:mosaic/modules/music/data/music_library_owner.dart';
+import 'package:mosaic/modules/music/data/music_player.dart';
 import 'package:mosaic/modules/music/ui/controllers/browse_providers.dart';
 import 'package:mosaic/modules/music/ui/pages/album_page.dart';
 import 'package:mosaic/modules/music/ui/pages/artist_page.dart';
@@ -19,8 +21,10 @@ import 'package:mosaic/modules/music/ui/pages/browse_page.dart';
 import 'package:mosaic/modules/music/ui/pages/folder_page.dart';
 import 'package:mosaic/modules/music/ui/widgets/browse_header.dart';
 import 'package:mosaic/modules/music/ui/widgets/music_settings_section.dart';
+import 'package:mosaic/modules/music/ui/widgets/player_bar.dart';
+import 'package:mosaic/modules/music/ui/controllers/player_providers.dart';
 
-/// 音乐模块（docs/modules/music.md）。P2-4 曲库；P2-5 浏览（歌曲 / 专辑 / 艺人 / 文件夹）。
+/// 音乐模块（docs/modules/music.md）。P2-4 曲库；P2-5 浏览；P2-6 播放；P2-7 正在播放页；P2-8 歌词；P2-9 迷你播放条。
 ///
 /// id `music` 是正式的，以后不改。
 class MusicModule extends AppModule implements MusicLibraryOwner {
@@ -117,6 +121,16 @@ class MusicModule extends AppModule implements MusicLibraryOwner {
         location: v.location,
       ),
   ];
+
+  /// 迷你播放条（P2-9）：电脑浮在内容区底部，手机和 Dock 合在一起。
+  /// 上次关 App 时队列里有歌，就在启动后提前初始化，让播放条早点出来
+  @override
+  ShellAccessory get shellAccessory => ShellAccessory(
+    visible: musicBarVisibleProvider,
+    build: (context, slot) => MusicPlayerBar(slot: slot),
+    initEarly: (context) =>
+        context.settings.getBool(PlayerSettingKeys.hasQueue) ?? false,
+  );
 
   @override
   Widget? buildSettingsSection(BuildContext context) =>

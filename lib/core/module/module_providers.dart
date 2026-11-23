@@ -45,6 +45,16 @@ final moduleRuntimeProvider = Provider<ModuleRuntime>((ref) {
   return runtime;
 });
 
+/// 某个模块**现在**是不是已经初始化好了。和 [moduleReadyProvider] 不同：watch 它**不会**触发初始化。
+/// 外壳用它决定要不要显示模块的挂件
+final moduleIsReadyProvider = Provider.family<bool, String>((ref, id) {
+  final runtime = ref.watch(moduleRuntimeProvider);
+  void changed() => ref.invalidateSelf();
+  runtime.changes.addListener(changed);
+  ref.onDispose(() => runtime.changes.removeListener(changed));
+  return runtime.isReady(id);
+});
+
 /// 某个模块是否已经初始化好。页面在显示前 watch 它（见 app/shell/module_gate.dart）。
 ///
 /// 模块被关掉再打开时会重新初始化。失败时不自动重试（避免反复报错），由用户点「重试」。
