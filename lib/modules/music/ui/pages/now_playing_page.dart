@@ -6,27 +6,22 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:mosaic/core/platform/form_factor.dart';
-import 'package:mosaic/design/components/button.dart';
-import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/motion.dart';
-import 'package:mosaic/design/tokens/spacing.dart';
-import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/music/data/library_database.dart';
 import 'package:mosaic/modules/music/data/music_library.dart';
-import 'package:mosaic/modules/music/data/music_player.dart';
 import 'package:mosaic/modules/music/ui/controllers/cover_palette_provider.dart';
 import 'package:mosaic/modules/music/ui/controllers/music_providers.dart';
 import 'package:mosaic/modules/music/ui/controllers/player_providers.dart';
+import 'package:mosaic/modules/music/ui/pages/now_playing_layout.dart';
 import 'package:mosaic/modules/music/ui/pages/now_playing_route.dart';
 import 'package:mosaic/modules/music/ui/widgets/now_playing_background.dart';
 import 'package:mosaic/modules/music/ui/widgets/player_controls.dart';
-import 'package:mosaic/modules/music/ui/widgets/queue_view.dart';
 import 'package:mosaic/modules/music/ui/widgets/track_cover.dart';
 
 /// 正在播放页（P2-7）：大封面，背景用封面的颜色；歌名、进度、按钮、音量。
-/// 不管浅色深色模式都是深底白字（路由里套了 ForcedDarkTheme）。歌词在 P2-8 加到右边 / 另一页。
+/// 不管浅色深色模式都是深底白字（路由里套了 ForcedDarkTheme）。歌词（P2-8）：宽的时候在右边，窄的时候和封面切换。
 class NowPlayingPage extends ConsumerStatefulWidget {
   const NowPlayingPage({super.key});
 
@@ -41,6 +36,11 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
   /// 大封面在页面里的位置（布局好以后量出来，飞的封面往这里飞）
   Rect? _coverTarget;
   bool _closing = false;
+
+  /// 窄的时候：显示歌词（不是封面）
+  bool _showLyrics = false;
+
+  void _toggleLyrics() => setState(() => _showLyrics = !_showLyrics);
 
   void _close() {
     if (_closing) return;
@@ -89,36 +89,42 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
         );
 
         Widget body = LayoutBuilder(
-          builder: (context, box) => Stack(
-            key: _pageKey,
-            children: [
-              Positioned.fill(child: NowPlayingBackground(palette: palette)),
-              SafeArea(
-                child: mobile
-                    ? _MobileLayout(
-                        player: player,
-                        state: state,
-                        cover: cover,
-                        onClose: _close,
-                      )
-                    : _DesktopLayout(
-                        player: player,
-                        state: state,
-                        cover: cover,
-                        onClose: _close,
-                      ),
-              ),
-              if (route?.coverRect != null && _coverTarget != null)
-                _FlyingCover(
-                  route: route!,
-                  origin: route.coverRect!,
-                  target: _coverTarget!,
-                  height: box.maxHeight,
-                  library: library,
-                  track: track,
+          builder: (context, box) {
+            final wide =
+                !mobile && box.maxWidth >= NowPlayingSizes.twoColumnMinWidth;
+            // 显示着歌词（封面不在）时没有地方可飞
+            final canFly =
+                route?.coverRect != null &&
+                _coverTarget != null &&
+                (wide || !_showLyrics);
+            return Stack(
+              key: _pageKey,
+              children: [
+                Positioned.fill(child: NowPlayingBackground(palette: palette)),
+                SafeArea(
+                  child: NowPlayingLayout(
+                    player: player,
+                    state: state,
+                    cover: cover,
+                    wide: wide,
+                    mobile: mobile,
+                    showLyrics: _showLyrics,
+                    onToggleLyrics: _toggleLyrics,
+                    onClose: _close,
+                  ),
                 ),
-            ],
-          ),
+                if (canFly)
+                  _FlyingCover(
+                    route: route!,
+                    origin: route.coverRect!,
+                    target: _coverTarget!,
+                    height: box.maxHeight,
+                    library: library,
+                    track: track,
+                  ),
+              ],
+            );
+          },
         );
 
         if (mobile && route != null) {
@@ -128,6 +134,12 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
                 route.dragUpdate((d.primaryDelta ?? 0) / context.size!.height),
             onVerticalDragEnd: (d) => route.dragEnd(d.primaryVelocity ?? 0),
             onVerticalDragCancel: () => route.dragEnd(0),
+            // 左右滑：在封面和歌词之间切换
+            onHorizontalDragEnd: (d) {
+              final v = d.primaryVelocity ?? 0;
+              if (v.abs() < NowPlayingSizes.dismissVelocity) return;
+              if ((v < 0) != _showLyrics) _toggleLyrics();
+            },
             child: body,
           );
         }
@@ -238,160 +250,6 @@ class _FlyingCover extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _TopButtons extends StatelessWidget {
-  const _TopButtons({required this.onClose, required this.mobile});
-
-  final VoidCallback onClose;
-  final bool mobile;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final close = AppIconButton(
-      icon: AppIcons.caretDown,
-      tooltip: l10n.music_collapse,
-      onPressed: onClose,
-    );
-    final queue = AppIconButton(
-      icon: AppIcons.queue,
-      tooltip: l10n.music_queue,
-      onPressed: () => unawaited(showQueue(context)),
-    );
-    return Row(
-      children: mobile
-          ? [close, const Spacer(), queue]
-          : [
-              const Spacer(),
-              queue,
-              const SizedBox(width: AppSpacing.xs),
-              close,
-            ],
-    );
-  }
-}
-
-/// 歌名、艺人、进度、按钮、音量（封面下面那一栏）
-class _Controls extends StatelessWidget {
-  const _Controls({required this.player, required this.state});
-
-  final MusicPlayer player;
-  final PlayerState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final track = state.track!;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(
-        maxWidth: NowPlayingSizes.controlsMaxWidth,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            track.title,
-            maxLines: 2,
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
-            style: t.text.title,
-          ),
-          const SizedBox(height: AppSpacing.xxs),
-          Text(
-            track.artist ?? context.l10n.music_unknownArtist,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: t.text.body.copyWith(color: t.colors.textSecondary),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          ProgressBar(player: player, duration: state.duration),
-          const SizedBox(height: AppSpacing.sm),
-          TransportControls(
-            player: player,
-            state: state,
-            playSize: NowPlayingSizes.playButton,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          VolumeControl(player: player, volume: state.volume, width: null),
-        ],
-      ),
-    );
-  }
-}
-
-class _MobileLayout extends StatelessWidget {
-  const _MobileLayout({
-    required this.player,
-    required this.state,
-    required this.cover,
-    required this.onClose,
-  });
-
-  final MusicPlayer player;
-  final PlayerState state;
-  final Widget cover;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.sm,
-        AppSpacing.xl,
-        AppSpacing.xl,
-      ),
-      child: Column(
-        children: [
-          _TopButtons(onClose: onClose, mobile: true),
-          const SizedBox(height: AppSpacing.lg),
-          Expanded(child: cover),
-          const SizedBox(height: AppSpacing.xl),
-          _Controls(player: player, state: state),
-        ],
-      ),
-    );
-  }
-}
-
-class _DesktopLayout extends StatelessWidget {
-  const _DesktopLayout({
-    required this.player,
-    required this.state,
-    required this.cover,
-    required this.onClose,
-  });
-
-  final MusicPlayer player;
-  final PlayerState state;
-  final Widget cover;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      child: Column(
-        children: [
-          _TopButtons(onClose: onClose, mobile: false),
-          Expanded(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: NowPlayingSizes.coverMax,
-                  maxHeight: NowPlayingSizes.coverMax,
-                ),
-                child: cover,
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          _Controls(player: player, state: state),
-        ],
-      ),
     );
   }
 }

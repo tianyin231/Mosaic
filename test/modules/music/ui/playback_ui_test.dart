@@ -51,6 +51,8 @@ void main() {
     a = writeTrack(music, 'a.mp3', '晚风停靠|林间信号|海岸线|232000|1').path;
     b = writeTrack(music, '专辑/b.flac', '退潮以后|林间信号|海岸线|251000|1').path;
     c = writeTrack(music, 'c.mp3', '|||').path;
+    // 晚风停靠有同名歌词，别的歌没有
+    writeTrack(music, 'a.lrc', '[00:01.00]第一句\n[00:05.00]第二句\n[00:09.00]第三句');
     engine = FakeMediaPlayer();
   });
 
@@ -311,4 +313,62 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(NowPlayingPage), findsNothing);
   });
+
+  /// 歌词这一行现在的不透明度（当前行 1，其他行变淡）
+  double lineOpacity(WidgetTester tester, String text) => tester
+      .widget<AnimatedOpacity>(
+        find
+            .ancestor(
+              of: find.text(text),
+              matching: find.byType(AnimatedOpacity),
+            )
+            .first,
+      )
+      .opacity;
+
+  testWidgets('手机：「歌词」按钮切到歌词；当前行跟着播放高亮；点一行跳过去', (tester) async {
+    await pumpLibrary(tester);
+    await tester.tap(find.text('晚风停靠'));
+    await settleIo(tester);
+    await tester.tap(inBar('晚风停靠'));
+    await settleIo(tester);
+    expect(find.text('第一句'), findsNothing); // 先显示封面
+
+    await tester.tap(find.bySemanticsLabel('歌词'));
+    await settleIo(tester);
+    expect(find.text('第一句'), findsOneWidget);
+
+    engine.emitPosition(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(lineOpacity(tester, '第二句'), 1);
+    expect(lineOpacity(tester, '第一句'), lessThan(1));
+
+    await tester.tap(find.text('第三句'));
+    await tester.pumpAndSettle();
+    expect(engine.calls, contains('seek 0:00:09.000000'));
+    expect(lineOpacity(tester, '第三句'), 1);
+
+    // 左右滑切回封面
+    await tester.fling(find.byType(NowPlayingPage), const Offset(400, 0), 1500);
+    await settleIo(tester);
+    expect(find.text('第一句'), findsNothing);
+  });
+
+  testWidgets('电脑宽窗口：歌词一直在右边；没有歌词时说明怎么加', (tester) async {
+    await pumpLibrary(tester);
+    await tester.tap(find.text('c'));
+    await tester.pump(kDoubleTapMinTime);
+    await tester.tap(find.text('c'));
+    await settleIo(tester);
+    await tester.tap(inBar('c'));
+    await settleIo(tester);
+    expect(find.text('没有找到歌词'), findsOneWidget);
+    expect(find.bySemanticsLabel('歌词'), findsNothing); // 不用切换按钮
+
+    await tester.tap(find.bySemanticsLabel('下一首'));
+    await settleIo(tester);
+    await tester.tap(find.bySemanticsLabel('下一首'));
+    await settleIo(tester);
+    expect(find.text('第一句'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 }

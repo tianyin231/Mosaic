@@ -55,6 +55,9 @@ abstract final class AppMotion {
   /// 正在播放页背景的色块缓慢流动，转一圈的时长
   static const Duration ambient = Duration(seconds: 24);
 
+  /// 用户自己滚动歌词以后，多久再自动跟着当前行滚
+  static const Duration lyricsResumeFollow = Duration(seconds: 3);
+
   /// 页面切换（模块内推入新页面）的时长：smooth 弹簧大约这么久停稳
   static const Duration page = Duration(milliseconds: 500);
 

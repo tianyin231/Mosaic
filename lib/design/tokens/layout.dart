@@ -169,4 +169,17 @@ abstract final class NowPlayingSizes {
   /// 手机上往下拖：拖过页面高度的这么多，或者松手时速度超过 [dismissVelocity]（逻辑像素/秒），就收起
   static const double dismissFraction = 0.25;
   static const double dismissVelocity = 700;
+
+  /// 内容区至少这么宽时，歌词放在右边一栏；窄了就和封面二选一（「歌词」按钮切换）
+  static const double twoColumnMinWidth = 820;
+
+  /// 歌词：当前这一行停在可见区域从上往下的这个位置
+  static const double lyricsAnchor = 0.35;
+
+  /// 歌词：不是当前行的缩小到多大、多透明
+  static const double lyricInactiveScale = 0.92;
+  static const double lyricInactiveOpacity = 0.4;
+
+  /// 歌词上下边缘淡出的高度（占可见区域的比例）
+  static const double lyricsFadeEdge = 0.12;
 }
