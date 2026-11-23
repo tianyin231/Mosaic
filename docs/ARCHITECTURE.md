@@ -243,6 +243,7 @@ class ModuleContext {
 | media_kit、media_kit_libs_audio | 播放引擎（ADR-0009；视频模块换 media_kit_libs_video） | P2 | 已用 |
 | ~~just_audio~~ | 播放引擎：Windows 上中文路径打不开（ADR-0009） | P2 | 不用 |
 | audio_service、audio_service_win | 系统媒体控制（安卓、Windows；Windows 编译要加两个开关，见 ADR-0009） | P2 | 已用 |
+| audio_session | 安卓的音频焦点：来电、别的 App 放声音、拔耳机时暂停，导航播报时压低音量（ADR-0011；本来就是 audio_service 的依赖，不增加体积） | P2 | 已用 |
 | ~~smtc_windows~~ | Windows 系统媒体控制：久未更新、要 Rust（ADR-0009） | P2 | 不用 |
 | audio_metadata_reader | 读取标签和封面（纯 Dart，ADR-0009） | P2 | 已用 |
 | file_picker | 选择文件和文件夹（P1 用来选背景图，ADR-0007） | P1 | 已用 |
