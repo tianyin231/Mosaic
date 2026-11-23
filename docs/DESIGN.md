@@ -268,6 +268,7 @@
 - 主题由 `AppTheme.build()` 生成，外观设置在 `appearanceProvider` 里，保存在 `shell` 命名空间（键名见 docs/modules/settings.md）。改设置用 `update()`（马上保存）；拖滑块的过程中用 `preview()`（只改界面），松手再 `update()`
 - 强调色的派生颜色：`accent`（色块）、`accentFill` + `onAccent`（按钮底色和文字）、`accentInk`（当文字或图标用）、`accentSoft`（选中底色）
 - App 最外层包了 `AppDefaults`（在 `MaterialApp.builder` 里），提供默认文字样式。我们不用 Material 的 Scaffold，少了它文字会显示成红字黄下划线
+- 不管浅色深色都要深底白字的页面（音乐的正在播放页）：外面套 `ForcedDarkTheme`（`design/theme/forced_dark_theme.dart`），里面照常用 `context.tokens`，拿到的就是深色的；强调色、圆角、密度还是用户的设置
 
 ## 14. 基础组件
 
