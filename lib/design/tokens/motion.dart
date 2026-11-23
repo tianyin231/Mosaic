@@ -49,6 +49,9 @@ abstract final class AppMotion {
   /// 轻提示（Toast）显示多久后自动消失
   static const Duration toastDuration = Duration(milliseconds: 2000);
 
+  /// 「正在播放」的跳动音量柱跳一个来回的时长
+  static const Duration levelMeter = Duration(milliseconds: 1000);
+
   /// 页面切换（模块内推入新页面）的时长：smooth 弹簧大约这么久停稳
   static const Duration page = Duration(milliseconds: 500);
 

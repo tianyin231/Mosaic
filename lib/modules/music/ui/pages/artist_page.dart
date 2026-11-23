@@ -13,6 +13,7 @@ import 'package:mosaic/modules/music/ui/pages/album_page.dart';
 import 'package:mosaic/modules/music/ui/pages/music_page_frame.dart';
 import 'package:mosaic/modules/music/ui/widgets/library_grids.dart';
 import 'package:mosaic/modules/music/ui/widgets/song_list.dart';
+import 'package:mosaic/modules/music/ui/widgets/track_actions.dart';
 import 'package:mosaic/modules/music/ui/widgets/track_cover.dart';
 
 /// 艺人页 `/music/artists/:artistId`：头像、名字、几张专辑几首歌；专辑网格 + 全部歌曲。
@@ -59,6 +60,7 @@ class ArtistPage extends ConsumerWidget {
         meta:
             '${l10n.music_metaAlbums(artist.albums.length)} · '
             '${l10n.music_metaSongs(artist.tracks.length)}',
+        actions: PlayAllButtons(tracks: artist.tracks),
       ),
       slivers: [
         section(l10n.music_viewAlbums),

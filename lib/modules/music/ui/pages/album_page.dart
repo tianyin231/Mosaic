@@ -18,6 +18,7 @@ import 'package:mosaic/modules/music/ui/music_routes.dart';
 import 'package:mosaic/modules/music/ui/pages/browse_page.dart';
 import 'package:mosaic/modules/music/ui/pages/music_page_frame.dart';
 import 'package:mosaic/modules/music/ui/widgets/song_list.dart';
+import 'package:mosaic/modules/music/ui/widgets/track_actions.dart';
 import 'package:mosaic/modules/music/ui/widgets/track_cover.dart';
 
 /// 专辑页 `/music/albums/:albumId`：大封面、专辑名、艺人、年份和时长；歌按碟号、曲号排，多碟时分组。
@@ -92,6 +93,7 @@ class DetailHeader extends StatelessWidget {
     this.subtitle,
     this.onSubtitle,
     required this.meta,
+    this.actions,
   });
 
   final Widget cover;
@@ -102,6 +104,9 @@ class DetailHeader extends StatelessWidget {
   final String? subtitle;
   final VoidCallback? onSubtitle;
   final String meta;
+
+  /// 「播放」「随机播放」
+  final Widget? actions;
 
   @override
   Widget build(BuildContext context) {
@@ -151,6 +156,7 @@ class DetailHeader extends StatelessWidget {
         textAlign: mobile ? TextAlign.center : TextAlign.start,
         style: t.text.callout.copyWith(color: t.colors.textSecondary),
       ),
+      if (actions != null) ...[const SizedBox(height: AppSpacing.lg), actions!],
     ];
 
     if (mobile) {
@@ -226,6 +232,7 @@ class _AlbumHeader extends ConsumerWidget {
           ? () => context.push(artistLocation(artistId))
           : null,
       meta: metaParts.join(' · '),
+      actions: PlayAllButtons(tracks: album.tracks, playLabel: l10n.music_play),
     );
   }
 }

@@ -1,0 +1,33 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:mosaic/core/module/module_providers.dart';
+import 'package:mosaic/core/services/media/media_player.dart';
+import 'package:mosaic/modules/music/data/music_library_owner.dart';
+import 'package:mosaic/modules/music/data/music_player.dart';
+import 'package:mosaic/modules/music/data/playback_store.dart';
+import 'package:mosaic/modules/music/ui/controllers/music_providers.dart';
+
+/// 音乐播放器（P2-6）。常驻：离开音乐页也接着放；模块关掉时跟着曲库一起释放。
+///
+/// 第一次用到时恢复上次的队列和位置（不开始放）。播放引擎等第一次真正播放时才创建。
+final musicPlayerProvider = Provider<MusicPlayer>((ref) {
+  final library = ref.watch(musicLibraryProvider);
+  final context = ref.watch(moduleContextProvider(musicModuleId));
+  final player = MusicPlayer(
+    // 用到时才读：测试里没有覆盖它时，不播放就不会出错
+    createEngine: () => ref.read(mediaPlayerFactoryProvider)(),
+    db: library.db,
+    settings: context.settings,
+    store: PlaybackStore(
+      File('${context.dataDir.path}${Platform.pathSeparator}playback.json'),
+      context.log,
+    ),
+    log: context.log,
+  );
+  unawaited(player.restore());
+  ref.onDispose(() => unawaited(player.dispose()));
+  return player;
+});

@@ -29,11 +29,11 @@ void main() {
       final q = queue(['a', 'b'])..jumpTo(1);
       expect(q.advance(), isNull);
 
-      q.repeat = RepeatMode.all;
+      q.repeat = LoopMode.all;
       expect(q.advance()!.item, 'a');
       expect(q.skipPrevious()!.item, 'b'); // 列表循环时「上一首」也能绕回去
 
-      q.repeat = RepeatMode.one;
+      q.repeat = LoopMode.one;
       expect(q.advance()!.item, 'b');
       expect(q.advance()!.item, 'b');
       // 单曲循环时用户点「下一首」还是会换歌
@@ -46,15 +46,15 @@ void main() {
       expect(q.hasNext, isTrue);
       q.skipNext();
       expect(q.hasNext, isFalse);
-      q.repeat = RepeatMode.all;
+      q.repeat = LoopMode.all;
       expect(q.hasNext, isTrue);
       expect(PlayQueue<String>().hasNext, isFalse);
     });
 
     test('循环方式按 关 → 列表 → 单曲 切换', () {
-      expect(RepeatMode.off.next, RepeatMode.all);
-      expect(RepeatMode.all.next, RepeatMode.one);
-      expect(RepeatMode.one.next, RepeatMode.off);
+      expect(LoopMode.off.next, LoopMode.all);
+      expect(LoopMode.all.next, LoopMode.one);
+      expect(LoopMode.one.next, LoopMode.off);
     });
   });
 
@@ -97,7 +97,7 @@ void main() {
     test('随机 + 列表循环：放完一轮重新打乱，刚放完的那首不会马上又放', () {
       final q = PlayQueue<String>(random: Random(5))
         ..replace(many, shuffle: true)
-        ..repeat = RepeatMode.all;
+        ..repeat = LoopMode.all;
       for (var i = 0; i < 19; i++) {
         q.advance();
       }

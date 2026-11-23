@@ -2,30 +2,21 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:mosaic/core/platform/form_factor.dart';
-import 'package:mosaic/design/components/list_tile.dart';
 import 'package:mosaic/design/components/pressable.dart';
-import 'package:mosaic/design/components/surface.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
-import 'package:mosaic/design/tokens/typography.dart';
 import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/music/data/library_index.dart';
-import 'package:mosaic/modules/music/data/music_library.dart';
 import 'package:mosaic/modules/music/ui/controllers/browse_providers.dart';
+import 'package:mosaic/modules/music/data/music_player.dart';
 import 'package:mosaic/modules/music/ui/controllers/music_providers.dart';
-import 'package:mosaic/modules/music/ui/widgets/track_cover.dart';
+import 'package:mosaic/modules/music/ui/controllers/player_providers.dart';
+import 'package:mosaic/modules/music/ui/widgets/song_row.dart';
 
-/// 时长显示成「3:52」；读不出来时是「--:--」
-String formatDuration(int ms) {
-  if (ms <= 0) return '--:--';
-  final s = (ms / 1000).round();
-  final h = s ~/ 3600;
-  final m = (s % 3600) ~/ 60;
-  final sec = (s % 60).toString().padLeft(2, '0');
-  return h > 0 ? '$h:${m.toString().padLeft(2, '0')}:$sec' : '$m:$sec';
-}
+export 'package:mosaic/modules/music/ui/widgets/song_row.dart'
+    show formatDuration;
 
 /// 歌曲列表（sliver）：电脑上是多列表格（表头可以点着排序），手机上是两行的列表。
 ///
@@ -61,23 +52,31 @@ class SongListSliver extends ConsumerWidget {
         ? row
         : cover + AppSpacing.xs * 2;
 
+    final player = ref.watch(musicPlayerProvider);
+
     final list = SliverFixedExtentList(
       itemExtent: extent,
       delegate: SliverChildBuilderDelegate((context, i) {
-        final track = tracks[i];
-        final number = trackNumbers ? track.row.trackNo : i + 1;
-        return mobile
-            ? _MobileSongRow(
-                track: track,
-                library: library,
-                showAlbum: showAlbum,
-              )
-            : _DesktopSongRow(
-                track: track,
-                library: library,
-                number: number,
-                showAlbum: showAlbum,
-              );
+        // 只有看得见的行在听播放状态（换歌、播放暂停时更新高亮和音量柱）
+        return ValueListenableBuilder<PlayerState>(
+          valueListenable: player.state,
+          builder: (context, state, _) {
+            final data = SongRowData(
+              list: tracks,
+              index: i,
+              library: library,
+              current: state.track?.path == tracks[i].row.path,
+              playing: state.playing,
+            );
+            return mobile
+                ? MobileSongRow(data: data, showAlbum: showAlbum)
+                : DesktopSongRow(
+                    data: data,
+                    number: trackNumbers ? tracks[i].row.trackNo : i + 1,
+                    showAlbum: showAlbum,
+                  );
+          },
+        );
       }, childCount: tracks.length),
     );
     if (mobile) return list;
@@ -90,15 +89,6 @@ class SongListSliver extends ConsumerWidget {
       ],
     );
   }
-}
-
-/// 电脑表格的列宽：序号、封面、标题、艺人、专辑、时长
-abstract final class _Cols {
-  static const double number = 28;
-  static const double duration = 52;
-  static const int title = 20;
-  static const int artist = 13;
-  static const int album = 13;
 }
 
 class _DesktopHeader extends ConsumerWidget {
@@ -159,7 +149,7 @@ class _DesktopHeader extends ConsumerWidget {
       child: Row(
         children: [
           SizedBox(
-            width: _Cols.number,
+            width: SongColumns.number,
             child: Text(
               l10n.music_columnNumber,
               textAlign: TextAlign.center,
@@ -172,162 +162,29 @@ class _DesktopHeader extends ConsumerWidget {
           const SizedBox(width: AppSpacing.md + CoverSizes.listDesktop),
           const SizedBox(width: AppSpacing.md),
           Expanded(
-            flex: _Cols.title,
+            flex: SongColumns.title,
             child: col(l10n.music_sortTitle, SongSort.title),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
-            flex: _Cols.artist,
+            flex: SongColumns.artist,
             child: col(l10n.music_sortArtist, SongSort.artist),
           ),
           if (showAlbum) ...[
             const SizedBox(width: AppSpacing.md),
             Expanded(
-              flex: _Cols.album,
+              flex: SongColumns.album,
               child: col(l10n.music_sortAlbum, SongSort.album),
             ),
           ],
           const SizedBox(width: AppSpacing.md),
           SizedBox(
-            width: _Cols.duration,
+            width: SongColumns.duration,
             child: col(l10n.music_sortDuration, SongSort.duration, end: true),
           ),
+          const SizedBox(width: SongColumns.more),
         ],
       ),
-    );
-  }
-}
-
-class _DesktopSongRow extends StatelessWidget {
-  const _DesktopSongRow({
-    required this.track,
-    required this.library,
-    required this.number,
-    required this.showAlbum,
-  });
-
-  final LibraryTrack track;
-  final MusicLibrary library;
-  final int? number;
-  final bool showAlbum;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final c = t.colors;
-    final l10n = context.l10n;
-    final r = track.row;
-    final secondary = t.text.callout.copyWith(color: c.textSecondary);
-    // P2-6 接上播放（双击播放、右键菜单）；现在只有悬停效果
-    return Pressable(
-      onPressed: () {},
-      pressScale: null,
-      semanticLabel: '${r.title}，${r.artist ?? l10n.music_unknownArtist}',
-      builder: (context, states) => AnimatedSurface(
-        stateKey: states.key,
-        radius: t.radii.md,
-        color: states.contains(WidgetState.hovered)
-            ? c.fill
-            : const Color(0x00000000),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          child: Row(
-            children: [
-              SizedBox(
-                width: _Cols.number,
-                child: Text(
-                  number == null ? '' : '$number',
-                  textAlign: TextAlign.center,
-                  style: secondary.copyWith(
-                    fontFeatures: AppTypography.tabularFigures,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              TrackCover(
-                file: r.coverFile == null
-                    ? null
-                    : library.coverFile(r.coverFile!),
-                size: CoverSizes.listDesktop,
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                flex: _Cols.title,
-                child: Text(
-                  r.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.text.callout.copyWith(fontWeight: FontWeight.w500),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                flex: _Cols.artist,
-                child: Text(
-                  r.artist ?? l10n.music_unknownArtist,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: secondary,
-                ),
-              ),
-              if (showAlbum) ...[
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  flex: _Cols.album,
-                  child: Text(
-                    r.album ?? l10n.music_unknownAlbum,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: secondary,
-                  ),
-                ),
-              ],
-              const SizedBox(width: AppSpacing.md),
-              SizedBox(
-                width: _Cols.duration,
-                child: Text(
-                  formatDuration(r.durationMs),
-                  textAlign: TextAlign.right,
-                  style: secondary.copyWith(
-                    fontFeatures: AppTypography.tabularFigures,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MobileSongRow extends StatelessWidget {
-  const _MobileSongRow({
-    required this.track,
-    required this.library,
-    required this.showAlbum,
-  });
-
-  final LibraryTrack track;
-  final MusicLibrary library;
-  final bool showAlbum;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final r = track.row;
-    final artist = r.artist ?? l10n.music_unknownArtist;
-    return AppListTile(
-      title: r.title,
-      subtitle: showAlbum
-          ? '$artist · ${r.album ?? l10n.music_unknownAlbum}'
-          : artist,
-      leading: TrackCover(
-        file: r.coverFile == null ? null : library.coverFile(r.coverFile!),
-        size: CoverSizes.listMobile,
-      ),
-      // P2-6 接上播放
-      onTap: () {},
     );
   }
 }

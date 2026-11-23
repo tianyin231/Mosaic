@@ -26,7 +26,7 @@ class PlayerState {
     this.playing = false,
     this.duration = Duration.zero,
     this.shuffle = false,
-    this.repeat = RepeatMode.off,
+    this.repeat = LoopMode.off,
     this.volume = 1,
     this.hasNext = false,
     this.queueVersion = 0,
@@ -39,7 +39,7 @@ class PlayerState {
   /// 这首的总时长（播放器还没打开文件时用标签里的时长）
   final Duration duration;
   final bool shuffle;
-  final RepeatMode repeat;
+  final LoopMode repeat;
   final double volume;
   final bool hasNext;
 
@@ -79,12 +79,12 @@ class MusicPlayer {
     Random? random,
   }) : queue = PlayQueue<TrackRow>(random: random) {
     queue.repeat =
-        RepeatMode.values
+        LoopMode.values
             .where(
               (m) => m.name == settings.getString(PlayerSettingKeys.repeat),
             )
             .firstOrNull ??
-        RepeatMode.off;
+        LoopMode.off;
     queue.setShuffle(settings.getBool(PlayerSettingKeys.shuffle) ?? false);
     state = ValueNotifier(
       PlayerState(

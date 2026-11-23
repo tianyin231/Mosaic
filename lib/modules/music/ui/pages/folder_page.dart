@@ -12,6 +12,7 @@ import 'package:mosaic/modules/music/ui/controllers/browse_providers.dart';
 import 'package:mosaic/modules/music/ui/music_routes.dart';
 import 'package:mosaic/modules/music/ui/pages/music_page_frame.dart';
 import 'package:mosaic/modules/music/ui/widgets/song_list.dart';
+import 'package:mosaic/modules/music/ui/widgets/track_actions.dart';
 
 /// 文件夹页 `/music/folders/open?path=...`：这一层的子文件夹 + 直接放在这里的歌。
 class FolderPage extends ConsumerWidget {
@@ -44,7 +45,15 @@ class FolderPage extends ConsumerWidget {
               ],
             ),
           ),
-        if (tracks.isNotEmpty) SongListSliver(tracks: tracks),
+        if (tracks.isNotEmpty) ...[
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: PlayAllButtons(tracks: tracks),
+            ),
+          ),
+          SongListSliver(tracks: tracks),
+        ],
         if (index != null && subfolders.isEmpty && tracks.isEmpty)
           MusicNotice(l10n.music_folderEmpty),
       ],

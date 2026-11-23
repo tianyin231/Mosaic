@@ -101,7 +101,7 @@ void main() {
     await p.playList(rows);
     await p.cycleRepeat();
     await p.cycleRepeat();
-    expect(p.state.value.repeat, RepeatMode.one);
+    expect(p.state.value.repeat, LoopMode.one);
     engine().emitCompleted();
     await pumpEventQueue();
     expect(engine().calls.where((c) => c == 'open ${rows[0].path}').length, 2);
@@ -171,7 +171,7 @@ void main() {
     final p2 = newPlayer();
     expect(p2.state.value.volume, 0.4);
     expect(p2.state.value.shuffle, isTrue);
-    expect(p2.state.value.repeat, RepeatMode.all);
+    expect(p2.state.value.repeat, LoopMode.all);
     await p2.playList(rows);
     expect(engine().calls, contains('volume 0.4'));
   });

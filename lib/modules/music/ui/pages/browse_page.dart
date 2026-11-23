@@ -18,6 +18,7 @@ import 'package:mosaic/modules/music/ui/widgets/add_music_folder.dart';
 import 'package:mosaic/modules/music/ui/widgets/browse_header.dart';
 import 'package:mosaic/modules/music/ui/widgets/library_grids.dart';
 import 'package:mosaic/modules/music/ui/widgets/song_list.dart';
+import 'package:mosaic/modules/music/ui/widgets/track_actions.dart';
 
 /// 「1,234 首 · 80 小时 20 分钟」里的时长部分
 String totalDuration(BuildContext context, int ms) {
@@ -107,7 +108,13 @@ class MusicBrowsePage extends ConsumerWidget {
       duration: AppMotion.standard,
       builder: (context, v, child) => Opacity(opacity: v, child: child),
       child: MusicPageFrame(
-        header: BrowseHeader(view: view, meta: meta),
+        header: BrowseHeader(
+          view: view,
+          meta: meta,
+          actions: view == MusicView.songs
+              ? PlayAllButtons(tracks: ref.watch(visibleSongsProvider))
+              : null,
+        ),
         slivers: slivers,
       ),
     );

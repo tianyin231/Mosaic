@@ -1,12 +1,12 @@
 import 'dart:math';
 
 /// 循环方式：关 → 列表循环 → 单曲循环（播放按钮旁边的循环键按这个顺序切换）。
-enum RepeatMode {
+enum LoopMode {
   off,
   all,
   one;
 
-  RepeatMode get next => values[(index + 1) % values.length];
+  LoopMode get next => values[(index + 1) % values.length];
 }
 
 /// 队列里的一项。同一首歌可以在队列里出现好几次，所以用 [id] 区分「哪一次」。
@@ -38,7 +38,7 @@ class PlayQueue<T> {
   bool _shuffle = false;
 
   /// 循环方式
-  RepeatMode repeat = RepeatMode.off;
+  LoopMode repeat = LoopMode.off;
 
   bool get shuffle => _shuffle;
   List<QueueEntry<T>> get original => List.unmodifiable(_original);
@@ -123,7 +123,7 @@ class PlayQueue<T> {
   /// 这首放完了，自动接下一首。返回接下来放哪一项；null 表示放完了（不循环时）
   QueueEntry<T>? advance() {
     if (isEmpty) return null;
-    if (repeat == RepeatMode.one) return current;
+    if (repeat == LoopMode.one) return current;
     return _forward();
   }
 
@@ -135,7 +135,7 @@ class PlayQueue<T> {
       _index++;
       return current;
     }
-    if (repeat == RepeatMode.off) return null;
+    if (repeat == LoopMode.off) return null;
     // 列表循环：回到开头；随机时重新打乱一遍（尽量不让刚放完的那首又排第一）
     if (_shuffle && _sequence.length > 1) {
       final last = _sequence.last;
@@ -154,15 +154,15 @@ class PlayQueue<T> {
       _index--;
       return current;
     }
-    if (repeat == RepeatMode.off) return null;
+    if (repeat == LoopMode.off) return null;
     _index = _sequence.length - 1;
     return current;
   }
 
   bool get hasNext =>
-      !isEmpty && (_index + 1 < _sequence.length || repeat != RepeatMode.off);
+      !isEmpty && (_index + 1 < _sequence.length || repeat != LoopMode.off);
 
-  bool get hasPrevious => !isEmpty && (_index > 0 || repeat != RepeatMode.off);
+  bool get hasPrevious => !isEmpty && (_index > 0 || repeat != LoopMode.off);
 
   /// 跳到 [sequence] 里的某一项（在队列面板里点了一首）
   QueueEntry<T>? jumpTo(int sequenceIndex) {

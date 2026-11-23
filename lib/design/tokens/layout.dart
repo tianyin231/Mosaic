@@ -125,4 +125,29 @@ abstract final class CoverSizes {
   /// 专辑页、艺人页顶部的大封面
   static const double detailDesktop = 208;
   static const double detailMobile = 232;
+
+  /// 播放条、播放控制面板里的封面
+  static const double playerBar = 44;
+  static const double playerSheet = 240;
+}
+
+/// 播放条（docs/modules/music.md 第 3 节「迷你播放条」）。
+abstract final class PlayerBarSizes {
+  /// 电脑播放条的高度
+  static const double desktopHeight = 64;
+
+  /// 电脑播放条中间那一组（按钮 + 进度条）最宽多宽
+  static const double controlsMaxWidth = 520;
+
+  /// 音量滑块的宽度
+  static const double volumeWidth = 96;
+
+  /// 进度条两头时间的宽度（放得下「1:23:45」）
+  static const double timeWidth = 44;
+
+  /// 播放 / 暂停按钮（比别的按钮大一点）
+  static const double playButton = 36;
+
+  /// 电脑上播放队列面板的宽度
+  static const double queueWidth = 320;
 }

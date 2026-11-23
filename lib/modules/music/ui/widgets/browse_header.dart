@@ -32,12 +32,20 @@ String musicViewLabel(BuildContext context, MusicView v) {
 
 /// 曲库页的头部：标题 + 数量、视图切换（没有完整侧栏时）、搜索框和排序、扫描状态。
 class BrowseHeader extends ConsumerStatefulWidget {
-  const BrowseHeader({super.key, required this.view, required this.meta});
+  const BrowseHeader({
+    super.key,
+    required this.view,
+    required this.meta,
+    this.actions,
+  });
 
   final MusicView view;
 
   /// 标题旁边的数量（「1,234 首 · 80 小时」）
   final String meta;
+
+  /// 「播放全部」「随机播放」（歌曲视图）
+  final Widget? actions;
 
   @override
   ConsumerState<BrowseHeader> createState() => _BrowseHeaderState();
@@ -125,6 +133,10 @@ class _BrowseHeaderState extends ConsumerState<BrowseHeader> {
           widget.meta,
           style: t.text.callout.copyWith(color: t.colors.textSecondary),
         ),
+        if (widget.actions != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          Align(alignment: Alignment.centerLeft, child: widget.actions),
+        ],
         if (switcher != null) ...[
           const SizedBox(height: AppSpacing.md),
           Align(alignment: Alignment.centerLeft, child: switcher),

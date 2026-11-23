@@ -116,9 +116,7 @@ class LibraryIndex {
     final albumInfo = <String, (String?, String?)>{};
     for (final t in tracks) {
       final artist = t.row.albumArtist ?? t.row.artist;
-      final key =
-          '${(artist ?? '').toLowerCase()}\u0001${(t.row.album ?? '').toLowerCase()}';
-      final id = idOf(key);
+      final id = albumIdOf(t.row);
       (albumMap[id] ??= []).add(t);
       albumInfo[id] ??= (t.row.album, artist);
     }
@@ -139,7 +137,7 @@ class LibraryIndex {
     final artistMap = <String, List<LibraryTrack>>{};
     final artistName = <String, String?>{};
     for (final t in tracks) {
-      final id = idOf((t.row.artist ?? '').toLowerCase());
+      final id = artistIdOf(t.row);
       (artistMap[id] ??= []).add(t);
       artistName[id] ??= t.row.artist;
     }
@@ -192,6 +190,18 @@ class LibraryIndex {
 
   /// 某张专辑 / 某位艺人的 id（和 build 里的算法一样）
   static String idOf(String key) => fingerprint(utf8.encode(key));
+
+  /// 这首歌属于哪张专辑（按「专辑艺人（没有就用艺人）+ 专辑名」归组）
+  static String albumIdOf(TrackRow row) {
+    final artist = row.albumArtist ?? row.artist;
+    return idOf(
+      '${(artist ?? '').toLowerCase()}\u0001${(row.album ?? '').toLowerCase()}',
+    );
+  }
+
+  /// 这首歌属于哪位艺人（按歌曲的「艺人」归组）
+  static String artistIdOf(TrackRow row) =>
+      idOf((row.artist ?? '').toLowerCase());
 
   /// [folder] 下面的一层子目录（里面或更深处有歌的），按名字排好。
   ///

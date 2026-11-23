@@ -178,6 +178,7 @@
 | popoverCurve | 曲线 | `cubic-bezier(0.32, 0.72, 0, 1)` | 开始快、结束很柔和 |
 | tooltipDelay | 时长 | 600ms | 鼠标停在图标按钮上多久显示文字提示 |
 | toastDuration | 时长 | 2000ms | 轻提示显示多久 |
+| levelMeter | 时长 | 1000ms 一个来回 | 「正在播放」的跳动音量柱（暂停时停住；减少动态效果时不跳） |
 
 - 换算成 Flutter 的 `SpringDescription(mass: 1, ...)`：
   `stiffness = (2π / 响应)²`，`damping = 4π × 阻尼比 / 响应`
