@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/pressable.dart';
-import 'package:mosaic/design/components/sheet.dart';
 import 'package:mosaic/design/components/surface.dart';
 import 'package:mosaic/design/components/toast.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
@@ -20,14 +19,15 @@ import 'package:mosaic/modules/music/data/music_player.dart';
 import 'package:mosaic/modules/music/ui/controllers/music_providers.dart';
 import 'package:mosaic/modules/music/ui/controllers/player_providers.dart';
 import 'package:mosaic/modules/music/ui/widgets/player_controls.dart';
-import 'package:mosaic/modules/music/ui/widgets/player_sheet.dart';
+import 'package:mosaic/modules/music/ui/pages/now_playing_route.dart';
 import 'package:mosaic/modules/music/ui/widgets/queue_view.dart';
 import 'package:mosaic/modules/music/ui/widgets/track_cover.dart';
 
 /// 播放条（P2-6 先放在音乐页面底部；P2-9 挪进外壳，在所有页面都能看到）。
 ///
 /// - 电脑：毛玻璃条，左边封面和歌名，中间按钮和进度条，右边音量和队列
-/// - 手机：Dock 上方的一小条（封面、歌名、播放、下一首，顶上一条细进度线），点开是播放控制面板
+/// - 手机：Dock 上方的一小条（封面、歌名、播放、下一首，顶上一条细进度线），点一下展开正在播放页
+/// - 电脑：点左边的封面和歌名打开正在播放页
 ///
 /// 队列是空的（没放过歌）时不显示。放不了的时候在这里弹提示。
 class MusicPlayerBar extends ConsumerStatefulWidget {
@@ -39,6 +39,9 @@ class MusicPlayerBar extends ConsumerStatefulWidget {
 
 class _MusicPlayerBarState extends ConsumerState<MusicPlayerBar> {
   StreamSubscription<PlaybackProblem>? _problems;
+
+  /// 手机上小封面的位置：正在播放页的大封面从这里飞出来
+  final _coverKey = GlobalKey();
 
   @override
   void initState() {
@@ -81,7 +84,12 @@ class _MusicPlayerBarState extends ConsumerState<MusicPlayerBar> {
             mobile ? AppSpacing.sm : AppSpacing.lg,
           ),
           child: mobile
-              ? _MobileBar(player: player, state: state, library: library)
+              ? _MobileBar(
+                  player: player,
+                  state: state,
+                  library: library,
+                  coverKey: _coverKey,
+                )
               : _DesktopBar(player: player, state: state, library: library),
         );
       },
@@ -151,12 +159,17 @@ class _DesktopBar extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: Row(
-                children: [
-                  _cover(library, track, CoverSizes.playerBar),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(child: _TrackTitle(track: track)),
-                ],
+              child: Pressable(
+                onPressed: () => unawaited(openNowPlaying(context)),
+                pressScale: null,
+                semanticLabel: context.l10n.music_openPlayer,
+                builder: (context, _) => Row(
+                  children: [
+                    _cover(library, track, CoverSizes.playerBar),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(child: _TrackTitle(track: track)),
+                  ],
+                ),
               ),
             ),
             const SizedBox(width: AppSpacing.lg),
@@ -208,11 +221,21 @@ class _MobileBar extends StatelessWidget {
     required this.player,
     required this.state,
     required this.library,
+    required this.coverKey,
   });
 
   final MusicPlayer player;
   final PlayerState state;
   final MusicLibrary library;
+  final GlobalKey coverKey;
+
+  void _open(BuildContext context) {
+    final box = coverKey.currentContext?.findRenderObject() as RenderBox?;
+    final rect = box == null || !box.hasSize
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
+    unawaited(openNowPlaying(context, coverRect: rect));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -220,9 +243,7 @@ class _MobileBar extends StatelessWidget {
     final track = state.track!;
     final total = state.duration.inMilliseconds;
     return Pressable(
-      onPressed: () => unawaited(
-        showAppSheet<void>(context, builder: (_) => const PlayerSheet()),
-      ),
+      onPressed: () => _open(context),
       pressScale: null,
       semanticLabel: context.l10n.music_openPlayer,
       builder: (context, _) => GlassPanel(
@@ -258,7 +279,10 @@ class _MobileBar extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  _cover(library, track, CoverSizes.playerBar),
+                  KeyedSubtree(
+                    key: coverKey,
+                    child: _cover(library, track, CoverSizes.playerBar),
+                  ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(child: _TrackTitle(track: track)),
                   TransportControls(

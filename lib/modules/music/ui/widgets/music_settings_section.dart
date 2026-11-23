@@ -13,7 +13,7 @@ import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/music/ui/controllers/music_providers.dart';
 import 'package:mosaic/modules/music/ui/widgets/add_music_folder.dart';
 
-/// 设置页里的「音乐」分区：曲库文件夹、重新扫描、打开时检查新歌（docs/modules/music.md 第 4 节）。
+/// 设置页里的「音乐」分区：曲库文件夹、重新扫描、打开时检查新歌、正在播放页的背景（docs/modules/music.md 第 4 节）。
 ///
 /// 打开设置页不会初始化音乐模块；点「添加」「移除」「重新扫描」时才初始化。
 class MusicSettingsSection extends ConsumerWidget {
@@ -84,6 +84,15 @@ class MusicSettingsSection extends ConsumerWidget {
             value: s.autoScan,
             semanticLabel: l10n.music_autoScan,
             onChanged: (v) => unawaited(ctl.setAutoScan(v)),
+          ),
+        ),
+        SettingsRow(
+          label: l10n.music_coverBackground,
+          description: l10n.music_coverBackgroundDescription,
+          trailing: AppSwitch(
+            value: s.coverBackground,
+            semanticLabel: l10n.music_coverBackground,
+            onChanged: (v) => unawaited(ctl.setCoverBackground(v)),
           ),
         ),
       ],

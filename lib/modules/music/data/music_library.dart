@@ -21,6 +21,9 @@ abstract final class MusicSettingKeys {
   /// 上次扫描完成的时间（UTC 毫秒）和当时的歌曲数，设置页显示用
   static const lastScanMs = 'lastScanMs';
   static const lastScanCount = 'lastScanCount';
+
+  /// 正在播放页用封面颜色做背景（关掉是深灰底），默认开
+  static const coverBackground = 'coverBackground';
 }
 
 /// 扫描状态（界面显示用）。

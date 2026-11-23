@@ -36,12 +36,14 @@ class MusicSettingsState {
   const MusicSettingsState({
     required this.folders,
     required this.autoScan,
+    required this.coverBackground,
     this.lastScanMs,
     this.lastScanCount,
   });
 
   final List<String> folders;
   final bool autoScan;
+  final bool coverBackground;
   final int? lastScanMs;
   final int? lastScanCount;
 }
@@ -71,6 +73,7 @@ class MusicSettingsController extends Notifier<MusicSettingsState> {
     return MusicSettingsState(
       folders: s.getStringList(MusicSettingKeys.folders) ?? const [],
       autoScan: s.getBool(MusicSettingKeys.autoScan) ?? true,
+      coverBackground: s.getBool(MusicSettingKeys.coverBackground) ?? true,
       lastScanMs: s.getInt(MusicSettingKeys.lastScanMs),
       lastScanCount: s.getInt(MusicSettingKeys.lastScanCount),
     );
@@ -111,6 +114,14 @@ class MusicSettingsController extends Notifier<MusicSettingsState> {
         .read(moduleContextProvider(musicModuleId))
         .settings
         .setBool(MusicSettingKeys.autoScan, value);
+    _reload();
+  }
+
+  Future<void> setCoverBackground(bool value) async {
+    await ref
+        .read(moduleContextProvider(musicModuleId))
+        .settings
+        .setBool(MusicSettingKeys.coverBackground, value);
     _reload();
   }
 }

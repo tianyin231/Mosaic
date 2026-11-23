@@ -1,12 +1,15 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart' show kDoubleTapMinTime, kSecondaryButton;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/app/app.dart';
 import 'package:mosaic/app/router.dart';
+import 'package:mosaic/app/shell/side_nav.dart';
 import 'package:mosaic/core/platform/audio_access.dart';
 import 'package:mosaic/core/services/media/media_player.dart';
 import 'package:mosaic/core/services/media/media_session.dart';
@@ -15,7 +18,11 @@ import 'package:mosaic/modules/music/music_module.dart';
 import 'package:mosaic/modules/music/ui/controllers/music_providers.dart';
 import 'package:mosaic/modules/music/ui/controllers/player_providers.dart';
 import 'package:mosaic/modules/music/ui/widgets/player_bar.dart';
-import 'package:mosaic/modules/music/ui/widgets/player_sheet.dart';
+import 'package:mosaic/design/tokens/motion.dart';
+import 'package:mosaic/modules/music/ui/controllers/browse_providers.dart';
+import 'package:mosaic/modules/music/ui/pages/now_playing_page.dart';
+import 'package:mosaic/modules/music/ui/pages/now_playing_route.dart';
+import 'package:mosaic/modules/music/ui/widgets/track_cover.dart';
 import 'package:mosaic/modules/music/ui/widgets/queue_view.dart';
 import 'package:mosaic/modules/settings/settings_module.dart';
 
@@ -48,14 +55,21 @@ void main() {
   });
 
   /// 打开音乐页并扫好曲库。歌曲按标题排：c、退潮以后、晚风停靠
-  Future<ProviderContainer> pumpLibrary(WidgetTester tester) async {
+  Future<ProviderContainer> pumpLibrary(
+    WidgetTester tester, {
+    bool animations = false,
+  }) async {
     tester.view.physicalSize =
         const Size(1280, 900) * tester.view.devicePixelRatio;
     addTearDown(tester.view.resetPhysicalSize);
     // 正在放的那首有跳动的音量柱：关掉动画，不然 pumpAndSettle 停不下来
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    if (!animations) {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+    }
     final container = ProviderContainer(
       overrides: [
         ...testAppOverrides(
@@ -91,7 +105,7 @@ void main() {
     matching: find.text(text),
   );
 
-  testWidgets('手机：点一首就放，整个列表成了队列；播放条出现，点开是控制面板', (tester) async {
+  testWidgets('手机：点一首就放，整个列表成了队列；播放条出现，点开是正在播放页', (tester) async {
     final container = await pumpLibrary(tester);
     expect(find.byType(MusicPlayerBar), findsOneWidget);
     expect(inBar('c'), findsNothing); // 没放过歌：播放条不显示
@@ -103,13 +117,14 @@ void main() {
     final player = container.read(musicPlayerProvider);
     expect([for (final e in player.queue.sequence) e.item.path], [c, b, a]);
 
-    // 点播放条 → 控制面板；下一首、暂停
+    // 点播放条 → 正在播放页；下一首、暂停
     await tester.tap(inBar('c'));
     await tester.pumpAndSettle();
-    expect(find.byType(PlayerSheet), findsOneWidget);
+    expect(find.byType(NowPlayingPage), findsOneWidget);
+    // 设置里的「用封面颜色做背景」默认开（测试里的封面不是真图片，取不出颜色，用深灰底）
     await tester.tap(
       find.descendant(
-        of: find.byType(PlayerSheet),
+        of: find.byType(NowPlayingPage),
         matching: find.bySemanticsLabel('下一首'),
       ),
     );
@@ -117,12 +132,39 @@ void main() {
     expect(engine.openedPath, b);
     await tester.tap(
       find.descendant(
-        of: find.byType(PlayerSheet),
+        of: find.byType(NowPlayingPage),
         matching: find.bySemanticsLabel('暂停'),
       ),
     );
     await tester.pumpAndSettle();
     expect(engine.isPlaying, isFalse);
+    expect(
+      find.descendant(
+        of: find.byType(NowPlayingPage),
+        matching: find.text('退潮以后'),
+      ),
+      findsOneWidget,
+    );
+
+    // 往下拖：收起
+    await tester.drag(find.byType(NowPlayingPage), const Offset(0, 500));
+    await tester.pumpAndSettle();
+    expect(find.byType(NowPlayingPage), findsNothing);
+    expect(inBar('退潮以后'), findsOneWidget);
+
+    // 轻轻拖一点：弹回去，不收起
+    await tester.tap(inBar('退潮以后'));
+    await tester.pumpAndSettle();
+    await tester.timedDrag(
+      find.byType(NowPlayingPage),
+      const Offset(0, 60),
+      const Duration(milliseconds: 600),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(NowPlayingPage), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('收起'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NowPlayingPage), findsNothing);
   });
 
   testWidgets('手机：「⋯」菜单里「下一首播放」；队列里能看到，能移出', (tester) async {
@@ -145,7 +187,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
-        of: find.byType(PlayerSheet),
+        of: find.byType(NowPlayingPage),
         matching: find.bySemanticsLabel('播放队列'),
       ),
     );
@@ -201,5 +243,72 @@ void main() {
       startsWith('/music/albums/'),
     );
     expect(find.text('播放'), findsWidgets);
+
+    // 点播放条左边的歌名 → 正在播放页（盖住内容区，侧栏还在）；Esc 收起
+    await tester.tap(inBar('c'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NowPlayingPage), findsOneWidget);
+    expect(find.byType(Sidebar), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(NowPlayingPage), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('手机：正在播放页从下面滑上来，封面从播放条飞到大图；往下拖跟手收起', (tester) async {
+    final container = await pumpLibrary(tester, animations: true);
+    final player = container.read(musicPlayerProvider);
+    final rows = [
+      for (final t in container.read(libraryIndexProvider).value!.tracks) t.row,
+    ];
+    // 开始放再暂停（播放时音量柱一直在跳，pumpAndSettle 停不下来，所以这里不等动画停）。
+    // 真的读写文件要放行一下真实时间
+    Future<void> letIoRun() async {
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+    }
+
+    unawaited(player.playList(rows));
+    await letIoRun();
+    expect(player.state.value.playing, isTrue);
+    unawaited(player.pause());
+    await letIoRun();
+    await tester.pumpAndSettle();
+
+    Finder covers() => find.descendant(
+      of: find.byType(NowPlayingPage),
+      matching: find.byType(TrackCover),
+    );
+    final rowsTitle = rows.first.title;
+    await tester.tap(inBar(rowsTitle));
+    await tester.pump();
+    await tester.pump(AppMotion.page ~/ 3);
+    await tester.pump();
+    final route = NowPlayingRoute.of(
+      tester.element(find.byType(NowPlayingPage)),
+    )!;
+    expect(route.progress, inExclusiveRange(0, 1));
+    expect(covers(), findsNWidgets(2)); // 大封面藏着，飞的那张在路上
+    await tester.pump(AppMotion.page);
+    await tester.pump(AppMotion.page);
+    expect(tester.binding.hasScheduledFrame, isFalse, reason: '还有动画在跑');
+    expect(route.progress, 1);
+    expect(covers(), findsOneWidget);
+
+    // 拖到一半：页面跟着手指
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(NowPlayingPage)),
+    );
+    await gesture.moveBy(const Offset(0, 20));
+    await gesture.moveBy(const Offset(0, 200));
+    await tester.pump();
+    expect(route.progress, inExclusiveRange(0.5, 1));
+    await gesture.moveBy(const Offset(0, 300));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(find.byType(NowPlayingPage), findsNothing);
+  });
 }

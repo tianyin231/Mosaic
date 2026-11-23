@@ -52,6 +52,9 @@ abstract final class AppMotion {
   /// 「正在播放」的跳动音量柱跳一个来回的时长
   static const Duration levelMeter = Duration(milliseconds: 1000);
 
+  /// 正在播放页背景的色块缓慢流动，转一圈的时长
+  static const Duration ambient = Duration(seconds: 24);
+
   /// 页面切换（模块内推入新页面）的时长：smooth 弹簧大约这么久停稳
   static const Duration page = Duration(milliseconds: 500);
 

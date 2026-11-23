@@ -151,3 +151,22 @@ abstract final class PlayerBarSizes {
   /// 电脑上播放队列面板的宽度
   static const double queueWidth = 320;
 }
+
+/// 正在播放页（docs/modules/music.md 第 3 节）。
+abstract final class NowPlayingSizes {
+  /// 封面最大多大
+  static const double coverMax = 360;
+
+  /// 暂停时封面缩到多大
+  static const double pausedCoverScale = 0.92;
+
+  /// 封面下面那一栏（歌名、进度、按钮、音量）最宽多宽
+  static const double controlsMaxWidth = 420;
+
+  /// 大的播放 / 暂停按钮
+  static const double playButton = 64;
+
+  /// 手机上往下拖：拖过页面高度的这么多，或者松手时速度超过 [dismissVelocity]（逻辑像素/秒），就收起
+  static const double dismissFraction = 0.25;
+  static const double dismissVelocity = 700;
+}

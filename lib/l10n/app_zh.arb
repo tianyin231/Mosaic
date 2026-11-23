@@ -345,7 +345,7 @@
   "music_upNextEmpty": "后面没有歌了",
   "music_removeFromQueue": "移出队列",
   "music_dragToReorder": "拖动排序",
-  "music_openPlayer": "打开播放控制",
+  "music_openPlayer": "打开正在播放",
   "music_cannotPlay": "放不了「{title}」，已跳过",
   "@music_cannotPlay": {
     "placeholders": {
@@ -355,6 +355,9 @@
     }
   },
   "music_engineFailed": "播放器没能加载，请重新打开 App 试试",
+  "music_coverBackground": "正在播放页用封面颜色",
+  "music_coverBackgroundDescription": "背景用封面里的颜色，缓慢流动；关掉就是深灰色",
+  "music_collapse": "收起",
   "files_title": "文件",
   "files_description": "浏览和预览本地文件：图片、文本、PDF",
   "video_title": "视频",
