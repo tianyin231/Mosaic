@@ -220,6 +220,10 @@ abstract final class AppIcons {
   static const IconData queue = IconData(0xe6ac, fontFamily: _regular);
   static const IconData queueFill = IconData(0xe6ac, fontFamily: _fill);
 
+  /// quotes
+  static const IconData quotes = IconData(0xe660, fontFamily: _regular);
+  static const IconData quotesFill = IconData(0xe660, fontFamily: _fill);
+
   /// repeat
   static const IconData repeat = IconData(0xe3f6, fontFamily: _regular);
   static const IconData repeatFill = IconData(0xe3f6, fontFamily: _fill);

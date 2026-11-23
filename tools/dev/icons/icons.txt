@@ -87,3 +87,4 @@ user
 sort-ascending
 sort-descending
 folder-simple-dashed
+quotes
