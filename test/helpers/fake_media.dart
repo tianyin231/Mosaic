@@ -48,10 +48,10 @@ class FakeMediaPlayer implements MediaPlayer {
   double get volume => _volume;
 
   @override
-  Future<void> open(String path, {bool play = true}) async {
-    calls.add('open $path');
+  Future<void> open(String path, {bool play = true, Duration? start}) async {
+    calls.add(start == null ? 'open $path' : 'open $path @$start');
     openedPath = path;
-    emitPosition(Duration.zero);
+    emitPosition(start ?? Duration.zero);
     if (play) emitPlaying(true);
   }
 

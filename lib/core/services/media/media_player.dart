@@ -34,8 +34,9 @@ abstract interface class MediaPlayer {
   /// 音量，0（静音）到 1（原始音量）
   double get volume;
 
-  /// 打开本地文件（绝对路径）。[play] 为 false 时只加载、停在开头（比如恢复上次的进度）
-  Future<void> open(String path, {bool play = true});
+  /// 打开本地文件（绝对路径）。[play] 为 false 时只加载、不开始放；
+  /// [start] 给了就从那个位置开始（恢复上次的进度）
+  Future<void> open(String path, {bool play = true, Duration? start});
 
   Future<void> play();
   Future<void> pause();

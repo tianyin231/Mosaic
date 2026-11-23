@@ -132,6 +132,21 @@ class LibraryDatabase extends _$LibraryDatabase {
     return (await q.getSingle()).read(count)!;
   }
 
+  /// 按路径查歌（恢复上次的播放队列用）。找不到的路径不在结果里
+  Future<Map<String, TrackRow>> tracksByPaths(List<String> paths) async {
+    final out = <String, TrackRow>{};
+    for (var i = 0; i < paths.length; i += 500) {
+      final part = paths.sublist(i, (i + 500).clamp(0, paths.length));
+      final rows = await (select(
+        tracks,
+      )..where((t) => t.path.isIn(part))).get();
+      for (final r in rows) {
+        out[r.path] = r;
+      }
+    }
+    return out;
+  }
+
   /// 全部歌曲（P2-4 的临时列表用；P2-5 换成按视图查询）
   Stream<List<TrackRow>> watchAll() => (select(
     tracks,

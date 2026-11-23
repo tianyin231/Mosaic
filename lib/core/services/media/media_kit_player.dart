@@ -44,8 +44,8 @@ class MediaKitPlayer implements MediaPlayer {
   double get volume => _player.state.volume / 100;
 
   @override
-  Future<void> open(String path, {bool play = true}) =>
-      _player.open(Media(path), play: play);
+  Future<void> open(String path, {bool play = true, Duration? start}) =>
+      _player.open(Media(path, start: start), play: play);
 
   @override
   Future<void> play() => _player.play();
