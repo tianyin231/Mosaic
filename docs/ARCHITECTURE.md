@@ -135,8 +135,15 @@ class ModuleContext {
 `NavChild`（core/module/nav_child.dart）：名字、图标、地址。只在**完整侧栏**里、这个模块是当前模块时，缩进显示在模块下面；
 当前地址等于子项地址或在它下面时选中（这时模块那一行只变色、不画选中底色）。图标侧栏和手机上不显示，模块要在页面里自己放切换控件。
 
+**外壳挂件（P2-9 已实现）：** `ShellAccessory? get shellAccessory => null;`
+`ShellAccessory`（core/module/shell_accessory.dart）：`visible`（一个 provider，模块初始化好以后外壳才 watch 它）、`build(context, slot)`、`initEarly(ModuleContext)`（只读设置，决定启动后要不要在后台提前初始化模块）。
+`slot` 是 `desktopBar`（电脑：内容区底部浮着的一条，挂件自己画玻璃）或 `dockRow`（手机：和 Dock 合成一块的那一行，玻璃由外壳画）。
+外壳只显示第一个可见的挂件，并把它占的高度加进页面的 MediaQuery padding（页面用 SafeArea 就能避开）。
+**外壳不会为了显示挂件去初始化模块**（用 `moduleIsReadyProvider` 判断，watch 它不会触发初始化）。
+- 电脑布局的内容区（工具栏 + 页面 + 挂件）外面套了一个**内容区自己的导航栈**（`app/shell/shell_accessory_host.dart` 的 `ContentNavigator`）：从挂件里 `Navigator.of(context).push(...)` 推的页面只盖住内容区，侧栏还在（音乐的正在播放页、队列面板）。页面里的 `Navigator.of(context)` 拿到的还是各模块自己的导航栈。它最底下那一页故意用 `OverlayRoute`（不带遮罩），否则会把侧栏从读屏里挡掉
+
 **以后的任务会继续给 AppModule 加可选能力**（都有默认实现，已有模块不用改）：
-「用…打开」`fileHandlers`（P3）、外壳挂件 `buildShellAccessory`（P2，迷你播放条）。ModuleContext 也会加上 FileOpener、CommandBus。
+「用…打开」`fileHandlers`（P3）。ModuleContext 也会加上 FileOpener、CommandBus。
 
 **模块的生命周期：** 已注册（编译进 App）→ 已启用（用户开关，持久化保存）→ 已初始化（第一次进入它的页面，或首页小组件第一次需要它时）
 
@@ -146,7 +153,8 @@ class ModuleContext {
 | `ModuleLayout`（`moduleLayoutProvider`） | 用户的顺序和开关，存在 `shell.moduleOrder`、`shell.disabledModules`；新模块排最后，已删除的模块忽略，核心模块永远打开。设置页拖动排序用 `setOrder()` |
 | `enabledModulesProvider` | 打开着的模块，按用户顺序。导航、首页、命令面板从这里取 |
 | `ModuleRuntime`（`moduleRuntimeProvider`） | 懒初始化（同时多次请求只初始化一次，失败可重试），模块被关掉时 dispose，App 退出时全部 dispose |
-| `moduleReadyProvider(id)` | 页面显示前等模块初始化好（`app/shell/module_gate.dart` 用它） |
+| `moduleReadyProvider(id)` | 页面显示前等模块初始化好（`app/shell/module_gate.dart` 用它）。**watch 它会触发初始化** |
+| `moduleIsReadyProvider(id)` | 模块现在是不是已经初始化好了（`ModuleRuntime.changes` 一变就更新）；watch 它**不会**触发初始化，外壳挂件用它 |
 
 - 禁用的模块：不出现在导航里、不初始化、它的路由重定向到首页、它的小组件和命令都不显示
 - 「懒加载」指的是**运行时延迟初始化**，不是动态加载代码（原因见 ADR-0002）

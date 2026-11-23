@@ -62,6 +62,8 @@
 - **sqlite3 3.x（drift 用）第一次编译时从 GitHub 下载 SQLite**，下载失败会编译不过（ADR-0010 有办法）
 - **go_router 的 `NoTransitionPage` / 自定义的 `CustomTransitionPage` 不会在被盖住时让开**：我们的页面没有底色，详情页推进来时两层内容会叠在一起（P2-5 专辑网格就踩了）。同一个模块里几个「视图」切换不想要推入动画时，用**同一个 `MaterialPage`（固定 key）**，只换内容（见 `music_module.dart`）
 - **安卓 compileSdk 固定成 37**（`android/app/build.gradle.kts`）：permission_handler_android 14 要求，Flutter 3.50 默认的 36 会编译失败（ADR-0010）。以后有插件要求更高时再往上调
+- **Flutter 3.50 的 widgets 里有 `RepeatMode`**（`RepeatingAnimationBuilder` 用的），自己的类型别再叫这个名字，会和 `package:flutter/widgets.dart` 撞名（音乐的循环方式因此叫 `LoopMode`）
+- **嵌套的 Navigator**：要套 `HeroControllerScope.none`（不然和外层共用 HeroController 会报错）；它里面每个 PageRoute 的遮罩会把同一读屏边界里先画的东西（比如旁边的侧栏）挡掉，套 `Semantics(container: true)` 又会在某些页面触发 Flutter 断言。做法见 `app/shell/shell_accessory_host.dart`（最底下一页用 OverlayRoute）
 - 发现新的「版本变化导致的坑」，就补充到这里
 
 ## 每次会话结束（必做）
