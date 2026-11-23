@@ -215,6 +215,7 @@ class ModuleContext {
 | 首页小组件 | 模块直接通过 `AppModule.homeWidgets` 提供，首页从 `enabledModulesProvider` 取，不需要单独的注册表 | P1 ✅ |
 | FileHandlerRegistry / FileOpener | 「用…打开」 | P1 定协议，P3 用起来 |
 | MediaPlayer | 播放器接口（`core/services/media/media_player.dart`）：打开本地文件、播放暂停跳转音量、状态流。模块用 `ref.read(mediaPlayerFactoryProvider)()` 自己创建、自己释放；实现是 media_kit（`media_kit_player.dart`），libmpv 在第一次创建时才加载 | P2 ✅ |
+| AudioFocus | 音频焦点（`audio_focus.dart`，ADR-0011）：要出声前 `activate()`，监听 `events`（暂停 / 恢复 / 压低音量 / 拔耳机）。只有安卓有真实现（audio_session），其他平台什么都不做（`audioFocusProvider`，由 `MediaBackend.start()` 准备） | P2 ✅ |
 | MediaSession | 系统媒体控制（`media_session.dart`）：`show` 正在放的内容、`update` 播放状态、监听 `commands`（通知栏、锁屏、媒体卡片、媒体键、耳机线控）。整个 App 一个（`mediaSessionProvider`），实现是 audio_service（`system_media_session.dart`）。两者都由 `MediaBackend.start()` 在 main.dart 里准备好（ADR-0009） | P2 ✅ |
 | SecureStore | 加密存储 | P5 |
 
