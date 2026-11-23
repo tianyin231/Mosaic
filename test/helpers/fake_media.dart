@@ -3,6 +3,7 @@
 
 import 'dart:async';
 
+import 'package:mosaic/core/services/media/audio_focus.dart';
 import 'package:mosaic/core/services/media/media_player.dart';
 import 'package:mosaic/core/services/media/media_session.dart';
 
@@ -142,5 +143,23 @@ class FakeMediaSession implements MediaSession {
   void clear() {
     clearCount++;
     shown = null;
+  }
+}
+
+/// 假的音频焦点：[send] 假装系统发来事件；[allow] 为 false 时拒绝出声（比如正在打电话）。
+class FakeAudioFocus implements AudioFocus {
+  final _events = StreamController<AudioFocusEvent>.broadcast(sync: true);
+  bool allow = true;
+  int activations = 0;
+
+  @override
+  Stream<AudioFocusEvent> get events => _events.stream;
+
+  void send(AudioFocusEvent e) => _events.add(e);
+
+  @override
+  Future<bool> activate() async {
+    activations++;
+    return allow;
   }
 }

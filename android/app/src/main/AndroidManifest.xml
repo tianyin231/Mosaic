@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <!-- 安卓 13 及以上：通知栏、锁屏上的播放控制要这个权限（P2-10，第一次放歌时申请） -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- 读取音乐文件（曲库，ADR-0010）：安卓 13 及以上用 READ_MEDIA_AUDIO，12 及以下用 READ_EXTERNAL_STORAGE -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>

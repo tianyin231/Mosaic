@@ -19,6 +19,9 @@ abstract final class PlayerSettingKeys {
 
   /// 播放队列里有没有歌（外壳据此决定启动时要不要提前准备迷你播放条，不用初始化模块就能读）
   static const hasQueue = 'hasQueue';
+
+  /// 已经申请过通知权限了（安卓 13 以上，第一次放歌时申请一次）
+  static const notificationAsked = 'notificationAsked';
 }
 
 /// 播放器的状态（界面显示用）。播放进度变得很快，单独放在 [MusicPlayer.position] 里。
@@ -79,6 +82,7 @@ class MusicPlayer {
     required this.settings,
     required this.store,
     required this.log,
+    this.beforePlay,
     Random? random,
   }) : queue = PlayQueue<TrackRow>(random: random) {
     queue.repeat =
@@ -103,6 +107,9 @@ class MusicPlayer {
   final ScopedSettings settings;
   final PlaybackStore store;
   final Logger log;
+
+  /// 每次要开始出声之前调用（申请音频焦点，ADR-0011）。返回 false 时不出声（比如正在打电话）
+  final Future<bool> Function()? beforePlay;
 
   /// 播放队列。**只读**：要改队列请调用本类的方法（它们会通知界面、保存状态）
   final PlayQueue<TrackRow> queue;
@@ -222,6 +229,7 @@ class MusicPlayer {
     final current = queue.current;
     if (current == null) return;
     if (_loaded == current.id && _engine != null) {
+      if (!await _mayPlay()) return;
       await _engine!.play();
     } else {
       await _load(current, play: true);
@@ -267,7 +275,7 @@ class MusicPlayer {
   Future<void> setVolume(double value, {bool save = true}) async {
     final v = value.clamp(0.0, 1.0);
     _emit(volume: v);
-    await _engine?.setVolume(v);
+    await _engine?.setVolume(_effectiveVolume);
     if (save) await settings.setDouble(PlayerSettingKeys.volume, v);
   }
 
@@ -389,10 +397,12 @@ class MusicPlayer {
       return;
     }
     if (token != _loadToken) return;
+    final sound = play && await _mayPlay();
+    if (token != _loadToken) return;
     try {
       await engine.open(
         path,
-        play: play,
+        play: sound,
         start: start > Duration.zero ? start : null,
       );
     } on Object catch (e, s) {
@@ -402,6 +412,24 @@ class MusicPlayer {
     }
     if (token == _loadToken) await _save();
   }
+
+  Future<bool> _mayPlay() async => await beforePlay?.call() ?? true;
+
+  /// 这次打开 App 以后有没有真正放过（播放引擎创建了没有）。
+  /// 没放过时不去打扰系统的媒体控制（安卓上不弹通知）
+  bool get engineStarted => _engine != null;
+
+  bool _ducked = false;
+
+  /// 临时压低音量（导航播报这类短声音时，ADR-0011），不改设置里的音量
+  Future<void> setDucked(bool value) async {
+    if (_ducked == value) return;
+    _ducked = value;
+    await _engine?.setVolume(_effectiveVolume);
+  }
+
+  /// 压低时是原来的三成
+  double get _effectiveVolume => state.value.volume * (_ducked ? 0.3 : 1);
 
   MediaPlayer? _ensureEngine() {
     final existing = _engine;
@@ -415,7 +443,7 @@ class MusicPlayer {
       return null;
     }
     _engine = engine;
-    unawaited(engine.setVolume(state.value.volume));
+    unawaited(engine.setVolume(_effectiveVolume));
     _subs.addAll([
       engine.playing.listen(_onPlaying),
       engine.position.listen((p) {
