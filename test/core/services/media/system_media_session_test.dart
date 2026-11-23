@@ -44,30 +44,6 @@ void main() {
     );
   });
 
-  test('耳机键：暂停时按是播放，播放时按是暂停', () async {
-    handler.updateState(
-      playing: false,
-      position: Duration.zero,
-      canSkipPrevious: true,
-      canSkipNext: true,
-    );
-    await handler.click();
-    handler.updateState(
-      playing: true,
-      position: Duration.zero,
-      canSkipPrevious: true,
-      canSkipNext: true,
-    );
-    await handler.click();
-    await handler.click(MediaButton.next);
-    await pumpEventQueue();
-    expect(got.map((c) => c.runtimeType), [
-      MediaPlay,
-      MediaPause,
-      MediaSkipNext,
-    ]);
-  });
-
   test('显示的内容交给系统，封面用文件地址', () {
     handler.showItem(
       const MediaInfo(
@@ -138,5 +114,43 @@ void main() {
       AudioProcessingState.idle,
     );
     expect(handler.playbackState.value.playing, isFalse);
+  });
+
+  test('耳机线控：按一下播放 / 暂停，连按两下下一首，连按三下上一首', () async {
+    final h = MosaicAudioHandler(
+      multiClickWindow: const Duration(milliseconds: 40),
+    );
+    final cmds = <MediaCommand>[];
+    h.commands.listen(cmds.add);
+    Future<void> wait() =>
+        Future<void>.delayed(const Duration(milliseconds: 120));
+
+    await h.click();
+    await wait();
+    h.updateState(
+      playing: true,
+      position: Duration.zero,
+      canSkipPrevious: true,
+      canSkipNext: true,
+    );
+    await h.click();
+    await wait();
+    await h.click();
+    await h.click();
+    await wait();
+    await h.click();
+    await h.click();
+    await h.click();
+    await wait();
+    // 蓝牙耳机的「下一首」键直接是下一首，不用等
+    await h.click(MediaButton.next);
+    await pumpEventQueue();
+    expect(cmds.map((c) => c.runtimeType), [
+      MediaPlay,
+      MediaPause,
+      MediaSkipNext,
+      MediaSkipPrevious,
+      MediaSkipNext,
+    ]);
   });
 }

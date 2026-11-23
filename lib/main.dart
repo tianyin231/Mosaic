@@ -13,6 +13,7 @@ import 'package:mosaic/core/platform/platform_info.dart';
 import 'package:mosaic/core/platform/window/desktop_window.dart';
 import 'package:mosaic/core/platform/window/native_desktop_window.dart';
 import 'package:mosaic/core/services/app_paths.dart';
+import 'package:mosaic/core/services/media/audio_focus.dart';
 import 'package:mosaic/core/services/media/media_backend.dart';
 import 'package:mosaic/core/services/media/media_player.dart';
 import 'package:mosaic/core/services/media/media_session.dart';
@@ -54,6 +55,7 @@ Future<void> main() async {
         desktopWindowProvider.overrideWithValue(window),
         mediaPlayerFactoryProvider.overrideWithValue(media.createPlayer),
         mediaSessionProvider.overrideWithValue(media.session),
+        audioFocusProvider.overrideWithValue(media.focus),
         // 开发用的页面只在调试版里有（设置「关于」里打开）
         if (kDebugMode)
           devToolsProvider.overrideWithValue([

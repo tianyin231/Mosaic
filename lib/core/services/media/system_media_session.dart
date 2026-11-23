@@ -69,8 +69,20 @@ class SystemMediaSession implements MediaSession {
 
 /// 系统和 App 之间的桥：系统按了什么键，就变成一个 [MediaCommand] 发出去；
 /// App 告诉它在放什么、放到哪，它再转告系统。自己不播放任何东西。
+///
+/// 耳机线控（只有一个键的有线耳机）：按一下播放 / 暂停，连按两下下一首，连按三下上一首。
+/// 蓝牙耳机有单独的「下一首」「上一首」键，系统直接发对应的命令。
 @visibleForTesting
 class MosaicAudioHandler extends BaseAudioHandler {
+  MosaicAudioHandler({
+    this.multiClickWindow = const Duration(milliseconds: 400),
+  });
+
+  /// 连按之间最多隔多久算「连按」（单击要等这么久才知道不是连按）
+  final Duration multiClickWindow;
+  int _clicks = 0;
+  Timer? _clickTimer;
+
   // 跟着 App 活到最后，不用关
   // ignore: close_sinks
   final StreamController<MediaCommand> _commands = StreamController.broadcast();
@@ -93,6 +105,23 @@ class MosaicAudioHandler extends BaseAudioHandler {
   @override
   Future<void> seek(Duration position) async =>
       _commands.add(MediaSeek(position));
+
+  @override
+  Future<void> click([MediaButton button = MediaButton.media]) async {
+    if (button != MediaButton.media) return super.click(button);
+    _clicks++;
+    _clickTimer?.cancel();
+    _clickTimer = Timer(multiClickWindow, () {
+      final n = _clicks;
+      _clicks = 0;
+      _commands.add(switch (n) {
+        1 =>
+          playbackState.value.playing ? const MediaPause() : const MediaPlay(),
+        2 => const MediaSkipNext(),
+        _ => const MediaSkipPrevious(),
+      });
+    });
+  }
 
   // 默认实现会把状态改成 idle（去掉通知）。由 App 决定要不要 clear，这里只转告
   @override
