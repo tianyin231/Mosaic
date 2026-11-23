@@ -43,7 +43,7 @@ lib/
   modules/
     home/                   首页（小组件墙），核心模块，不能关闭
     settings/               设置，核心模块，不能关闭
-    music/                  音乐（docs/modules/music.md）：data/ 里是数据库（drift）、扫描器、读标签
+    music/                  音乐（docs/modules/music.md）：data/ 里是数据库（drift）、扫描器、读标签、播放器（队列 + 引擎）；domain/ 里是播放队列等纯逻辑
     files/                  文件
     video/                  视频
     authenticator/          2FA
@@ -181,6 +181,7 @@ class ModuleContext {
   modules/
     music/library.sqlite           drift 数据库
     music/covers/                  封面（从标签里取出来，按内容去重；属于缓存，可以删掉重建）
+    music/playback.json            上次的播放队列和位置（只属于这台设备，不同步）
     authenticator/vault.bin        加密文件
   logs/
 ```
