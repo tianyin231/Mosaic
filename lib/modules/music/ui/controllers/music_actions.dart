@@ -14,6 +14,7 @@ import 'package:mosaic/modules/music/data/music_player.dart';
 import 'package:mosaic/modules/music/ui/controllers/browse_providers.dart';
 import 'package:mosaic/modules/music/ui/controllers/music_providers.dart';
 import 'package:mosaic/modules/music/ui/controllers/player_providers.dart';
+import 'package:mosaic/modules/music/ui/controllers/playlist_providers.dart';
 import 'package:mosaic/modules/music/ui/pages/now_playing_route.dart';
 
 /// 从音乐页面以外的地方操作播放器（命令面板、快捷键、首页小组件、搜索结果，P2-11）。
@@ -89,6 +90,30 @@ abstract final class MusicActions {
       return;
     }
     await openNowPlaying(context);
+  }
+
+  /// 收藏 / 取消收藏正在放的歌（P2-12）。没在放歌时提示一下
+  static Future<void> toggleFavorite(BuildContext context) async {
+    final p = await player(context);
+    if (!context.mounted) return;
+    final track = p.state.value.track;
+    final l10n = context.l10n;
+    if (track == null) {
+      _toast(context, l10n.music_nothingPlaying);
+      return;
+    }
+    final c = ProviderScope.containerOf(context, listen: false);
+    final liked = (await c.read(favoritesProvider.future))
+        .contains(track.trackKey);
+    await c
+        .read(playlistStoreProvider)
+        .setFavorite(track.trackKey, favorite: !liked);
+    if (!context.mounted) return;
+    AppToast.show(
+      context,
+      liked ? l10n.music_unfavorited : l10n.music_favorited,
+      icon: liked ? AppIcons.heart : AppIcons.heartFill,
+    );
   }
 
   /// 重新扫描曲库（在后台扫，马上返回）

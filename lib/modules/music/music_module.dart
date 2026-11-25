@@ -23,13 +23,14 @@ import 'package:mosaic/modules/music/ui/pages/album_page.dart';
 import 'package:mosaic/modules/music/ui/pages/artist_page.dart';
 import 'package:mosaic/modules/music/ui/pages/browse_page.dart';
 import 'package:mosaic/modules/music/ui/pages/folder_page.dart';
+import 'package:mosaic/modules/music/ui/pages/playlist_page.dart';
 import 'package:mosaic/modules/music/ui/widgets/browse_header.dart';
 import 'package:mosaic/modules/music/ui/widgets/music_settings_section.dart';
 import 'package:mosaic/modules/music/ui/widgets/now_playing_home_widget.dart';
 import 'package:mosaic/modules/music/ui/widgets/player_bar.dart';
 import 'package:mosaic/modules/music/ui/controllers/player_providers.dart';
 
-/// 音乐模块（docs/modules/music.md）。P2-4 曲库；P2-5 浏览；P2-6 播放；P2-7 正在播放页；P2-8 歌词；P2-9 迷你播放条；P2-11 命令、首页小组件、搜索。
+/// 音乐模块（docs/modules/music.md）。P2-4 曲库；P2-5 浏览；P2-6 播放；P2-7 正在播放页；P2-8 歌词；P2-9 迷你播放条；P2-11 命令、首页小组件、搜索；P2-12 收藏和歌单。
 ///
 /// id `music` 是正式的，以后不改。
 class MusicModule extends AppModule implements MusicLibraryOwner {
@@ -67,9 +68,10 @@ class MusicModule extends AppModule implements MusicLibraryOwner {
 
   /// 地址（docs/modules/music.md 第 3 节）：`/music/<视图>`，`/music` 跳到「歌曲」。
   ///
-  /// 四种视图是**同一个页面**（固定的 key），切换视图只换内容、不推入；
+  /// 五种视图是**同一个页面**（固定的 key），切换视图只换内容、不推入；
   /// 这样详情页推进来时它也和别的页面一样往左让开、淡出（页面没有底色，不让开会叠在一起）。
-  /// 详情页：`/music/albums/<id>`、`/music/artists/<id>`、`/music/folders/open?path=...`
+  /// 详情页：`/music/albums/<id>`、`/music/artists/<id>`、`/music/folders/open?path=...`、
+  /// `/music/playlists/<id>`（「我喜欢」是 `/music/playlists/favorites`）
   @override
   List<RouteBase> get routes => [
     GoRoute(
@@ -96,6 +98,7 @@ class MusicModule extends AppModule implements MusicLibraryOwner {
                   MusicView.folders => FolderPage(
                     path: state.uri.queryParameters['path'] ?? '',
                   ),
+                  MusicView.playlists => PlaylistPage(playlistId: item),
                   MusicView.songs => const MusicBrowsePage(
                     view: MusicView.songs,
                   ),
@@ -119,6 +122,7 @@ class MusicModule extends AppModule implements MusicLibraryOwner {
       (MusicView.albums, AppIcons.vinylRecord),
       (MusicView.artists, AppIcons.microphoneStage),
       (MusicView.folders, AppIcons.folderSimple),
+      (MusicView.playlists, AppIcons.playlist),
     ])
       NavChild(
         label: musicViewLabel(context, v),
@@ -202,6 +206,13 @@ class MusicModule extends AppModule implements MusicLibraryOwner {
         icon: AppIcons.waveform,
         keywords: words(l10n.music_cmdOpenPlayerKeywords),
         run: (c) => unawaited(MusicActions.openPlayer(c)),
+      ),
+      AppCommand(
+        id: 'toggleFavorite',
+        title: l10n.music_cmdToggleFavorite,
+        icon: AppIcons.heart,
+        keywords: words(l10n.music_cmdToggleFavoriteKeywords),
+        run: (c) => unawaited(MusicActions.toggleFavorite(c)),
       ),
       AppCommand(
         id: 'rescan',

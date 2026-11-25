@@ -12,7 +12,9 @@ import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/music/data/library_index.dart';
 import 'package:mosaic/modules/music/ui/controllers/browse_providers.dart';
 import 'package:mosaic/modules/music/ui/controllers/player_providers.dart';
+import 'package:mosaic/modules/music/ui/controllers/playlist_providers.dart';
 import 'package:mosaic/modules/music/ui/music_routes.dart';
+import 'package:mosaic/modules/music/ui/widgets/playlist_actions.dart';
 
 /// 点了列表里的第 [index] 首：用整个列表（排序和搜索之后的）作为队列，从这首开始放
 void playFromList(WidgetRef ref, List<LibraryTrack> list, int index) =>
@@ -23,12 +25,14 @@ void playFromList(WidgetRef ref, List<LibraryTrack> list, int index) =>
     );
 
 /// 歌曲的右键菜单 / 「⋯」菜单（docs/modules/music.md 第 3 节）。
-/// 收藏、加到歌单在 P2-12 加；「在文件夹中显示」以后加（见 PROGRESS 已知问题）
+/// 收藏、加到歌单 P2-12 加（[onRemove] 不为空时多一项「从歌单中移除」）；
+/// 「在文件夹中显示」以后加（见 PROGRESS 已知问题）
 List<AppMenuEntry> trackMenuEntries(
   BuildContext context,
   WidgetRef ref, {
   required List<LibraryTrack> list,
   required int index,
+  VoidCallback? onRemove,
 }) {
   final l10n = context.l10n;
   final player = ref.read(musicPlayerProvider);
@@ -36,6 +40,7 @@ List<AppMenuEntry> trackMenuEntries(
   final libraryIndex = ref.read(libraryIndexProvider).value;
   final albumId = LibraryIndex.albumIdOf(row);
   final artistId = LibraryIndex.artistIdOf(row);
+  final liked = ref.read(favoriteKeysProvider).contains(row.trackKey);
   return [
     AppMenuItem(
       label: l10n.music_play,
@@ -58,6 +63,26 @@ List<AppMenuEntry> trackMenuEntries(
         AppToast.show(context, l10n.music_addedToQueue, icon: AppIcons.plus);
       },
     ),
+    const AppMenuDivider(),
+    AppMenuItem(
+      label: liked ? l10n.music_unfavorite : l10n.music_favorite,
+      icon: liked ? AppIcons.heartFill : AppIcons.heart,
+      onSelected: () =>
+          unawaited(toggleFavorite(context, ref, row.trackKey, toast: true)),
+    ),
+    AppMenuItem(
+      label: l10n.music_addToPlaylist,
+      icon: AppIcons.listPlus,
+      onSelected: () =>
+          unawaited(showAddToPlaylist(context, ref, [row.trackKey])),
+    ),
+    if (onRemove != null)
+      AppMenuItem(
+        label: l10n.music_removeFromPlaylist,
+        icon: AppIcons.minus,
+        destructive: true,
+        onSelected: onRemove,
+      ),
     const AppMenuDivider(),
     AppMenuItem(
       label: l10n.music_goToAlbum,

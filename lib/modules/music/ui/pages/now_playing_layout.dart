@@ -1,17 +1,21 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
+import 'package:mosaic/design/tokens/controls.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/motion.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/music/data/music_player.dart';
+import 'package:mosaic/modules/music/ui/controllers/playlist_providers.dart';
 import 'package:mosaic/modules/music/ui/widgets/lyrics_view.dart';
 import 'package:mosaic/modules/music/ui/widgets/player_controls.dart';
+import 'package:mosaic/modules/music/ui/widgets/playlist_actions.dart';
 import 'package:mosaic/modules/music/ui/widgets/queue_view.dart';
 
 /// 正在播放页的排法（docs/modules/music.md 第 3 节）：
@@ -181,19 +185,34 @@ class _Controls extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            track.title,
-            maxLines: 2,
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
-            style: t.text.title,
-          ),
-          const SizedBox(height: AppSpacing.xxs),
-          Text(
-            track.artist ?? context.l10n.music_unknownArtist,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: t.text.body.copyWith(color: t.colors.textSecondary),
+          // 歌名和艺人居中，右边是收藏（左边空出一样宽，免得歌名偏到一边）
+          Row(
+            children: [
+              SizedBox(width: ControlSizes.of(t.formFactor).iconButton),
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(
+                      track.title,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.text.title,
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      track.artist ?? context.l10n.music_unknownArtist,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.text.body.copyWith(
+                        color: t.colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              _FavoriteButton(trackKey: track.trackKey),
+            ],
           ),
           const SizedBox(height: AppSpacing.lg),
           ProgressBar(player: player, duration: state.duration),
@@ -207,6 +226,28 @@ class _Controls extends StatelessWidget {
           VolumeControl(player: player, volume: state.volume, width: null),
         ],
       ),
+    );
+  }
+}
+
+/// 正在播放页的收藏按钮（P2-12）
+class _FavoriteButton extends ConsumerWidget {
+  const _FavoriteButton({required this.trackKey});
+
+  final String trackKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final liked = ref.watch(
+      favoriteKeysProvider.select((s) => s.contains(trackKey)),
+    );
+    return AppIconButton(
+      icon: AppIcons.heart,
+      selectedIcon: AppIcons.heartFill,
+      selected: liked,
+      tooltip: liked ? l10n.music_unfavorite : l10n.music_favorite,
+      onPressed: () => unawaited(toggleFavorite(context, ref, trackKey)),
     );
   }
 }

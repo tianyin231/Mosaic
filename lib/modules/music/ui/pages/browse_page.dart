@@ -8,10 +8,12 @@ import 'package:mosaic/design/components/empty_state.dart';
 import 'package:mosaic/design/components/list_tile.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/tokens/motion.dart';
+import 'package:mosaic/core/utils/pinyin.dart';
 import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/music/data/library_index.dart';
 import 'package:mosaic/modules/music/ui/controllers/browse_providers.dart';
 import 'package:mosaic/modules/music/ui/controllers/music_providers.dart';
+import 'package:mosaic/modules/music/ui/controllers/playlist_providers.dart';
 import 'package:mosaic/modules/music/ui/music_routes.dart';
 import 'package:mosaic/modules/music/ui/pages/music_page_frame.dart';
 import 'package:mosaic/modules/music/ui/widgets/add_music_folder.dart';
@@ -29,7 +31,7 @@ String totalDuration(BuildContext context, int ms) {
       : l10n.music_metaMinutes(minutes);
 }
 
-/// 曲库（P2-5）：歌曲 / 专辑 / 艺人 / 文件夹四种视图，地址是 `/music/<视图>`。
+/// 曲库（P2-5）：歌曲 / 专辑 / 艺人 / 文件夹 / 歌单（P2-12）五种视图，地址是 `/music/<视图>`。
 ///
 /// 电脑上（完整侧栏）在侧栏「音乐」下面切换视图；窄窗口和手机上用页面里的分段控件。
 class MusicBrowsePage extends ConsumerWidget {
@@ -81,6 +83,27 @@ class MusicBrowsePage extends ConsumerWidget {
           ],
         );
       }(),
+      MusicView.playlists => () {
+        final lists = ref.watch(visiblePlaylistsProvider);
+        final q = query.toLowerCase();
+        // 搜索时「我喜欢」也按名字对一下；「新建歌单」只在不搜索时显示
+        final favorites =
+            q.isEmpty || PinyinText.of(l10n.music_favorites).matches(q)
+            ? ref.watch(favoritesPlaylistProvider)
+            : null;
+        return (
+          l10n.music_metaPlaylists(ref.watch(userPlaylistsProvider).length),
+          [
+            PlaylistGridSliver(
+              favorites: favorites,
+              playlists: lists,
+              showCreate: q.isEmpty,
+            ),
+            if (favorites == null && lists.isEmpty)
+              MusicNotice(l10n.music_noResults(query)),
+          ],
+        );
+      }(),
       MusicView.folders => (
         l10n.music_metaFolders(folders.length),
         [
@@ -100,7 +123,7 @@ class MusicBrowsePage extends ConsumerWidget {
       ),
     };
 
-    // 四种视图是同一个页面：换视图时新内容淡入（key 跟着视图变，动画重新开始，
+    // 五种视图是同一个页面：换视图时新内容淡入（key 跟着视图变，动画重新开始，
     // 每个视图也有自己的滚动位置）。不用交叉淡化，免得两层内容叠在一起
     return TweenAnimationBuilder<double>(
       key: ValueKey(view),

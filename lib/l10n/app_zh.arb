@@ -396,6 +396,77 @@
     }
   },
   "music_libraryEmpty": "曲库里还没有歌，先添加音乐文件夹",
+  "music_viewPlaylists": "歌单",
+  "music_kindPlaylist": "歌单",
+  "music_favorites": "我喜欢",
+  "music_favorite": "收藏",
+  "music_unfavorite": "取消收藏",
+  "music_favorited": "已收藏",
+  "music_unfavorited": "已取消收藏",
+  "music_metaPlaylists": "{count} 个歌单",
+  "@music_metaPlaylists": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "music_newPlaylist": "新建歌单",
+  "music_newPlaylistDefaultName": "新歌单",
+  "@music_newPlaylistDefaultName": {
+    "description": "新建歌单时名字框里预先填好的名字"
+  },
+  "music_playlistName": "歌单名称",
+  "music_create": "创建",
+  "music_save": "保存",
+  "music_renamePlaylist": "重命名",
+  "music_renamePlaylistTitle": "重命名歌单",
+  "music_deletePlaylist": "删除歌单",
+  "music_deletePlaylistTitle": "删除「{name}」？",
+  "@music_deletePlaylistTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "music_deletePlaylistMessage": "只删除这个歌单，里面的歌还在曲库里，文件也不会动。",
+  "music_delete": "删除",
+  "music_playlistDeleted": "已删除歌单",
+  "music_playlistCreated": "已创建「{name}」",
+  "@music_playlistCreated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "music_addToPlaylist": "加到歌单…",
+  "music_addToPlaylistTitle": "加到歌单",
+  "music_addedToPlaylist": "已加到「{name}」",
+  "@music_addedToPlaylist": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "music_alreadyInPlaylist": "已经在「{name}」里了",
+  "@music_alreadyInPlaylist": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "music_removeFromPlaylist": "从歌单中移除",
+  "music_removedFromPlaylist": "已从歌单中移除",
+  "music_playlistMissing": "找不到这个歌单，可能已经删除了",
+  "music_playlistEmpty": "歌单里还没有歌。在歌曲上点右键（手机上长按）或「⋯」，选「加到歌单」",
+  "music_favoritesEmpty": "还没有收藏的歌。点歌曲旁边的爱心，或者在菜单里选「收藏」",
+  "music_fileMissing": "找不到文件",
+  "music_cmdToggleFavorite": "收藏 / 取消收藏正在放的歌",
+  "music_cmdToggleFavoriteKeywords": "favorite like 喜欢 爱心 音乐",
   "files_title": "文件",
   "files_description": "浏览和预览本地文件：图片、文本、PDF",
   "video_title": "视频",

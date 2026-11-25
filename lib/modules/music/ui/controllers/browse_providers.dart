@@ -9,12 +9,13 @@ import 'package:mosaic/modules/music/data/library_index.dart';
 import 'package:mosaic/modules/music/data/music_library_owner.dart';
 import 'package:mosaic/modules/music/ui/controllers/music_providers.dart';
 
-/// 曲库的四种视图（歌单在 P2-12 加）。[path] 是地址里的那一段：`/music/<path>`
+/// 曲库的五种视图（歌单 P2-12 加）。[path] 是地址里的那一段：`/music/<path>`
 enum MusicView {
   songs('songs'),
   albums('albums'),
   artists('artists'),
-  folders('folders');
+  folders('folders'),
+  playlists('playlists');
 
   const MusicView(this.path);
 

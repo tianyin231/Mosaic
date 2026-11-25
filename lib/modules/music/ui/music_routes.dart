@@ -10,6 +10,9 @@ String albumLocation(String albumId) => '/music/albums/$albumId';
 
 String artistLocation(String artistId) => '/music/artists/$artistId';
 
+/// 歌单（「我喜欢」的 id 是 `favorites`）
+String playlistLocation(String playlistId) => '/music/playlists/$playlistId';
+
 /// 某个文件夹（曲库文件夹或者它下面的子文件夹）
 String folderLocation(String path) =>
     '/music/folders/open?path=${Uri.encodeQueryComponent(path)}';

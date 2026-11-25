@@ -27,6 +27,7 @@ String musicViewLabel(BuildContext context, MusicView v) {
     MusicView.albums => l10n.music_viewAlbums,
     MusicView.artists => l10n.music_viewArtists,
     MusicView.folders => l10n.music_viewFolders,
+    MusicView.playlists => l10n.music_viewPlaylists,
   };
 }
 

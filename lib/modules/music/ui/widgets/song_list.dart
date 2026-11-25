@@ -83,7 +83,7 @@ class SongListSliver extends ConsumerWidget {
     return SliverMainAxisGroup(
       slivers: [
         SliverToBoxAdapter(
-          child: _DesktopHeader(sortable: sortable, showAlbum: showAlbum),
+          child: SongTableHeader(sortable: sortable, showAlbum: showAlbum),
         ),
         list,
       ],
@@ -91,11 +91,20 @@ class SongListSliver extends ConsumerWidget {
   }
 }
 
-class _DesktopHeader extends ConsumerWidget {
-  const _DesktopHeader({required this.sortable, required this.showAlbum});
+/// 电脑歌曲表格的表头（[sortable] 时点了按这一列排序）
+class SongTableHeader extends ConsumerWidget {
+  const SongTableHeader({
+    super.key,
+    required this.sortable,
+    required this.showAlbum,
+    this.handle = false,
+  });
 
   final bool sortable;
   final bool showAlbum;
+
+  /// 每行前面有拖动手柄（歌单页），表头也空出这一列
+  final bool handle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -148,6 +157,7 @@ class _DesktopHeader extends ConsumerWidget {
       ),
       child: Row(
         children: [
+          if (handle) const SizedBox(width: SongColumns.handle),
           SizedBox(
             width: SongColumns.number,
             child: Text(
@@ -177,7 +187,7 @@ class _DesktopHeader extends ConsumerWidget {
               child: col(l10n.music_sortAlbum, SongSort.album),
             ),
           ],
-          const SizedBox(width: AppSpacing.md),
+          const SizedBox(width: SongColumns.like),
           SizedBox(
             width: SongColumns.duration,
             child: col(l10n.music_sortDuration, SongSort.duration, end: true),

@@ -17,7 +17,9 @@ import 'package:mosaic/design/tokens/typography.dart';
 import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/music/data/library_index.dart';
 import 'package:mosaic/modules/music/data/music_library.dart';
+import 'package:mosaic/modules/music/ui/controllers/playlist_providers.dart';
 import 'package:mosaic/modules/music/ui/widgets/level_meter.dart';
+import 'package:mosaic/modules/music/ui/widgets/playlist_actions.dart';
 import 'package:mosaic/modules/music/ui/widgets/track_actions.dart';
 import 'package:mosaic/modules/music/ui/widgets/track_cover.dart';
 
@@ -31,9 +33,11 @@ String formatDuration(int ms, {bool zero = false}) {
   return h > 0 ? '$h:${m.toString().padLeft(2, '0')}:$sec' : '$m:$sec';
 }
 
-/// 电脑表格的列宽：序号、封面、标题、艺人、专辑、时长、「⋯」
+/// 电脑表格的列宽：（拖动手柄）、序号、封面、标题、艺人、专辑、收藏、时长、「⋯」
 abstract final class SongColumns {
+  static const double handle = 28;
   static const double number = 28;
+  static const double like = 28;
   static const double duration = 52;
   static const double more = 28;
   static const int title = 20;
@@ -49,6 +53,7 @@ class SongRowData {
     required this.library,
     required this.current,
     required this.playing,
+    this.onRemove,
   });
 
   final List<LibraryTrack> list;
@@ -58,6 +63,9 @@ class SongRowData {
   /// 这首是不是正在放（或暂停在）的那首
   final bool current;
   final bool playing;
+
+  /// 在歌单页里：菜单多一项「从歌单中移除」（P2-12）
+  final VoidCallback? onRemove;
 
   LibraryTrack get track => list[index];
 }
@@ -77,7 +85,13 @@ Future<void> showTrackMenu(
   return showAppMenu(
     context,
     position: position,
-    entries: trackMenuEntries(context, ref, list: d.list, index: d.index),
+    entries: trackMenuEntries(
+      context,
+      ref,
+      list: d.list,
+      index: d.index,
+      onRemove: d.onRemove,
+    ),
   );
 }
 
@@ -187,7 +201,10 @@ class DesktopSongRow extends ConsumerWidget {
                       ),
                     ),
                   ],
-                  const SizedBox(width: AppSpacing.md),
+                  SizedBox(
+                    width: SongColumns.like,
+                    child: _LikeButton(trackKey: r.trackKey, hovered: hovered),
+                  ),
                   SizedBox(
                     width: SongColumns.duration,
                     child: Text(
@@ -224,16 +241,27 @@ class DesktopSongRow extends ConsumerWidget {
 
 /// 手机上的一行：点一下播放；长按或点「⋯」弹菜单。正在放的那首高亮、右边有跳动的音量柱。
 class MobileSongRow extends ConsumerWidget {
-  const MobileSongRow({super.key, required this.data, required this.showAlbum});
+  const MobileSongRow({
+    super.key,
+    required this.data,
+    required this.showAlbum,
+    this.longPressMenu = true,
+  });
 
   final SongRowData data;
   final bool showAlbum;
+
+  /// 长按弹菜单。歌单页里长按是拖动排序，菜单只能点「⋯」
+  final bool longPressMenu;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final r = data.track.row;
     final artist = r.artist ?? l10n.music_unknownArtist;
+    final liked = ref.watch(
+      favoriteKeysProvider.select((s) => s.contains(r.trackKey)),
+    );
     return AppListTile(
       title: r.title,
       subtitle: showAlbum
@@ -248,6 +276,15 @@ class MobileSongRow extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (data.current) LevelMeter(playing: data.playing),
+          if (liked)
+            Semantics(
+              label: l10n.music_favorited,
+              child: Icon(
+                AppIcons.heartFill,
+                size: AppIconSizes.list * 0.75,
+                color: context.tokens.colors.accentInk,
+              ),
+            ),
           Builder(
             builder: (context) => AppIconButton(
               icon: AppIcons.dotsThree,
@@ -259,7 +296,35 @@ class MobileSongRow extends ConsumerWidget {
         ],
       ),
       onTap: () => playFromList(ref, data.list, data.index),
-      onLongPress: () => unawaited(showTrackMenu(context, ref, data)),
+      onLongPress: longPressMenu
+          ? () => unawaited(showTrackMenu(context, ref, data))
+          : null,
+    );
+  }
+}
+
+/// 电脑表格里的收藏按钮：收藏了的一直显示实心爱心；没收藏的只在鼠标移上去时出现
+class _LikeButton extends ConsumerWidget {
+  const _LikeButton({required this.trackKey, required this.hovered});
+
+  final String trackKey;
+  final bool hovered;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final liked = ref.watch(
+      favoriteKeysProvider.select((s) => s.contains(trackKey)),
+    );
+    if (!liked && !hovered) return const SizedBox.shrink();
+    return AppIconButton(
+      icon: AppIcons.heart,
+      selectedIcon: AppIcons.heartFill,
+      selected: liked,
+      tooltip: liked ? l10n.music_unfavorite : l10n.music_favorite,
+      size: SongColumns.like,
+      iconSize: AppIconSizes.list * 0.85,
+      onPressed: () => unawaited(toggleFavorite(context, ref, trackKey)),
     );
   }
 }

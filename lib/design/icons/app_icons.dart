@@ -152,6 +152,10 @@ abstract final class AppIcons {
   static const IconData list = IconData(0xe2f0, fontFamily: _regular);
   static const IconData listFill = IconData(0xe2f0, fontFamily: _fill);
 
+  /// list-plus
+  static const IconData listPlus = IconData(0xe2f8, fontFamily: _regular);
+  static const IconData listPlusFill = IconData(0xe2f8, fontFamily: _fill);
+
   /// lock-simple
   static const IconData lockSimple = IconData(0xe308, fontFamily: _regular);
   static const IconData lockSimpleFill = IconData(0xe308, fontFamily: _fill);
@@ -207,6 +211,10 @@ abstract final class AppIcons {
   /// play
   static const IconData play = IconData(0xe3d0, fontFamily: _regular);
   static const IconData playFill = IconData(0xe3d0, fontFamily: _fill);
+
+  /// playlist
+  static const IconData playlist = IconData(0xe6aa, fontFamily: _regular);
+  static const IconData playlistFill = IconData(0xe6aa, fontFamily: _fill);
 
   /// plus
   static const IconData plus = IconData(0xe3d4, fontFamily: _regular);

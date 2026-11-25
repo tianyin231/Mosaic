@@ -105,7 +105,8 @@ class ArtistGroup {
 class LibraryIndex {
   LibraryIndex._(this.tracks, this.albums, this.artists, this.folderTracks)
     : _albums = {for (final a in albums) a.id: a},
-      _artists = {for (final a in artists) a.id: a};
+      _artists = {for (final a in artists) a.id: a},
+      _byKey = {for (final t in tracks.reversed) t.row.trackKey: t};
 
   static final empty = LibraryIndex._(const [], const [], const [], const {});
 
@@ -185,8 +186,14 @@ class LibraryIndex {
   final Map<String, AlbumGroup> _albums;
   final Map<String, ArtistGroup> _artists;
 
+  // 同一首歌（track_key 一样）在曲库里有好几份时，用排在最前的那份
+  final Map<String, LibraryTrack> _byKey;
+
   AlbumGroup? album(String id) => _albums[id];
   ArtistGroup? artist(String id) => _artists[id];
+
+  /// 按 `track_key` 找歌（收藏和歌单只记它，P2-12）。曲库里没有时返回 null
+  LibraryTrack? byKey(String trackKey) => _byKey[trackKey];
 
   /// 某张专辑 / 某位艺人的 id（和 build 里的算法一样）
   static String idOf(String key) => fingerprint(utf8.encode(key));

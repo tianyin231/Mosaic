@@ -88,3 +88,7 @@ sort-ascending
 sort-descending
 folder-simple-dashed
 quotes
+
+# 收藏和歌单（P2-12）
+playlist
+list-plus
