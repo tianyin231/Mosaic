@@ -11,7 +11,7 @@ import 'package:mosaic/modules/video/video_module.dart';
 /// 加新模块：在 `modules/<id>/` 下写好模块，再在这里加一行。
 /// 这里的顺序就是默认顺序；用户调整过的顺序保存在设置里。
 ///
-/// 音乐、文件、视频、验证器现在是占位模块（只有「即将推出」页面），到对应阶段再做内容。
+/// 文件、视频、验证器现在是占位模块（只有「即将推出」页面），到对应阶段（Phase 3–5）再做内容。
 /// 首页固定在导航最上面、设置固定在最下面（`navPin`）。
 List<AppModule> builtInModules() => [
   const HomeModule(),
