@@ -17,7 +17,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $ProjectDir = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+# 正式版的 ID；profile 版（测冷启动用）是开发版的 ID，装在手机上是另一个 App「Mosaic Dev」（ADR-0012）
 $PackageId  = 'com.mosaic.mosaic'
+$DevPackageId = 'com.mosaic.mosaic.dev'
 $Results    = New-Object System.Collections.Generic.List[string]
 
 function Write-Step([string]$Text) { Write-Host ''; Write-Host "==> $Text" -ForegroundColor Cyan }
@@ -50,11 +52,11 @@ function Get-Median([double[]]$Values) {
 function Format-MB([double]$Bytes) { return ('{0:N1} MB' -f ($Bytes / 1MB)) }
 
 # 关掉 App：flutter run --trace-startup 测完后不会自己关（Windows 上），下一次就不是冷启动了
-function Stop-App([string]$DeviceId) {
+function Stop-App([string]$DeviceId, [string]$Package = $PackageId) {
   if ($DeviceId -eq 'windows') {
     Get-Process -Name 'mosaic' -ErrorAction SilentlyContinue | Stop-Process -Force
   } elseif ($script:Adb) {
-    & $script:Adb -s $DeviceId shell am force-stop $PackageId | Out-Null
+    & $script:Adb -s $DeviceId shell am force-stop $Package | Out-Null
   }
   Start-Sleep -Seconds 2
 }
@@ -66,9 +68,9 @@ function Measure-Startup([string]$DeviceId, [string]$Label) {
   for ($i = 1; $i -le $Runs; $i++) {
     Write-Host "    第 $i / $Runs 次（App 会打开再自动关掉）..."
     if (Test-Path $infoFile) { Remove-Item $infoFile -Force }
-    Stop-App $DeviceId
+    Stop-App $DeviceId $DevPackageId
     & flutter run --profile --trace-startup -d $DeviceId | Out-Host
-    Stop-App $DeviceId
+    Stop-App $DeviceId $DevPackageId
     if (-not (Test-Path $infoFile)) {
       Write-Warn "第 $i 次没拿到启动数据，跳过"
       continue
@@ -156,13 +158,15 @@ $winBytes = (Get-ChildItem $winDir -Recurse -File | Measure-Object -Property Len
 Add-Result ("Windows 正式版文件夹：{0}（build\windows\x64\runner\Release）" -f (Format-MB $winBytes))
 
 $apk = $null
-Write-Step '2/3 安装包体积：编译安卓正式版 APK（按 CPU 拆分，测 arm64 那个）'
-& flutter build apk --release --split-per-abi | Out-Host
+# 和 tools\release\build-android.ps1 编得一样（只编 arm64、不拆分）：拆分的 APK 版本编号会加 2000，
+# 装到手机上以后，正常编出来的新版本反而成了「降级」，装不上
+Write-Step '2/3 安装包体积：编译安卓正式版 APK（arm64）'
+& flutter build apk --release --target-platform android-arm64 | Out-Host
 if ($LASTEXITCODE -ne 0) {
-  Write-Warn '安卓编译失败了，跳过安卓的体积和内存（把上面的报错复制给 AI）'
+  Write-Warn '安卓编译失败了，跳过安卓的体积和内存。还没生成签名文件的话，先按 docs/RELEASE.md 生成；否则把上面的报错复制给 AI'
   $Results.Add('安卓 APK：编译失败')
 } else {
-  $apk = Join-Path $ProjectDir 'build\app\outputs\flutter-apk\app-arm64-v8a-release.apk'
+  $apk = Join-Path $ProjectDir 'build\app\outputs\flutter-apk\app-release.apk'
   if (Test-Path $apk) {
     Add-Result ("安卓 APK（arm64）：{0}" -f (Format-MB (Get-Item $apk).Length))
   } else {
@@ -208,7 +212,7 @@ if ($android -and $apk) {
       $Results.Add('安卓空闲内存：没测出来')
     }
     & $adb -s $android shell am force-stop $PackageId | Out-Null
-    Write-Warn '手机上现在装的是正式版。以后 flutter run 会自动换回调试版'
+    Write-Warn '手机上的正式版「Mosaic」已经换成这次编译的版本（数据还在）；开发版「Mosaic Dev」不受影响'
   }
 }
 
