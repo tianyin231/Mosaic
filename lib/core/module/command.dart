@@ -10,6 +10,8 @@ class AppCommand {
     required this.run,
     this.keywords = const [],
     this.shortcut,
+    this.shortcutInTextField = true,
+    this.shortcutEnabled,
   });
 
   /// 模块里唯一
@@ -25,6 +27,14 @@ class AppCommand {
 
   /// 快捷键（在整个 App 里都能用，命令面板里也会显示）
   final SingleActivator? shortcut;
+
+  /// 焦点在输入框里时快捷键还要不要生效。默认生效（Ctrl+, 这种和打字不冲突）；
+  /// 空格、Ctrl+← → 这种输入框自己要用的给 false：在输入框里按时让给输入框
+  final bool shortcutInTextField;
+
+  /// 按下快捷键时再问一次现在要不要生效（比如空格只在音乐页面上播放暂停）。
+  /// [context] 同 [run]。返回 false 时这个键交给别人处理（比如按钮的「空格 = 点一下」）。null 表示总是生效
+  final bool Function(BuildContext context)? shortcutEnabled;
 
   /// 执行。[context] 是 App 最外层导航栈的 context，可以用来跳转页面（`context.go(...)`）、弹出 Sheet
   final void Function(BuildContext context) run;

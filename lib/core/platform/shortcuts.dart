@@ -38,6 +38,10 @@ abstract final class AppShortcuts {
     LogicalKeyboardKey.slash => '/',
     LogicalKeyboardKey.space => 'Space',
     LogicalKeyboardKey.enter => 'Enter',
+    LogicalKeyboardKey.arrowLeft => '←',
+    LogicalKeyboardKey.arrowRight => '→',
+    LogicalKeyboardKey.arrowUp => '↑',
+    LogicalKeyboardKey.arrowDown => '↓',
     _ => key.keyLabel.toUpperCase(),
   };
 }

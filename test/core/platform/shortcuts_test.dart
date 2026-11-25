@@ -26,4 +26,12 @@ void main() {
     expect(a.control, isFalse);
     expect(AppShortcuts.label(a), '⌘K');
   });
+
+  test('方向键显示成箭头', () {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    expect(
+      AppShortcuts.label(AppShortcuts.primary(LogicalKeyboardKey.arrowRight)),
+      'Ctrl →',
+    );
+  });
 }

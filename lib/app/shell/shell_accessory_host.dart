@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mosaic/core/log/log.dart';
 import 'package:mosaic/core/module/module_providers.dart';
 import 'package:mosaic/core/module/shell_accessory.dart';
+import 'package:mosaic/core/module/shell_content.dart';
 
 final _log = appLogger('shell.accessory');
 
@@ -70,6 +71,7 @@ class _ShellAccessoryWarmupState extends ConsumerState<ShellAccessoryWarmup> {
 /// 内容区自己的导航栈（电脑布局）：模块往这里推的页面（音乐的正在播放页、播放队列面板）
 /// 只盖住内容区，侧栏还在。模块里用 `Navigator.of(context)` 从挂件里推就是推到这里
 /// （页面里的 `Navigator.of(context)` 拿到的还是各模块自己的导航栈）。
+/// 不在它下面的地方（命令、首页小组件）用 `ShellContent.navigatorOf` 找到它。
 class ContentNavigator extends StatefulWidget {
   const ContentNavigator({super.key, required this.child});
 
@@ -88,7 +90,10 @@ class _ContentNavigatorState extends State<ContentNavigator> {
     content: widget.child,
     // 不和最外层的导航栈共用 HeroController（共用会报错）
     child: HeroControllerScope.none(
-      child: Navigator(onGenerateInitialRoutes: (_, _) => [_base]),
+      child: Navigator(
+        key: ShellContent.navigatorKey,
+        onGenerateInitialRoutes: (_, _) => [_base],
+      ),
     ),
   );
 }

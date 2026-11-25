@@ -53,6 +53,8 @@ List<AppCommand> collectCommands(BuildContext context, WidgetRef ref) {
           icon: c.icon,
           keywords: c.keywords,
           shortcut: c.shortcut,
+          shortcutInTextField: c.shortcutInTextField,
+          shortcutEnabled: c.shortcutEnabled,
           run: c.run,
         ),
   ];

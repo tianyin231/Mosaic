@@ -208,4 +208,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ctrl ,'), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  group('命令的快捷键', () {
+    late int ran;
+    late bool allowed;
+
+    Future<void> pumpWithSpace(WidgetTester tester) async {
+      ran = 0;
+      allowed = true;
+      await pumpApp(
+        tester,
+        extra: [
+          FakeModule(
+            'files',
+            moduleCommands: [
+              AppCommand(
+                id: 'toggle',
+                title: '空格命令',
+                icon: AppIcons.play,
+                shortcut: const SingleActivator(LogicalKeyboardKey.space),
+                shortcutInTextField: false,
+                shortcutEnabled: (_) => allowed,
+                run: (_) => ran++,
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    testWidgets('能用时直接执行', (tester) async {
+      await pumpWithSpace(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      expect(ran, 1);
+    });
+
+    testWidgets('命令说现在不生效时不执行', (tester) async {
+      await pumpWithSpace(tester);
+      allowed = false;
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      expect(ran, 0);
+    });
+
+    testWidgets('焦点在输入框里时让给输入框', (tester) async {
+      await pumpWithSpace(tester);
+      await pressCtrl(tester, LogicalKeyboardKey.keyK);
+      expect(find.byType(CommandPalette), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      expect(ran, 0);
+    });
+  });
 }
