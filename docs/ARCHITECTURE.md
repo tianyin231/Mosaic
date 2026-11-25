@@ -125,8 +125,12 @@ class ModuleContext {
 
 **命令和搜索（P1-9 已实现）：**
 - `List<AppCommand> commands(BuildContext context)`：命令面板里的命令（名字、图标、关键词、可选快捷键、`run(context)`）。带快捷键的在整个 App 里都能用
+  - P2-11 加了两个可选项：`shortcutInTextField`（默认 true；空格、Ctrl+← → 这种输入框自己要用的给 false，在输入框里按时让给输入框）、
+    `shortcutEnabled(context)`（按键时再问一次现在要不要生效，比如空格只在音乐页面上播放暂停）。不生效时这个键接着往上传，交给输入框、按钮自己处理
+    （外壳用 `Shortcuts` + 一个会「禁用」的 Action 实现，不用 CallbackShortcuts——它一匹配就把键吃掉）
 - `SingleActivator? get openShortcut`：「打开 xx」这条命令的快捷键（设置是 Ctrl+, / ⌘,）。外壳自动给每个模块加「打开 xx」，模块不用自己加
-- `bool get searchable` + `Future<List<SearchResult>> search(String query)`：搜模块内容。面板先初始化模块再调用；停止输入 150ms 后才搜，过时的结果丢掉
+- `bool get searchable` + `Future<List<SearchResult>> search(BuildContext context, String query)`：搜模块内容。面板先初始化模块再调用；停止输入 150ms 后才搜，过时的结果丢掉；每个模块最多显示 5 条。
+  `context` 只用来取文案（P2-11 加的，结果右边的说明要用），要在第一个 await 之前取好
 - 匹配规则 `core/utils/search_match.dart`：不分大小写、空格分开的每个词都要对上；名字开头 > 名字包含 > 关键词。暂时不支持拼音（用户决定），常用命令靠关键词
 - 打开命令面板：Ctrl+K / ⌘K（`core/platform/shortcuts.dart`）、电脑工具栏中间的搜索框、手机首页的搜索按钮和下拉。
   模块里想打开它就发 `OpenCommandPaletteIntent`，外壳在最外层（`app/commands/global_shortcuts.dart`）处理，模块不用 import 外壳
@@ -141,6 +145,7 @@ class ModuleContext {
 外壳只显示第一个可见的挂件，并把它占的高度加进页面的 MediaQuery padding（页面用 SafeArea 就能避开）。
 **外壳不会为了显示挂件去初始化模块**（用 `moduleIsReadyProvider` 判断，watch 它不会触发初始化）。
 - 电脑布局的内容区（工具栏 + 页面 + 挂件）外面套了一个**内容区自己的导航栈**（`app/shell/shell_accessory_host.dart` 的 `ContentNavigator`）：从挂件里 `Navigator.of(context).push(...)` 推的页面只盖住内容区，侧栏还在（音乐的正在播放页、队列面板）。页面里的 `Navigator.of(context)` 拿到的还是各模块自己的导航栈。它最底下那一页故意用 `OverlayRoute`（不带遮罩），否则会把侧栏从读屏里挡掉
+- 不在它下面的地方（命令的 `run(context)`、首页小组件）要往内容区推页面时，用 `ShellContent.navigatorOf(context)`（`core/module/shell_content.dart`，P2-11）：电脑布局是内容区的导航栈，手机布局（没有内容区导航栈）是最外层的
 
 **以后的任务会继续给 AppModule 加可选能力**（都有默认实现，已有模块不用改）：
 「用…打开」`fileHandlers`（P3）。ModuleContext 也会加上 FileOpener、CommandBus。
