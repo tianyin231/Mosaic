@@ -31,6 +31,7 @@ P2-4 要做曲库：选文件夹、在后台扫描、读标签和封面、存进
 - sqlite3_flutter_libs 0.6.0 被一起装进来，但它现在只是一个空壳（sqlite3 3.x 不再需要它），没有影响
 - audio_metadata_reader 读 MP3 时，`readMetadata` 会把「专辑艺人」（TPE2）当成艺人。我们读 MP3 时改用 `readAllMetadata` 自己取 TPE1 和 TPE2（`modules/music/data/tag_reader.dart`）
 - permission_handler_android 14 要求用 **Android SDK 37 编译**：`android/app/build.gradle.kts` 里 `compileSdk = 37`（Flutter 默认是 36）。只是编译用的 SDK，minSdk、targetSdk 不变。第一次编译时 Gradle 会自动下载 SDK 37
+- permission_handler_windows（Windows 上自动带进来的那一半）编译时用 nuget.exe 装 C++/WinRT。电脑上没装 nuget 时它会自己下载一份，但每次编译都打一行红字「Nuget.exe not found, trying to download or use cached version.」（没坏处）。2026-11-25 在 `windows/CMakeLists.txt` 里、插件之前先替它找好或下载好 nuget.exe（网址和校验值和插件里一样），这行字就不出了。插件升级换了 nuget 版本也没关系，只要它还是用 `find_program(NUGET nuget)` 找
 - 改了表结构必须写迁移，并加迁移测试（铁律 6）。表结构的快照放在 `drift_schemas/`，用来做迁移测试
 
 ## 考虑过的其他方案

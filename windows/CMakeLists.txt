@@ -60,6 +60,22 @@ add_subdirectory("runner")
 add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
 add_compile_options(/utf-8)
 
+# permission_handler_windows runs nuget.exe to install C++/WinRT. When nuget is
+# not on PATH it downloads its own copy, but prints "Nuget.exe not found" on
+# every build. Locate or download it here first (same URL and hash as the
+# plugin), so the plugin's find_program(NUGET) finds it and stays quiet.
+find_program(NUGET nuget)
+if(NOT NUGET)
+  include(FetchContent)
+  FetchContent_Declare(nuget
+    URL "https://dist.nuget.org/win-x86-commandline/v6.0.0/nuget.exe"
+    URL_HASH SHA256=04eb6c4fe4213907e2773e1be1bbbd730e9a655a3c9c58387ce8d4a714a5b9e1
+    DOWNLOAD_NO_EXTRACT true
+  )
+  FetchContent_MakeAvailable(nuget)
+  set(NUGET "${nuget_SOURCE_DIR}/nuget.exe" CACHE FILEPATH "nuget.exe" FORCE)
+endif()
+
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
 include(flutter/generated_plugins.cmake)
