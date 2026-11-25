@@ -63,11 +63,26 @@ if (-not (Test-Path $keyProps)) {
   Stop-WithError ("还没有签名文件。先运行（只要一次）：`n" +
     "      powershell -ExecutionPolicy Bypass -File $ProjectDir\tools\release\android-key.ps1")
 }
+$utf8 = New-Object Text.UTF8Encoding($false)
+$lines = [IO.File]::ReadAllLines($keyProps, $utf8)
 $storeFile = $null
-foreach ($line in Get-Content $keyProps) {
+foreach ($line in $lines) {
   if ($line -match '^storeFile=(.+)$') { $storeFile = $Matches[1].Trim() }
 }
-if (-not $storeFile -or -not (Test-Path $storeFile)) {
+if ($storeFile -and $storeFile.Contains('?')) {
+  # 2026-11-25 以前的 android-key.ps1 把路径里的中文写成了「?」。
+  # 「?」在 PowerShell 里正好是通配符，能找回真实的路径，只改这一行，密码那几行不动
+  $found = @(Resolve-Path -Path $storeFile -ErrorAction SilentlyContinue)
+  if ($found.Count -ne 1) {
+    Stop-WithError ("android\key.properties 里签名文件路径的中文变成了「?」，自动修不了。`n" +
+      "    用记事本打开它，把 storeFile= 那一行改成签名文件的真实路径（用 / 分隔），保存后重新运行。")
+  }
+  $storeFile = $found[0].ProviderPath -replace '\\', '/'
+  $fixed = foreach ($line in $lines) { if ($line -match '^storeFile=') { "storeFile=$storeFile" } else { $line } }
+  [IO.File]::WriteAllText($keyProps, (($fixed -join "`n") + "`n"), $utf8)
+  Write-Ok '修好了 android\key.properties 里签名文件路径的中文'
+}
+if (-not $storeFile -or -not (Test-Path -LiteralPath $storeFile)) {
   Stop-WithError "android\key.properties 里写的签名文件找不到：$storeFile`n    如果挪过位置，把那一行改成新的路径（用 / 分隔）。千万别重新生成一个新的签名文件。"
 }
 Write-Ok "签名文件：$storeFile"
