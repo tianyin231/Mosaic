@@ -113,6 +113,8 @@
 - 下一步：用户按 RELEASE.md 装 Inno Setup、生成并备份签名文件、打包安装 → 确认 → 勾选 P2-13 → 测性能基线 → tag `phase-2`
 - 用户第一次跑 build-android.ps1 失败：`Library projects cannot set applicationIdSuffix ... build type 'profile'`。Flutter 把 App 的 profile 构建类型抄给插件库，库不能有 applicationIdSuffix → 改用 `androidComponents.onVariants` 设开发版 ID 和名字（AGP 9 文档核对过 `applicationId` / `manifestPlaceholders`）
 - 同时发现：用户把签名文件放在带中文的文件夹里，android-key.ps1 用 ASCII 写 key.properties，中文变成了「?」（检查时 Test-Path 把「?」当通配符，所以没报错）。改成 UTF-8 无 BOM 写、Gradle 按 UTF-8 读；build-android.ps1 遇到「?」时按通配符找回真实路径、只改那一行（在 Linux 上用 PowerShell 7 模拟过）
+- 第二次：APK 编出来了（42.1 MB），装的时候签名不一致（预料中，旧的是调试签名），但脚本没认出来：PowerShell 5.1 把 adb 的报错按窗口宽度折了行，关键字被拆开。改成逐行转字符串（Linux 上用假 adb 测过）；认出来后问用户要不要卸载旧的（要输入 yes）
+- APK 42 MB 比 P2-1 时的 25.5 MB 大：`--target-platform` 只管 Flutter 自己的库，Flutter 默认的 abiFilters 让 libmpv 带了三种 CPU。`defaultConfig.ndk.abiFilters` 只留 arm64-v8a（Flutter 插件源码里写明以这里为准）
 
 ### 2026-11-25 · P2-12 · 收藏和歌单（等真机确认）
 

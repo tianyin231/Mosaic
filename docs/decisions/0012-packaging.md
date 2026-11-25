@@ -20,7 +20,7 @@ P2-13 要把 Mosaic 做成能长期日常用的版本：Windows 上 Flutter 编�
 3. **开发版和日常版是两个 App，数据分开**：
    - 安卓：debug 和 profile 版的 ID 是 `com.mosaic.mosaic.dev`，名字是「Mosaic Dev」。用 `androidComponents.onVariants` 设，不用 `buildTypes` 里的 `applicationIdSuffix`：Flutter 会把 App 的 profile 构建类型抄给每个插件库，库不允许有这个属性（2026-11-25 第一次打包时编译失败才发现）
    - Windows：调试版的 `ProductName` 是 `mosaic-dev`（`Runner.rc` 里按 `_DEBUG` 区分），数据在 `%APPDATA%\com.mosaic\mosaic-dev`；窗口标题「Mosaic Dev」。正式版和 profile 版还是 `mosaic`，所以以前积累的数据归日常版
-4. **APK 只编 arm64、不拆分**（`--target-platform android-arm64`）。测性能的脚本也这样编，保证版本编号一致
+4. **APK 只编 arm64、不拆分**（`--target-platform android-arm64`，再加 `defaultConfig.ndk.abiFilters = arm64-v8a`）。测性能的脚本也这样编，保证版本编号一致。只写 `--target-platform` 不够：它只管 Flutter 自己的库，插件的原生库（media_kit 的 libmpv）还是三种 CPU 各一份，APK 是 42 MB；加上 abiFilters 后应该回到 25 MB 左右
 5. **正式版的代码压缩（R8）**：Flutter 只在 release 打开，调试版和 profile 版测不出它的问题。`android/app/proguard-rules.pro` 保留 media_kit 的 Java 辅助类（原生代码按名字调用它）和 audio_service
 6. **版本号**：`pubspec.yaml` 的 `x.y.z+n`，x.y 跟着阶段走（Phase 2 = 0.2），`n` 每次给手机打包都要变大
 

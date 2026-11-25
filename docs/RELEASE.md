@@ -85,10 +85,9 @@ powershell -ExecutionPolicy Bypass -File E:\codexwork\new\tools\release\build-an
 
 手机上现在那个「mosaic」是以前 `flutter run` 装的调试版，签名不同，正式版不能覆盖它：
 
-1. 在手机上**卸载「mosaic」**（它里面的曲库、设置、歌单会清空，以后不会再有这一步）
-2. 运行 3.3 的脚本装正式版「Mosaic」
-3. 打开 Mosaic，重新添加音乐文件夹
-4. 以后开发时 `flutter run` 会装上另一个「Mosaic Dev」，两个互不影响
+1. 运行 3.3 的脚本，装的时候会提示签名不一致，并问你要不要卸载旧的：输入 `yes`，它会卸载「mosaic」再装正式版「Mosaic」（旧的里面的曲库、设置、歌单会清空，以后不会再有这一步）。也可以先自己在手机上卸载「mosaic」再运行脚本
+2. 打开 Mosaic，重新添加音乐文件夹
+3. 以后开发时 `flutter run` 会装上另一个「Mosaic Dev」，两个互不影响
 
 ## 5. 给别人用
 

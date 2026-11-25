@@ -62,7 +62,7 @@
 - **安卓：不要在 `buildTypes` 里给 `profile` 加 `applicationIdSuffix`**：Flutter 会把 App 的 profile 构建类型原样抄给每个插件（库），库不允许有这个属性，编译直接失败。开发版的 ID 用 `androidComponents.onVariants` 设（`android/app/build.gradle.kts`）
 - **`android/key.properties` 按 UTF-8 读、写时不要 BOM**：签名文件路径里可能有中文。Java 默认按 ISO-8859-1 读 properties，中文会坏
 - **安卓正式版会做 R8 代码压缩，调试版和 profile 版不会**：用 JNI、反射的安卓插件可能只在正式版崩。新加这类插件时在 `android/app/proguard-rules.pro` 里加保留规则，并在正式版上实测（ADR-0012）
-- **编 APK 统一用 `--target-platform android-arm64`，不要 `--split-per-abi`**：拆分的 APK 版本编号会加 2000，和正常编的混着装会变成「降级」装不上
+- **编 APK 统一用 `--target-platform android-arm64`，不要 `--split-per-abi`**：拆分的 APK 版本编号会加 2000，和正常编的混着装会变成「降级」装不上。`build.gradle.kts` 里 `abiFilters` 只留 arm64-v8a（否则插件的原生库三份都进 APK）；要用 x86_64 模拟器时临时加上
 - **Windows 编译时的「Nuget.exe not found」红字**来自 permission_handler_windows，已经在 `windows/CMakeLists.txt` 里先替它准备好 nuget.exe 消掉了（ADR-0010），别删
 - **file_picker 13 选文件夹**：`getDirectoryPath` 已弃用，用 `FilePicker.pickDirectory()`（返回 `Uri`）。电脑上是 `file:` 地址；**安卓上是 `content://` 地址**，音乐模块用 `folderPathFromUri` 转成 `/storage/...` 路径（有读音频的权限才能按路径读）
 - **build_runner 2.17** 去掉了 `--delete-conflicting-outputs`（加了会警告），直接 `dart run build_runner build`
