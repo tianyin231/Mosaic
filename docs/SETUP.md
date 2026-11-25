@@ -111,6 +111,7 @@ flutter doctor
   不用 1.5 GB 的完整安装包：太慢，第一次下载时就超时失败过。`flutter --version` 显示 `channel [user-branch]` 是正常的，因为是按版本标签拉取的
 - 升级到新版本（三边一起升级）：`cd ~/development/flutter && git fetch --depth 1 origin tag <新版本> && git checkout <新版本>`
 - 这个环境只用来做检查和测试，不用来构建或运行 App
+- 装了 clang（2026-11-26，`sudo apt-get install clang`，Debian clang 19）：pdfrx 的构建钩子要编译一小段 C 代码，Linux 上只认 clang，没有它连 `flutter test` 都跑不起来（P3-1）。`sudo` 不用密码
 - **不要直接在项目文件夹里运行 `flutter` 命令。** 项目文件夹和 Windows 共用，`.dart_tool/` 里记录的是 Windows 的路径（比如 `flutterRoot: file:///E:/flutter/flutter`）。在 Linux 上一跑 flutter，就会被改成 Linux 路径，Windows 那边再运行时就可能出问题。所以：
   - `bash tools/dev/check.sh`：把项目同步到 `~/.cache/mosaic-mirror`（不包括 `.dart_tool/`、`build/` 这些生成文件），在那里跑格式检查、analyze 和 test
   - `bash tools/dev/pub.sh add <包名>`：在镜像目录里改依赖，再把 `pubspec.yaml` 和 `pubspec.lock` 拷回项目

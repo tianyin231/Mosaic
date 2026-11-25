@@ -6,8 +6,9 @@
 ## 当前状态
 
 - **当前阶段：** Phase 3 · 文件查看器（Phase 2 已完成，tag `phase-2`）
-- **下一个任务：** **P3-1 技术验证**：验证页在分支 `spike/p3-1`（不合并），**等用户在 Windows 和手机上试**，然后写 ADR-0013。用户试完后 AI 要切回 main（项目文件夹是共用的，现在 Windows 上也是这个分支）
-- **会话状态：** 2026-11-25 会话结束：P2-11 到 P2-13 完成并确认，文档和 git 整理好（tag `phase-2`；没有远端仓库，用户说先不做）
+- **下一个任务：** **P3-1 技术验证**：验证页在分支 `spike/p3-1`（不合并），**等用户在 Windows 和手机上试**，然后写 ADR-0013
+  - **项目文件夹现在在 main 上**（2026-11-26 会话结束时切回来的）。要试验证页时先切过去：`git switch spike/p3-1`（AI 切或者用户自己在项目文件夹里运行都行），试完切回 `git switch main`。试的步骤见下面 P3-1 的会话日志
+- **会话状态：** 2026-11-26 会话结束：P3-1 验证页做好、提交在 `spike/p3-1`，用户还没试（用户：「记录一下吧，之后继续」）
 - **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境和 Windows 都已安装）
 - **用户现在怎么用：** Windows 上是安装包装的「Mosaic」，手机上是正式版「Mosaic」（版本 0.2.0+2）；开发时 `flutter run` 出来的是另一个「Mosaic Dev」，数据分开。发新版本：改版本号（`pubspec.yaml` 和 `lib/core/app_info.dart`，`+` 后面的编号要变大）→ 用户跑 `tools/release/` 下的脚本（docs/RELEASE.md、ADR-0012）
 - **最近一次验证：**
@@ -115,7 +116,9 @@
   - **Linux 上实测：300 KB / 1 万行的 Dart，re_highlight 20 秒，val_highlight 90–210 ms**（快 100 倍以上）
   - Markdown：flutter_markdown 已停更；flutter_markdown_plus 1.0.12 还用旧的 `package:flutter/material.dart`，而 **material_ui 是另一份 Material（类型不同）**，它取不到我们的主题和文案。AI 环境里测了：渲染、长按选字都不报错，样子要真机看。markdown_widget 依赖只支持 Dart 2 的高亮包，装不上；gpt_markdown 是给 AI 聊天用的（带 LaTeX、SVG、网络）
 - 验证页（`lib/modules/files/spike/`，分支 `spike/p3-1`）：Windows 选文件夹、安卓申请权限后浏览存储；点文件预览 PDF / 图片 / Markdown / 代码（两个高亮库切换、显示耗时）；「代码高亮速度测试」
-- 下一步：用户在 Windows 和手机上试 → 写 ADR-0013 → 切回 main、删分支（或者留 tag）→ P3-2
+- 用户要试的（Windows 和手机都试）：编译有没有报错（pdfrx 要下载 PDFium、编译 C 代码，Windows 上 VS 2026 能不能用是重点）；浏览文件夹的速度；PDF（多页、中文、缩放、选字）；Markdown 的样子和「可选中文字」；代码文件两个高亮库对比；图片（gif 动不动、手机的 HEIC）；「代码高亮速度测试」的数字。安卓上先点「申请所有文件访问权限」，`Android/data` 进不去是系统限制
+- 2026-11-26 会话结束：项目文件夹切回 main；Windows 那边在验证分支上自动重新生成的插件登记文件（多了 pdfrx 带的 url_launcher）提交在验证分支上
+- 下一步：用户在 Windows 和手机上试 → 写 ADR-0013（安卓访问方式、PDF、代码高亮、Markdown、图片）→ 删验证分支（或者留 tag）→ P3-2 写 `docs/modules/files.md`
 
 ### 2026-11-25 · 收尾 · Phase 2 完成：整理文档和 git
 
