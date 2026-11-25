@@ -43,6 +43,13 @@ android {
         versionName = flutter.versionName
         // 桌面上显示的名字（AndroidManifest 里的 ${appLabel}）
         manifestPlaceholders["appLabel"] = "Mosaic"
+        // 只打包 arm64 的原生库（近几年的安卓手机都是 arm64）。不写的话 Flutter 默认带上
+        // armeabi-v7a、arm64-v8a、x86_64 三份，media_kit 的 libmpv 也跟着三份，APK 从 25 MB 涨到 42 MB。
+        // Flutter 的 Gradle 插件说明：这里写了就以这里为准（ADR-0012）。要在模拟器上跑时加上 "x86_64"
+        ndk {
+            abiFilters.clear()
+            abiFilters.add("arm64-v8a")
+        }
     }
 
     signingConfigs {
