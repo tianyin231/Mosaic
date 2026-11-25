@@ -59,6 +59,8 @@
 - **VS 2026（MSVC 14.52）编译用了 C++/WinRT 的老插件会报 STL1011**（弃用的 `<experimental/coroutine>`），中文系统上还可能报 C4819。已经在 `windows/CMakeLists.txt` 里加了开关绕过（ADR-0009），别删
 - **`windows/runner/Runner.rc` 里的 `CompanyName`、`ProductName` 不能改**：Windows 上的数据目录就是 `%APPDATA%\<CompanyName>\<ProductName>`（path_provider、shared_preferences 都按它找），改了日常版就找不到原来的曲库、设置、歌单。调试版的 ProductName 是 `mosaic-dev`（按 `_DEBUG`，ADR-0012）
 - **开发版和日常版是两个 App**：安卓 debug / profile 的 ID 是 `com.mosaic.mosaic.dev`（「Mosaic Dev」），正式版是 `com.mosaic.mosaic`；Windows 调试版数据在 `mosaic-dev`。脚本里按 ID 操作手机（force-stop、meminfo）时要分清（ADR-0012）
+- **安卓：不要在 `buildTypes` 里给 `profile` 加 `applicationIdSuffix`**：Flutter 会把 App 的 profile 构建类型原样抄给每个插件（库），库不允许有这个属性，编译直接失败。开发版的 ID 用 `androidComponents.onVariants` 设（`android/app/build.gradle.kts`）
+- **`android/key.properties` 按 UTF-8 读、写时不要 BOM**：签名文件路径里可能有中文。Java 默认按 ISO-8859-1 读 properties，中文会坏
 - **安卓正式版会做 R8 代码压缩，调试版和 profile 版不会**：用 JNI、反射的安卓插件可能只在正式版崩。新加这类插件时在 `android/app/proguard-rules.pro` 里加保留规则，并在正式版上实测（ADR-0012）
 - **编 APK 统一用 `--target-platform android-arm64`，不要 `--split-per-abi`**：拆分的 APK 版本编号会加 2000，和正常编的混着装会变成「降级」装不上
 - **Windows 编译时的「Nuget.exe not found」红字**来自 permission_handler_windows，已经在 `windows/CMakeLists.txt` 里先替它准备好 nuget.exe 消掉了（ADR-0010），别删

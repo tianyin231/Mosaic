@@ -111,6 +111,8 @@
 - 新文档 `docs/RELEASE.md`（给用户的打包步骤）、ADR-0012
 - 没验证的：所有脚本都没在 Windows 上跑过（只用 Linux 上的 PowerShell 7 检查了语法）；Windows 资源编译器能不能拿到 `_DEBUG`（拿不到的话调试版和日常版还是共用数据，和以前一样）
 - 下一步：用户按 RELEASE.md 装 Inno Setup、生成并备份签名文件、打包安装 → 确认 → 勾选 P2-13 → 测性能基线 → tag `phase-2`
+- 用户第一次跑 build-android.ps1 失败：`Library projects cannot set applicationIdSuffix ... build type 'profile'`。Flutter 把 App 的 profile 构建类型抄给插件库，库不能有 applicationIdSuffix → 改用 `androidComponents.onVariants` 设开发版 ID 和名字（AGP 9 文档核对过 `applicationId` / `manifestPlaceholders`）
+- 同时发现：用户把签名文件放在带中文的文件夹里，android-key.ps1 用 ASCII 写 key.properties，中文变成了「?」（检查时 Test-Path 把「?」当通配符，所以没报错）。改成 UTF-8 无 BOM 写、Gradle 按 UTF-8 读；build-android.ps1 遇到「?」时按通配符找回真实路径、只改那一行（在 Linux 上用 PowerShell 7 模拟过）
 
 ### 2026-11-25 · P2-12 · 收藏和歌单（等真机确认）
 

@@ -16,9 +16,9 @@ P2-13 要把 Mosaic 做成能长期日常用的版本：Windows 上 Flutter 编�
    - `AppId` 固定，新安装包直接覆盖升级；升级前删掉旧的 `{app}\data`（App 自带的资源，不是用户数据）
    - 把 VC++ 运行库的 3 个 dll（msvcp140、vcruntime140、vcruntime140_1）放进安装包，别的电脑没装运行库也能打开
    - Inno Setup 自带简体中文时安装界面用中文，否则英文
-2. **安卓正式版用自己的签名**：签名信息放在 `android/key.properties`（不提交，`tools/dev/_mirror.sh` 也不同步到 AI 的镜像目录），签名文件放在项目外面，由 `tools/release/android-key.ps1` 生成。没有 `key.properties` 时调试版照常编译，只有正式版会报错
+2. **安卓正式版用自己的签名**：签名信息放在 `android/key.properties`（UTF-8、不带 BOM，路径里可以有中文）（不提交，`tools/dev/_mirror.sh` 也不同步到 AI 的镜像目录），签名文件放在项目外面，由 `tools/release/android-key.ps1` 生成。没有 `key.properties` 时调试版照常编译，只有正式版会报错
 3. **开发版和日常版是两个 App，数据分开**：
-   - 安卓：debug 和 profile 版的 ID 加 `.dev`（`com.mosaic.mosaic.dev`），名字是「Mosaic Dev」
+   - 安卓：debug 和 profile 版的 ID 是 `com.mosaic.mosaic.dev`，名字是「Mosaic Dev」。用 `androidComponents.onVariants` 设，不用 `buildTypes` 里的 `applicationIdSuffix`：Flutter 会把 App 的 profile 构建类型抄给每个插件库，库不允许有这个属性（2026-11-25 第一次打包时编译失败才发现）
    - Windows：调试版的 `ProductName` 是 `mosaic-dev`（`Runner.rc` 里按 `_DEBUG` 区分），数据在 `%APPDATA%\com.mosaic\mosaic-dev`；窗口标题「Mosaic Dev」。正式版和 profile 版还是 `mosaic`，所以以前积累的数据归日常版
 4. **APK 只编 arm64、不拆分**（`--target-platform android-arm64`）。测性能的脚本也这样编，保证版本编号一致
 5. **正式版的代码压缩（R8）**：Flutter 只在 release 打开，调试版和 profile 版测不出它的问题。`android/app/proguard-rules.pro` 保留 media_kit 的 Java 辅助类（原生代码按名字调用它）和 audio_service
