@@ -1,4 +1,4 @@
-import java.io.FileInputStream
+import java.io.StringReader
 import java.util.Properties
 
 plugins {
@@ -12,7 +12,9 @@ plugins {
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
-    FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
+    // 按 UTF-8 读：签名文件的路径里可能有中文。用记事本改过的话开头可能有 BOM，去掉
+    val text = keystorePropertiesFile.readText(Charsets.UTF_8).removePrefix("\uFEFF")
+    keystoreProperties.load(StringReader(text))
 }
 
 android {
@@ -53,20 +55,24 @@ android {
     }
 
     buildTypes {
-        // 开发版（flutter run 装的调试版、profile 版）用另一个 ID 和名字「Mosaic Dev」，
-        // 和日常用的正式版并排装在手机上、数据分开。用同一个 ID 的话，两种签名不一样，
-        // flutter run 会先卸载正式版（数据跟着没了）。ADR-0012
-        debug {
-            applicationIdSuffix = ".dev"
-            manifestPlaceholders["appLabel"] = "Mosaic Dev"
-        }
-        // profile 是 Flutter 插件建的（照着当时的 debug 抄的，没有上面的设置），这里补上
-        getByName("profile") {
-            applicationIdSuffix = ".dev"
-            manifestPlaceholders["appLabel"] = "Mosaic Dev"
-        }
         release {
             signingConfig = signingConfigs.getByName("release")
+        }
+    }
+}
+
+// 开发版（flutter run 装的调试版、profile 版）用另一个 ID 和名字「Mosaic Dev」，
+// 和日常用的正式版并排装在手机上、数据分开。用同一个 ID 的话，两种签名不一样，
+// flutter run 会先卸载正式版（数据跟着没了）。ADR-0012
+//
+// 不能在 buildTypes 里写 applicationIdSuffix：Flutter 会把 App 的 profile 构建类型
+// 原样抄给每个插件（库），库不允许有 applicationIdSuffix，编译直接失败。
+// 这里用变体接口，只改 App 自己
+androidComponents {
+    for (buildType in listOf("debug", "profile")) {
+        onVariants(selector().withBuildType(buildType)) { variant ->
+            variant.applicationId.set("com.mosaic.mosaic.dev")
+            variant.manifestPlaceholders.put("appLabel", "Mosaic Dev")
         }
     }
 }
