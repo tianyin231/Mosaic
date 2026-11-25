@@ -192,7 +192,7 @@ class ModuleContext {
   shell/
     background.png               用户选的背景图（缩小到最长边 1600 的副本，属于用户数据）
   modules/
-    music/library.sqlite           drift 数据库
+    music/library.sqlite           drift 数据库（曲库缓存 + 收藏和歌单）
     music/covers/                  封面（从标签里取出来，按内容去重；属于缓存，可以删掉重建）
     music/playback.json            上次的播放队列和位置（只属于这台设备，不同步）
     authenticator/vault.bin        加密文件
