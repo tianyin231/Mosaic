@@ -54,6 +54,18 @@ function Find-Adb {
   return $null
 }
 
+$PackageId = 'com.mosaic.mosaic'
+
+# adb install，返回输出的文字（同时显示出来）。
+# 逐行转成字符串：直接 Out-String 的话，PowerShell 会把 adb 的报错按窗口宽度折行，找不到关键字
+function Install-Apk([string]$Adb, [string]$Device, [string]$Apk) {
+  $ErrorActionPreference = 'Continue'
+  $lines = @(& $Adb -s $Device install -r $Apk 2>&1 | ForEach-Object { "$_" })
+  $ErrorActionPreference = 'Stop'
+  foreach ($l in $lines) { Write-Host "    $l" }
+  return ($lines -join "`n")
+}
+
 Set-Location $ProjectDir
 if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) { Stop-WithError '找不到 flutter 命令。请先按 docs/SETUP.md 装好 Flutter。' }
 
@@ -117,17 +129,26 @@ if (-not $device) {
 } else {
   $answer = Read-Host "    找到手机 $device，现在装上吗？(y/n)"
   if ($answer -match '^[yY]') {
-    $ErrorActionPreference = 'Continue'
-    $out = & $adb -s $device install -r $apk 2>&1 | Out-String
-    $ErrorActionPreference = 'Stop'
-    Write-Host $out
+    $out = Install-Apk $adb $device $apk
+    if ($out -match 'INSTALL_FAILED_UPDATE_INCOMPATIBLE') {
+      Write-Warn '手机上已经有一个签名不同的 Mosaic（以前 flutter run 装的调试版），不能直接覆盖。'
+      Write-Warn '只有第一次装正式版时会这样，以后都是直接覆盖升级。'
+      Write-Warn '要先卸载它：它里面的曲库、设置、歌单会清空（正式版装好后重新添加音乐文件夹）。'
+      $confirm = Read-Host '    现在卸载旧的并装上正式版吗？确定的话输入 yes'
+      if ($confirm -eq 'yes') {
+        $ErrorActionPreference = 'Continue'
+        & $adb -s $device uninstall $PackageId 2>&1 | ForEach-Object { Write-Host "    $_" }
+        $ErrorActionPreference = 'Stop'
+        $out = Install-Apk $adb $device $apk
+      } else {
+        Write-Warn '没有卸载。也可以自己在手机上卸载「mosaic」，再重新运行这个脚本'
+      }
+    }
     if ($out -match 'Success') {
       Write-Ok '装好了。手机桌面上的「Mosaic」就是正式版（开发时 flutter run 装的是另一个「Mosaic Dev」）'
-    } elseif ($out -match 'INSTALL_FAILED_UPDATE_INCOMPATIBLE') {
-      Write-Warn '手机上已经有一个签名不同的 Mosaic（以前 flutter run 装的调试版），不能直接覆盖。'
-      Write-Warn '要先在手机上卸载它（它里面的曲库、设置、歌单会清空），再重新运行这个脚本。'
-      Write-Warn '只有第一次装正式版时会遇到，以后都是直接覆盖升级。'
-    } else {
+    } elseif ($out -match 'INSTALL_FAILED_VERSION_DOWNGRADE') {
+      Write-Warn '手机上的版本更新：pubspec.yaml 里 + 后面的编号要比上次大，告诉 AI'
+    } elseif ($out -notmatch 'INSTALL_FAILED_UPDATE_INCOMPATIBLE') {
       Write-Warn '安装没成功，把上面的输出复制给 AI 看看'
     }
   }
