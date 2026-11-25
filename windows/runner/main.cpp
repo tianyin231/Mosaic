@@ -27,7 +27,14 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 720);
-  if (!window.Create(L"mosaic", origin, size)) {
+  // Shown in the taskbar and Alt+Tab. Debug builds say "Mosaic Dev" so they are
+  // easy to tell apart from the installed release.
+#ifdef _DEBUG
+  const wchar_t* title = L"Mosaic Dev";
+#else
+  const wchar_t* title = L"Mosaic";
+#endif
+  if (!window.Create(title, origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

@@ -89,13 +89,22 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
+            // WARNING: CompanyName and ProductName decide where the app keeps its data:
+            // %APPDATA%\<CompanyName>\<ProductName> (path_provider and shared_preferences
+            // both use it). Changing them makes the library, settings and playlists
+            // "disappear". Debug builds use "mosaic-dev" so they never touch the data of
+            // the installed release (docs/decisions/0012-packaging.md).
             VALUE "CompanyName", "com.mosaic" "\0"
-            VALUE "FileDescription", "mosaic" "\0"
+            VALUE "FileDescription", "Mosaic" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "mosaic" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.mosaic. All rights reserved." "\0"
             VALUE "OriginalFilename", "mosaic.exe" "\0"
+#ifdef _DEBUG
+            VALUE "ProductName", "mosaic-dev" "\0"
+#else
             VALUE "ProductName", "mosaic" "\0"
+#endif
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
