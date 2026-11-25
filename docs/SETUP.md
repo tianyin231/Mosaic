@@ -153,3 +153,7 @@ flutter run -d <设备id>       # 第一次构建安卓版要下载 Gradle，会
 git config core.hooksPath tools/git-hooks   # 启用提交信息格式检查
 flutter pub get
 ```
+
+## 六、打包和安装正式版（P2-13）
+
+要给自己日常用（或者发给别人）时，在 Windows 上做安装包和安卓 APK。需要额外装的 Inno Setup、一次性的安卓签名文件，以及每次打包的步骤，都在 `docs/RELEASE.md`。

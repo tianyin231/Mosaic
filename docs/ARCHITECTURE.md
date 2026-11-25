@@ -243,7 +243,7 @@ class ModuleContext {
 | window_manager | 桌面窗口控制（0.5.x，不要升到 0.6+，原因见 ADR-0006） | P1 | 已用 |
 | screen_retriever | 判断屏幕位置（恢复窗口位置时用） | P1 | 已用 |
 | ~~flutter_acrylic~~ | 窗口材质：没人维护，改为自己写（ADR-0006） | P1 | 不用 |
-| hotkey_manager | 全局快捷键 | P1/P2 | 候选 |
+| hotkey_manager | 系统级全局快捷键（App 在后台也能用；现在的快捷键只在 App 窗口里有效） | 想法池 | 候选 |
 | drift、drift_flutter、drift_dev、build_runner | 数据库（ADR-0004、ADR-0010；生成的 `*.g.dart` 提交进仓库） | P2 | 已用 |
 | permission_handler | 安卓权限（读音频，ADR-0010） | P2 | 已用 |
 | charset | GBK 解码（读老歌词，ADR-0010） | P2 | 已用 |
@@ -253,6 +253,7 @@ class ModuleContext {
 | audio_session | 安卓的音频焦点：来电、别的 App 放声音、拔耳机时暂停，导航播报时压低音量（ADR-0011；本来就是 audio_service 的依赖，不增加体积） | P2 | 已用 |
 | ~~smtc_windows~~ | Windows 系统媒体控制：久未更新、要 Rust（ADR-0009） | P2 | 不用 |
 | audio_metadata_reader | 读取标签和封面（纯 Dart，ADR-0009） | P2 | 已用 |
+| Inno Setup 6（不是 Dart 包） | 做 Windows 安装包，只装在用户的 Windows 上（ADR-0012，docs/RELEASE.md） | P2 | 已用 |
 | file_picker | 选择文件和文件夹（P1 用来选背景图，ADR-0007） | P1 | 已用 |
 | pdfrx | PDF 渲染 | P3 | 候选 |
 | flutter_secure_storage | 安全存储 | P5 | 候选 |
