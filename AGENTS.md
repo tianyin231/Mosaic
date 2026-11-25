@@ -57,6 +57,10 @@
 - **gen-l10n 没有「合成包」了**：生成的代码在 `lib/l10n/app_localizations*.dart`（不提交），`import 'package:mosaic/l10n/l10n.dart';` 就行
 - **flutter_test 里真的读写文件**（模块 init 写数据目录等）在假时钟下不会自己完成，页面会一直停在「加载中」：用 `tester.runAsync` 放行（见 CONVENTIONS 第 6 节）
 - **VS 2026（MSVC 14.52）编译用了 C++/WinRT 的老插件会报 STL1011**（弃用的 `<experimental/coroutine>`），中文系统上还可能报 C4819。已经在 `windows/CMakeLists.txt` 里加了开关绕过（ADR-0009），别删
+- **`windows/runner/Runner.rc` 里的 `CompanyName`、`ProductName` 不能改**：Windows 上的数据目录就是 `%APPDATA%\<CompanyName>\<ProductName>`（path_provider、shared_preferences 都按它找），改了日常版就找不到原来的曲库、设置、歌单。调试版的 ProductName 是 `mosaic-dev`（按 `_DEBUG`，ADR-0012）
+- **开发版和日常版是两个 App**：安卓 debug / profile 的 ID 是 `com.mosaic.mosaic.dev`（「Mosaic Dev」），正式版是 `com.mosaic.mosaic`；Windows 调试版数据在 `mosaic-dev`。脚本里按 ID 操作手机（force-stop、meminfo）时要分清（ADR-0012）
+- **安卓正式版会做 R8 代码压缩，调试版和 profile 版不会**：用 JNI、反射的安卓插件可能只在正式版崩。新加这类插件时在 `android/app/proguard-rules.pro` 里加保留规则，并在正式版上实测（ADR-0012）
+- **编 APK 统一用 `--target-platform android-arm64`，不要 `--split-per-abi`**：拆分的 APK 版本编号会加 2000，和正常编的混着装会变成「降级」装不上
 - **Windows 编译时的「Nuget.exe not found」红字**来自 permission_handler_windows，已经在 `windows/CMakeLists.txt` 里先替它准备好 nuget.exe 消掉了（ADR-0010），别删
 - **file_picker 13 选文件夹**：`getDirectoryPath` 已弃用，用 `FilePicker.pickDirectory()`（返回 `Uri`）。电脑上是 `file:` 地址；**安卓上是 `content://` 地址**，音乐模块用 `folderPathFromUri` 转成 `/storage/...` 路径（有读音频的权限才能按路径读）
 - **build_runner 2.17** 去掉了 `--delete-conflicting-outputs`（加了会警告），直接 `dart run build_runner build`
@@ -98,6 +102,13 @@ bash tools/dev/gen.sh                # drift 代码生成（改了表结构后�
 dart format lib test                 # 格式化可以直接在项目文件夹里跑
 ```
 
+**用户在 Windows 上打包（步骤见 `docs/RELEASE.md`）：**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File E:\codexwork\new\tools\release\build-windows.ps1   # Windows 安装包
+powershell -ExecutionPolicy Bypass -File E:\codexwork\new\tools\release\build-android.ps1   # 安卓 APK（先要有签名文件）
+```
+
 **用户在 Windows 上测性能（每个阶段结束时）：**
 
 ```powershell
@@ -130,6 +141,7 @@ dart format .                      # 格式化代码
 | `docs/decisions/` | 技术决定记录（ADR），说明「为什么这么选」 |
 | `docs/modules/` | 每个模块的需求和设计说明（模板：`_TEMPLATE.md`） |
 | `docs/SETUP.md` | 开发环境搭建步骤（Windows / Linux / Mac） |
+| `docs/RELEASE.md` | 打包和安装：Windows 安装包、安卓签名和 APK、版本号 |
 
 ## 开发环境
 
@@ -139,6 +151,6 @@ dart format .                      # 格式化代码
 - Windows 和 Android 的构建、运行都在 Windows 上进行；macOS 和 iOS 在 Mac 上进行（Phase 6）
 - Windows 端：Flutter 装在 `E:\flutter\flutter`，Android SDK 在 `E:\Android_Studio_sdk`（已装命令行工具和 API 36）
 - AI 端看不到 Windows，也没法调用 Windows 的命令。要确认 Windows 上的情况，可以查项目里留下的记录：`.dart_tool/package_config.json` 里的 `flutterRoot`、`android/local.properties`、`windows/flutter/ephemeral/`、`build/windows/`
-- **`.dart_tool/`、`build/`、`android/local.properties` 只归 Windows 使用。** AI 端通过 `tools/dev/` 下的脚本，在镜像目录 `~/.cache/mosaic-mirror` 里检查和测试，不去改动它们
+- **`.dart_tool/`、`build/`、`android/local.properties`、`android/key.properties`（安卓签名密码）只归 Windows 使用，AI 不要读 `key.properties`。** AI 端通过 `tools/dev/` 下的脚本，在镜像目录 `~/.cache/mosaic-mirror` 里检查和测试，不去改动它们
 - AI 改了依赖（pubspec）之后，要提醒用户：在 Windows 上运行之前，先跑一次 `flutter pub get`
 - 换行符统一用 LF（由 `.gitattributes` 保证），`.bat` 和 `.cmd` 文件除外

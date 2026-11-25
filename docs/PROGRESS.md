@@ -6,10 +6,11 @@
 ## 当前状态
 
 - **当前阶段：** Phase 2 · 音乐播放器（本地）（Phase 1 已完成，tag `phase-1`）
-- **下一个任务：** **P2-13** 打包（Windows 安装包、安卓签名 release APK），然后测 Phase 2 的性能基线、打 tag `phase-2`
-- **会话状态：** 2026-11-25 用户确认 P2-11、P2-12（「这个阶段都正常」）；去掉了 Windows 编译时的「Nuget.exe not found」红字
+- **下一个任务：** **P2-13** 打包的配置和脚本已完成，**等用户在 Windows 上按 docs/RELEASE.md 打包、安装确认**；然后测 Phase 2 的性能基线、打 tag `phase-2`、删 `spike/p2-1` 分支
+- **会话状态：** 2026-11-25 用户确认 P2-11、P2-12；P2-13 打包配置、脚本、文档做完，等用户在 Windows 上实际打包
 - **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境和 Windows 都已安装）
 - **最近一次验证：**
+  - 2026-11-25 P2-13：check 407/407；三个打包脚本用 PowerShell 7 的解析器检查过语法。**Windows / 安卓上还没实际打过包**
   - 2026-11-25 用户确认 P2-12（check 407/407）
   - 2026-11-25 用户确认 P2-11（check 388/388）
   - 2026-11-23 用户确认 P2-10（check 371/371）
@@ -98,6 +99,18 @@
 - 需要用户确认的：
 - 下一步：
 -->
+
+### 2026-11-25 · P2-13 · 打包：Windows 安装包、安卓正式版签名（等用户实际打包）
+
+- 用户确认 P2-12，同意先做 Phase 2 收尾；Windows 安装包按推荐用 Inno Setup（ADR-0012）
+- Windows：`windows/installer/mosaic.iss` + `tools/release/build-windows.ps1`（删 flutter_assets → 编正式版 → 放进 VC++ 运行库 → 出 `build\release\Mosaic-Setup-<版本>.exe`）。只给当前用户装、不用管理员权限，覆盖升级，卸载不删数据
+- 安卓：`tools/release/android-key.ps1`（一次性生成签名文件和 `android/key.properties`，签名文件放项目外）、`build-android.ps1`（编 arm64 正式版，可以直接装到手机）。`build.gradle.kts` 读 key.properties；`proguard-rules.pro` 保留 media_kit 的 Java 辅助类和 audio_service（正式版才有 R8 压缩，以前从没测过）
+- **开发版和日常版分开**：安卓 debug / profile 的 ID 加 `.dev`、名字「Mosaic Dev」（同一个 ID 的话 flutter run 会把正式版卸掉）；Windows 调试版数据在 `%APPDATA%\com.mosaic\mosaic-dev`、窗口标题「Mosaic Dev」，以前积累的数据归日常版
+- 发现：Windows 数据目录由 `Runner.rc` 的 CompanyName / ProductName 决定，以后不能改（记进 AGENTS）；测性能脚本以前用拆分 APK（版本编号 +2000），改成和打包脚本一样只编 arm64，免得以后装不上
+- 版本号 0.1.0+1 → 0.2.0+2（`lib/core/app_info.dart` 一起改）。镜像目录不再同步 key.properties 和签名文件
+- 新文档 `docs/RELEASE.md`（给用户的打包步骤）、ADR-0012
+- 没验证的：所有脚本都没在 Windows 上跑过（只用 Linux 上的 PowerShell 7 检查了语法）；Windows 资源编译器能不能拿到 `_DEBUG`（拿不到的话调试版和日常版还是共用数据，和以前一样）
+- 下一步：用户按 RELEASE.md 装 Inno Setup、生成并备份签名文件、打包安装 → 确认 → 勾选 P2-13 → 测性能基线 → tag `phase-2`
 
 ### 2026-11-25 · P2-12 · 收藏和歌单（等真机确认）
 

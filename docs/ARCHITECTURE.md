@@ -189,6 +189,7 @@ class ModuleContext {
 
 ```
 <应用数据目录>/                     path_provider: getApplicationSupportDirectory()
+                                    Windows：%APPDATA%\com.mosaic\mosaic（调试版 mosaic-dev，ADR-0012）
   shell/
     background.png               用户选的背景图（缩小到最长边 1600 的副本，属于用户数据）
   modules/
