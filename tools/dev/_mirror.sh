@@ -1,5 +1,5 @@
 # 由 check.sh 和 pub.sh 引入，不要直接运行。
-# 把项目同步到 Linux 本地的镜像目录（不同步 Windows 专用的生成文件），然后获取依赖。
+# 把项目同步到 Linux 本地的镜像目录（不同步 Windows 专用的生成文件，也不同步安卓签名文件和密码），然后获取依赖。
 
 MIRROR="${MOSAIC_MIRROR_DIR:-$HOME/.cache/mosaic-mirror}"
 export PATH="$HOME/development/flutter/bin:$PATH"
@@ -13,6 +13,9 @@ sync_mirror() {
     --exclude 'build/' \
     --exclude '.flutter-plugins-dependencies' \
     --exclude 'android/local.properties' \
+    --exclude 'android/key.properties' \
+    --exclude '*.jks' \
+    --exclude '*.keystore' \
     --exclude 'android/.gradle/' \
     --exclude '**/flutter/ephemeral/' \
     --exclude 'ios/Flutter/Generated.xcconfig' \
