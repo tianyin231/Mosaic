@@ -15,3 +15,6 @@ key.properties
 
 # Gradle 在这里放构建报告（P2-13 第一次打包时出现）
 /build/
+
+# Kotlin 编译器的缓存（AGP 9 自带 Kotlin 后出现）
+.kotlin/
