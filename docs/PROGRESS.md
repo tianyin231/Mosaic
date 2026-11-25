@@ -5,8 +5,8 @@
 
 ## 当前状态
 
-- **当前阶段：** **Phase 2 · 音乐播放器（本地）已完成**（P2-1 到 P2-13 用户全部确认，tag `phase-2`）。下一阶段 Phase 3 · 文件查看器还没开始
-- **下一步（等用户选，见「待用户决定」）：** 打磨音乐，或者进 Phase 3（P3-1）。Phase 2 的性能基线已经测完（2026-11-26）
+- **当前阶段：** Phase 3 · 文件查看器（Phase 2 已完成，tag `phase-2`）
+- **下一个任务：** **P3-1 技术验证**：验证页在分支 `spike/p3-1`（不合并），**等用户在 Windows 和手机上试**，然后写 ADR-0013。用户试完后 AI 要切回 main（项目文件夹是共用的，现在 Windows 上也是这个分支）
 - **会话状态：** 2026-11-25 会话结束：P2-11 到 P2-13 完成并确认，文档和 git 整理好（tag `phase-2`；没有远端仓库，用户说先不做）
 - **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境和 Windows 都已安装）
 - **用户现在怎么用：** Windows 上是安装包装的「Mosaic」，手机上是正式版「Mosaic」（版本 0.2.0+2）；开发时 `flutter run` 出来的是另一个「Mosaic Dev」，数据分开。发新版本：改版本号（`pubspec.yaml` 和 `lib/core/app_info.dart`，`+` 后面的编号要变大）→ 用户跑 `tools/release/` 下的脚本（docs/RELEASE.md、ADR-0012）
@@ -18,7 +18,8 @@
 ## 待用户决定 / 确认
 
 - [x] 测 Phase 2 的性能基线（2026-11-26，见「性能基线」表：没有明显变差）
-- [ ] **下一步做什么**：AI 的建议是用户日常用几天，把别扭的地方记下来，先挑最影响使用的音乐打磨项（ROADMAP 想法池第一条：AI 猜「播放完列表就停」「队列看不到放过的歌」最先碰到）；或者直接进 Phase 3
+- [x] 下一步做什么：2026-11-26 用户选「直接进文件查看器」。音乐打磨项留在 ROADMAP 想法池
+- [x] 安卓上怎么访问文件：2026-11-26 用户选「所有文件访问权限」（推荐项），不用系统文件夹选择器（SAF）
 - [ ] （可选）设计 App 图标：现在 Windows 和安卓上都还是 Flutter 默认的图标
 - [ ] （可选，2026-11-25 用户说先不做）在 GitHub 建私有仓库做备份；推送前要先问用户
 - 已确认：Phase 0、1、2 的全部任务。每一项用户是怎么确认的，见下面的会话日志和 git 里的 `docs: 用户确认 …` 提交
@@ -104,6 +105,17 @@
 - 需要用户确认的：
 - 下一步：
 -->
+
+### 2026-11-26 · P3-1 · 文件查看器技术验证（进行中，等用户试验证页）
+
+- 用户选「直接进文件查看器」；安卓访问方式选「所有文件访问权限」（MANAGE_EXTERNAL_STORAGE，按路径读，和音乐模块一致）
+- 查了候选包（pub.dev 实时数据）：
+  - PDF：pdfrx 3.1.0（2026-11，要求 Flutter ≥ 3.50，已经改用 material_ui）。PDFium 由 pdfium_dart 的构建钩子从 bblanchon/pdfium-binaries 下载（固定了 sha256），**还要编译一小段 C 代码**：Linux 上只认 clang → AI 环境 `sudo apt-get install clang`（Debian clang 19）后测试才能跑；Windows 用 MSVC（VS 2026 能不能被认出来要实测）
+  - 代码高亮：flutter_highlight / highlight 只支持 Dart 2，装不上。候选 re_highlight 0.0.3（highlight.js 移植，197 种语言，2024 后没更新）和 val_highlight 0.1.1（2026-10，纯 Dart、零依赖、55 种语言）。syntax_highlight 只有 15 种语言还依赖 super_clipboard（原生），不考虑
+  - **Linux 上实测：300 KB / 1 万行的 Dart，re_highlight 20 秒，val_highlight 90–210 ms**（快 100 倍以上）
+  - Markdown：flutter_markdown 已停更；flutter_markdown_plus 1.0.12 还用旧的 `package:flutter/material.dart`，而 **material_ui 是另一份 Material（类型不同）**，它取不到我们的主题和文案。AI 环境里测了：渲染、长按选字都不报错，样子要真机看。markdown_widget 依赖只支持 Dart 2 的高亮包，装不上；gpt_markdown 是给 AI 聊天用的（带 LaTeX、SVG、网络）
+- 验证页（`lib/modules/files/spike/`，分支 `spike/p3-1`）：Windows 选文件夹、安卓申请权限后浏览存储；点文件预览 PDF / 图片 / Markdown / 代码（两个高亮库切换、显示耗时）；「代码高亮速度测试」
+- 下一步：用户在 Windows 和手机上试 → 写 ADR-0013 → 切回 main、删分支（或者留 tag）→ P3-2
 
 ### 2026-11-25 · 收尾 · Phase 2 完成：整理文档和 git
 
