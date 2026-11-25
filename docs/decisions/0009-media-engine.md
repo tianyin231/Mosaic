@@ -36,7 +36,7 @@ P2-3 在 `core/services/media` 里把它们包一层，模块只用自己的接�
   add_compile_options(/utf-8)
   ```
   微软说以后会彻底删掉这个写法。到时候如果 `audio_service_win` 还没更新，就要自己 fork 修，或者换成别的 SMTC 方案。
-- 安卓要在 manifest 里登记 AudioService 服务、MediaButtonReceiver 和前台服务权限，`MainActivity` 要改成继承 `AudioServiceActivity`。具体写法照 spike 分支上的提交 eb8f398。
+- 安卓要在 manifest 里登记 AudioService 服务、MediaButtonReceiver 和前台服务权限，`MainActivity` 要改成继承 `AudioServiceActivity`。具体写法照 spike 分支上的提交 eb8f398（分支已删，留在 tag `archive/spike-p2-1`）。
 
 ## 考虑过的其他方案
 
