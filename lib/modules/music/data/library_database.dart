@@ -147,7 +147,10 @@ class LibraryDatabase extends _$LibraryDatabase {
     return out;
   }
 
-  /// 全部歌曲（P2-4 的临时列表用；P2-5 换成按视图查询）
+  /// 全部歌曲（一次性读出来，「随机播放全部」用）
+  Future<List<TrackRow>> allTracks() => select(tracks).get();
+
+  /// 全部歌曲，变了就重新发出（浏览页的曲库索引用）
   Stream<List<TrackRow>> watchAll() => (select(
     tracks,
   )..orderBy([(t) => OrderingTerm(expression: t.title)])).watch();

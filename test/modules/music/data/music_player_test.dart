@@ -205,6 +205,30 @@ void main() {
     expect(engine().calls.last, 'stop');
   });
 
+  test('马上放这首：插到正在放的后面并切过去，原来的队列不动；暂停着也开始放', () async {
+    final p = newPlayer();
+    await p.playNow(rows[1]); // 空队列：直接放
+    expect(titles(p), ['b']);
+    expect(engine().openedPath, rows[1].path);
+
+    await p.playList([rows[0], rows[2]]);
+    await p.pause();
+    await p.playNow(rows[1]);
+    expect(titles(p), ['a', 'b', 'c']);
+    expect(p.state.value.track!.title, 'b');
+    expect(p.state.value.playing, isTrue);
+  });
+
+  test('restore 调用多次只恢复一次', () async {
+    final first = newPlayer();
+    await first.playList(rows, start: 1);
+    await first.dispose();
+    final p = newPlayer();
+    await Future.wait([p.restore(), p.restore()]);
+    expect(titles(p), ['a', 'b', 'c']);
+    expect(identical(p.restore(), p.restore()), isTrue);
+  });
+
   test('记住上次放到哪：恢复队列和位置，不自动开始放；按播放从那里继续', () async {
     final p = newPlayer();
     await p.playList(rows, start: 1);

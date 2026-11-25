@@ -363,6 +363,39 @@
   "music_noLyricsHint": "把同名的 .lrc 文件放在歌曲旁边，比如「晚风停靠.mp3」旁边放「晚风停靠.lrc」",
   "music_lyricsInterlude": "♪",
   "music_seekToLine": "跳到这一句",
+  "music_cmdPlayPause": "播放 / 暂停",
+  "music_cmdPlayPauseKeywords": "play pause 音乐",
+  "@music_cmdPlayPauseKeywords": {
+    "description": "命令额外的搜索关键词，用空格分开（下面几个 Keywords 同样）"
+  },
+  "music_cmdNextKeywords": "next 切歌 音乐",
+  "music_cmdPreviousKeywords": "previous 切歌 音乐",
+  "music_cmdShuffleAll": "随机播放全部歌曲",
+  "music_cmdShuffleAllKeywords": "shuffle random 随便听听 音乐",
+  "music_cmdOpenPlayerKeywords": "now playing 歌词 音乐",
+  "music_cmdRescan": "重新扫描曲库",
+  "music_cmdRescanKeywords": "rescan scan 刷新 音乐",
+  "music_nothingPlaying": "还没有在放的歌",
+  "music_shuffleAnything": "随便听听",
+  "music_searchAlbum": "专辑 · {artist}",
+  "@music_searchAlbum": {
+    "description": "命令面板里搜到的专辑，右边的说明",
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
+  "music_searchArtist": "艺人 · {count} 首",
+  "@music_searchArtist": {
+    "description": "命令面板里搜到的艺人，右边的说明",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "music_libraryEmpty": "曲库里还没有歌，先添加音乐文件夹",
   "files_title": "文件",
   "files_description": "浏览和预览本地文件：图片、文本、PDF",
   "video_title": "视频",

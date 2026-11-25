@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import 'package:mosaic/core/module/shell_content.dart';
 import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/theme/forced_dark_theme.dart';
@@ -14,9 +15,13 @@ import 'package:mosaic/modules/music/ui/pages/now_playing_page.dart';
 /// - 手机：盖住整个屏幕，从下面滑上来；[coverRect]（播放条上小封面的位置，全局坐标）给了的话，
 ///   封面从那里「飞」到大图。往下拖跟手收起
 /// - 电脑：盖住内容区（侧栏还在），淡入并轻微放大。按 Esc 或「收起」关闭
+///
+/// [context] 可以是任何地方的（播放条、首页小组件、命令）：电脑上总是推到内容区的导航栈。
 Future<void> openNowPlaying(BuildContext context, {Rect? coverRect}) {
   final mobile = context.tokens.formFactor == FormFactor.mobile;
-  final navigator = Navigator.of(context, rootNavigator: mobile);
+  final navigator = mobile
+      ? Navigator.of(context, rootNavigator: true)
+      : ShellContent.navigatorOf(context);
   return navigator.push(
     NowPlayingRoute(fullscreen: mobile, coverRect: mobile ? coverRect : null),
   );
@@ -34,6 +39,23 @@ class NowPlayingRoute extends PageRoute<void> {
 
   /// 正在拖（包括松手后自己走完的那一段）：这时进度是线性的，跟着手指，不再套曲线
   bool _gesture = false;
+
+  static int _openCount = 0;
+
+  /// 正在播放页现在开着（空格播放暂停的快捷键在这里也生效）
+  static bool get isOpen => _openCount > 0;
+
+  @override
+  void install() {
+    super.install();
+    _openCount++;
+  }
+
+  @override
+  void dispose() {
+    _openCount--;
+    super.dispose();
+  }
 
   static NowPlayingRoute? of(BuildContext context) {
     final route = ModalRoute.of(context);

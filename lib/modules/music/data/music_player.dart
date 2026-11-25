@@ -146,8 +146,13 @@ class MusicPlayer {
 
   // ───────────────────────── 恢复和保存 ─────────────────────────
 
-  /// 恢复上次的队列和位置（不开始放）。用户已经开始放别的了就不恢复
-  Future<void> restore() async {
+  Future<void>? _restoring;
+
+  /// 恢复上次的队列和位置（不开始放）。用户已经开始放别的了就不恢复。
+  /// 可以调用多次，只恢复一次（命令、首页小组件要先等它恢复好再操作）
+  Future<void> restore() => _restoring ??= _restore();
+
+  Future<void> _restore() async {
     final saved = await store.load();
     if (saved == null || saved.paths.isEmpty) return;
     final Map<String, TrackRow> rows;
@@ -303,6 +308,16 @@ class MusicPlayer {
     if (queue.jumpTo(sequenceIndex) == null) return;
     _failures = 0;
     await _switchTo(play: true);
+  }
+
+  /// 马上放这首（命令面板里搜到一首歌点了）：插到正在放的后面并切过去，原来的队列不动。
+  /// 队列是空的时直接放
+  Future<void> playNow(TrackRow track) async {
+    if (queue.isEmpty) return playList([track]);
+    _failures = 0;
+    queue.playNext([track]);
+    queue.skipNext();
+    await _switchTo(play: true, queueChanged: true);
   }
 
   /// 下一首播放。队列是空的时直接开始放

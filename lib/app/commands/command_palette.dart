@@ -212,7 +212,8 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
     List<SearchResult> found;
     try {
       await ref.read(moduleRuntimeProvider).ensureInitialized(m.id);
-      found = await m.search(q);
+      if (!mounted) return;
+      found = await m.search(context, q);
     } on Object catch (e, s) {
       _log.warning('搜索 ${m.id} 出错了', e, s);
       found = const [];

@@ -100,8 +100,10 @@ abstract class AppModule {
   bool get searchable => false;
 
   /// 搜这个模块的内容，最多返回几条最相关的。调用前模块已经初始化好（会用到数据库）。
-  /// 用户每输入一次都可能调用，要快；过时的结果会被丢掉
-  Future<List<SearchResult>> search(String query) async => const [];
+  /// 用户每输入一次都可能调用，要快；过时的结果会被丢掉。
+  /// [context] 只用来取文案（`context.l10n`），要在第一个 await 之前取好
+  Future<List<SearchResult>> search(BuildContext context, String query) async =>
+      const [];
 
   /// 初始化：打开数据库、恢复状态等。**第一次真正用到这个模块时才调用**（懒初始化），
   /// 调用前数据目录已经建好。抛出异常时会显示出错页面，用户可以重试

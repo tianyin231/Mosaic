@@ -235,9 +235,7 @@ class _DockRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
     final track = state.track!;
-    final total = state.duration.inMilliseconds;
     return Pressable(
       onPressed: () => _open(context),
       pressScale: null,
@@ -265,24 +263,7 @@ class _DockRow extends StatelessWidget {
             ),
           ),
           // 下边的细进度线，兼做和导航之间的分隔线
-          SizedBox(
-            height: AppSpacing.xxs,
-            child: ColoredBox(
-              color: t.colors.separator,
-              child: RepaintBoundary(
-                child: ValueListenableBuilder<Duration>(
-                  valueListenable: player.position,
-                  builder: (context, p, _) => FractionallySizedBox(
-                    alignment: Alignment.centerLeft,
-                    widthFactor: total > 0
-                        ? (p.inMilliseconds / total).clamp(0.0, 1.0)
-                        : 0,
-                    child: ColoredBox(color: t.colors.accent),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          ProgressLine(player: player, duration: state.duration),
         ],
       ),
     );

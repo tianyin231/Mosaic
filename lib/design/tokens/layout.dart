@@ -140,6 +140,9 @@ abstract final class CoverSizes {
   /// 播放条、播放控制面板里的封面
   static const double playerBar = 44;
   static const double playerSheet = 240;
+
+  /// 首页「正在播放」小组件
+  static const double homeWidget = 56;
 }
 
 /// 播放条（docs/modules/music.md 第 3 节「迷你播放条」）。

@@ -247,3 +247,35 @@ class VolumeControl extends StatelessWidget {
     );
   }
 }
+
+/// 细进度线（不能拖）：手机播放条下边、首页小组件里用
+class ProgressLine extends StatelessWidget {
+  const ProgressLine({super.key, required this.player, required this.duration});
+
+  final MusicPlayer player;
+  final Duration duration;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.tokens.colors;
+    final total = duration.inMilliseconds;
+    return SizedBox(
+      height: AppSpacing.xxs,
+      child: ColoredBox(
+        color: c.separator,
+        child: RepaintBoundary(
+          child: ValueListenableBuilder<Duration>(
+            valueListenable: player.position,
+            builder: (context, p, _) => FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: total > 0
+                  ? (p.inMilliseconds / total).clamp(0.0, 1.0)
+                  : 0,
+              child: ColoredBox(color: c.accent),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

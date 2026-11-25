@@ -55,7 +55,7 @@ class FakeModule extends AppModule {
   bool get searchable => searchFor != null;
 
   @override
-  Future<List<SearchResult>> search(String query) {
+  Future<List<SearchResult>> search(BuildContext context, String query) {
     searchedQueries.add(query);
     return searchFor!(query);
   }

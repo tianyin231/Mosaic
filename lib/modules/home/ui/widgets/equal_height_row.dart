@@ -104,7 +104,17 @@ class RenderEqualHeightRow extends RenderBox
     i = 0;
     while (child != null) {
       final w = widthOf(_spans[i]);
-      child.layout(BoxConstraints.tightFor(width: w, height: height));
+      // 高度给「至少这么高」而不是定死：定死的话格子会变成独立排版的边界，
+      // 以后内容变高（比如开始放歌）时这一行不会重新量
+      child.layout(
+        BoxConstraints(
+          minWidth: w,
+          maxWidth: w,
+          minHeight: height,
+          maxHeight: double.infinity,
+        ),
+        parentUsesSize: true,
+      );
       (child.parentData! as _CellParentData).offset = Offset(x, 0);
       x += w + _gap;
       child = childAfter(child);
