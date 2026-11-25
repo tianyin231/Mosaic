@@ -12,3 +12,6 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# Gradle 在这里放构建报告（P2-13 第一次打包时出现）
+/build/
