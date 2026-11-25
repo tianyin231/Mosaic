@@ -5,6 +5,7 @@ import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/design/components/empty_state.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/l10n/l10n.dart';
+import 'package:mosaic/modules/files/spike/files_spike_page.dart';
 
 /// 文件模块（占位）：Phase 3 开始做，现在只有一个「即将推出」页面。
 ///
@@ -32,11 +33,14 @@ class FilesModule extends AppModule {
   List<RouteBase> get routes => [
     GoRoute(
       path: '/files',
-      builder: (context, state) => const _ComingSoonPage(),
+      // P3-1 验证页（只在分支 spike/p3-1 上）
+      builder: (context, state) => const FilesSpikePage(),
     ),
   ];
 }
 
+// 验证分支上暂时不用（main 上还在用）
+// ignore: unused_element
 class _ComingSoonPage extends StatelessWidget {
   const _ComingSoonPage();
 

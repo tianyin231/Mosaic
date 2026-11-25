@@ -9,6 +9,8 @@
     <!-- 读取音乐文件（曲库，ADR-0010）：安卓 13 及以上用 READ_MEDIA_AUDIO，12 及以下用 READ_EXTERNAL_STORAGE -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
+    <!-- P3-1 验证：文件查看器要读 PDF、文本等所有文件（安卓 11 以上的「所有文件访问权限」） -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage"/>
     <application
         android:label="${appLabel}"
         android:name="${applicationName}"
