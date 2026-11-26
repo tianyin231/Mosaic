@@ -49,6 +49,9 @@ abstract final class AppMotion {
   /// 轻提示（Toast）显示多久后自动消失
   static const Duration toastDuration = Duration(milliseconds: 2000);
 
+  /// 读东西时，过了这么久还没好才显示「正在读取…」（快的时候不闪一下）
+  static const Duration loadingDelay = Duration(milliseconds: 300);
+
   /// 「正在播放」的跳动音量柱跳一个来回的时长
   static const Duration levelMeter = Duration(milliseconds: 1000);
 

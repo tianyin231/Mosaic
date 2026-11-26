@@ -469,6 +469,164 @@
   "music_cmdToggleFavoriteKeywords": "favorite like 喜欢 爱心 音乐",
   "files_title": "文件",
   "files_description": "浏览和预览本地文件：图片、文本、PDF",
+  "files_viewPlaces": "位置",
+  "files_viewRecent": "最近",
+  "files_sectionFavorites": "收藏",
+  "files_sectionFolders": "常用",
+  "files_sectionDrives": "磁盘",
+  "files_sectionStorage": "存储",
+  "files_placeHome": "主文件夹",
+  "files_placeDesktop": "桌面",
+  "files_placeDownloads": "下载",
+  "files_placeDocuments": "文档",
+  "files_placePictures": "图片",
+  "files_placeCamera": "相机",
+  "files_placeMusic": "音乐",
+  "files_placeVideos": "视频",
+  "files_placeStorage": "内部存储",
+  "files_placeRoot": "根目录",
+  "files_driveLabel": "本地磁盘（{drive}）",
+  "@files_driveLabel": {
+    "placeholders": {
+      "drive": {
+        "type": "String"
+      }
+    }
+  },
+  "files_permissionTitle": "需要「所有文件访问权限」",
+  "files_permissionMessage": "要浏览手机里的文件夹，需要在系统设置里为 Mosaic 打开这个权限。Mosaic 只读取文件，不会修改或上传。",
+  "files_permissionGrant": "去打开权限",
+  "files_permissionDenied": "权限还没有打开。打开后回到这里就能浏览了",
+  "files_filterPlaceholder": "过滤",
+  "files_itemCount": "{count} 项",
+  "@files_itemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "files_folderEmpty": "这个文件夹是空的",
+  "files_noMatch": "没有名字里含「{query}」的项目",
+  "@files_noMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "files_errorNotFound": "找不到这个文件夹，可能已经被移动或删除了",
+  "files_errorDenied": "没有权限打开这个文件夹",
+  "files_errorOther": "打不开这个文件夹",
+  "files_viewList": "列表",
+  "files_viewGrid": "网格",
+  "files_sort": "排序",
+  "files_sortName": "名称",
+  "files_sortModified": "修改时间",
+  "files_sortSize": "大小",
+  "files_sortType": "类型",
+  "files_addFavorite": "收藏这个文件夹",
+  "files_removeFavorite": "取消收藏",
+  "files_favoriteAdded": "已收藏「{name}」",
+  "@files_favoriteAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "files_favoriteRemoved": "已取消收藏「{name}」",
+  "@files_favoriteRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "files_open": "打开",
+  "files_copyPath": "复制路径",
+  "files_pathCopied": "已复制路径",
+  "files_revealWindows": "在资源管理器中显示",
+  "files_revealMac": "在访达中显示",
+  "files_revealOther": "在文件夹中显示",
+  "files_openDefault": "用默认应用打开",
+  "files_openFailed": "没能交给系统打开",
+  "files_up": "上一级",
+  "files_more": "更多",
+  "files_modifiedToday": "今天 {time}",
+  "@files_modifiedToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "files_modifiedYesterday": "昨天 {time}",
+  "@files_modifiedYesterday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "files_dateThisYear": "{month}月{day}日",
+  "@files_dateThisYear": {
+    "placeholders": {
+      "month": {
+        "type": "int"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "files_dateFull": "{year}/{month}/{day}",
+  "@files_dateFull": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      },
+      "month": {
+        "type": "int"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "files_recentEmpty": "还没有看过的文件。在文件夹里点开一个文件，它就会出现在这里",
+  "files_clearRecent": "清空最近",
+  "files_removeRecent": "从最近中移除",
+  "files_fileMissing": "找不到这个文件了，已经从最近中移除",
+  "files_missingShort": "找不到文件",
+  "files_refresh": "刷新",
+  "files_previewUnsupported": "暂时不能预览这种文件",
+  "files_infoSize": "大小",
+  "files_infoModified": "修改时间",
+  "files_infoLocation": "位置",
+  "files_showHidden": "显示隐藏文件",
+  "files_showHiddenHint": "名字以「.」开头的文件，和 Windows 的系统文件",
+  "files_permissionStatus": "所有文件访问权限",
+  "files_permissionOn": "已打开",
+  "files_permissionOff": "未打开",
+  "files_kindFolder": "文件夹",
+  "files_kindImage": "图片",
+  "files_kindPdf": "PDF 文档",
+  "files_kindMarkdown": "Markdown",
+  "files_kindCode": "代码",
+  "files_kindText": "文本",
+  "files_kindAudio": "音频",
+  "files_kindVideo": "视频",
+  "files_kindArchive": "压缩包",
+  "files_kindOther": "文件",
+  "files_kindOtherExt": "{ext} 文件",
+  "@files_kindOtherExt": {
+    "placeholders": {
+      "ext": {
+        "type": "String"
+      }
+    }
+  },
   "video_title": "视频",
   "video_description": "本地视频、字幕、倍速、手势调节",
   "authenticator_title": "验证器",

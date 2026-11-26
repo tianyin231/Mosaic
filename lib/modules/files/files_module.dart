@@ -1,20 +1,26 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart' show MaterialPage;
 
 import 'package:mosaic/core/module/app_module.dart';
-import 'package:mosaic/design/components/empty_state.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/l10n/l10n.dart';
+import 'package:mosaic/modules/files/ui/controllers/files_prefs.dart';
+import 'package:mosaic/modules/files/ui/files_routes.dart';
+import 'package:mosaic/modules/files/ui/pages/file_info_page.dart';
+import 'package:mosaic/modules/files/ui/pages/files_home_page.dart';
+import 'package:mosaic/modules/files/ui/pages/folder_page.dart';
+import 'package:mosaic/modules/files/ui/widgets/files_settings_section.dart';
 
-/// 文件模块（占位）：Phase 3 开始做，现在只有一个「即将推出」页面。
+/// 文件模块（docs/modules/files.md，ADR-0013）。P3-3 浏览；P3-4 预览；P3-5「用…打开」；P3-6 首页小组件和搜索。
 ///
-/// 先放在这里，是为了让外壳（侧栏、Dock）有真实的入口可以检查效果（P1-5 时用户决定的）。
+/// 没有要初始化的东西：收藏、最近、视图和排序都在设置里（第 5 节），读文件夹在页面里按需做。
 /// id `files` 是正式的，以后不改。
 class FilesModule extends AppModule {
   const FilesModule();
 
   @override
-  String get id => 'files';
+  String get id => filesModuleId;
 
   @override
   String title(BuildContext context) => context.l10n.files_title;
@@ -28,28 +34,58 @@ class FilesModule extends AppModule {
   @override
   IconData get selectedIcon => AppIcons.folderSimpleFill;
 
+  /// 地址（docs/modules/files.md 第 3 节）：`/files/<视图>`（位置 / 最近），`/files` 跳到「位置」。
+  /// 两个视图是同一个页面（固定 key），切换只换内容；下面是文件夹页 `open?path=` 和预览页 `view?path=`
   @override
   List<RouteBase> get routes => [
     GoRoute(
       path: '/files',
-      builder: (context, state) => const _ComingSoonPage(),
+      redirect: (context, state) =>
+          state.uri.path == '/files' ? FilesView.places.location : null,
+      routes: [
+        GoRoute(
+          path: ':view',
+          redirect: (context, state) =>
+              _viewOf(state) == null ? FilesView.places.location : null,
+          pageBuilder: (context, state) => MaterialPage(
+            key: const ValueKey('files-home'),
+            child: FilesHomePage(view: _viewOf(state)!),
+          ),
+          routes: [
+            GoRoute(
+              path: 'open',
+              builder: (context, state) =>
+                  FolderPage(path: state.uri.queryParameters['path'] ?? ''),
+            ),
+            GoRoute(
+              path: 'view',
+              builder: (context, state) =>
+                  FileInfoPage(path: state.uri.queryParameters['path'] ?? ''),
+            ),
+          ],
+        ),
+      ],
     ),
   ];
-}
 
-class _ComingSoonPage extends StatelessWidget {
-  const _ComingSoonPage();
+  static FilesView? _viewOf(GoRouterState state) => FilesView.values
+      .where((v) => v.path == state.pathParameters['view'])
+      .firstOrNull;
 
   @override
-  Widget build(BuildContext context) {
-    // SafeArea：手机布局下避开底部的 Dock
-    final l10n = context.l10n;
-    return SafeArea(
-      child: EmptyState(
-        icon: AppIcons.folderSimple,
-        title: l10n.common_comingSoon(l10n.files_title),
-        message: l10n.files_description,
+  List<NavChild> navChildren(BuildContext context) => [
+    for (final (v, icon) in [
+      (FilesView.places, AppIcons.hardDrives),
+      (FilesView.recent, AppIcons.clockCounterClockwise),
+    ])
+      NavChild(
+        label: filesViewLabel(context, v),
+        icon: icon,
+        location: v.location,
       ),
-    );
-  }
+  ];
+
+  @override
+  Widget? buildSettingsSection(BuildContext context) =>
+      const FilesSettingsSection();
 }

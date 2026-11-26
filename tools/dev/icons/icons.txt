@@ -92,3 +92,18 @@ quotes
 # 收藏和歌单（P2-12）
 playlist
 list-plus
+
+# 文件模块（P3-3）
+hard-drives
+desktop
+clock-counter-clockwise
+file-code
+file-zip
+file-audio
+file-video
+file-md
+file-image
+arrow-up
+rows
+folder-star
+arrow-square-out

@@ -1,0 +1,261 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:mosaic/app/app.dart';
+import 'package:mosaic/app/router.dart';
+import 'package:mosaic/core/platform/file_launcher.dart';
+import 'package:mosaic/core/platform/file_places.dart';
+import 'package:mosaic/core/platform/storage_access.dart';
+import 'package:mosaic/modules/files/data/directory_lister.dart';
+import 'package:mosaic/modules/files/files_module.dart';
+import 'package:mosaic/modules/files/ui/controllers/files_prefs.dart';
+import 'package:mosaic/modules/files/ui/controllers/folder_providers.dart';
+import 'package:mosaic/modules/files/ui/pages/file_info_page.dart';
+import 'package:mosaic/modules/files/ui/pages/folder_page.dart';
+import 'package:mosaic/modules/files/ui/widgets/file_rows.dart';
+import 'package:mosaic/modules/home/home_module.dart';
+import 'package:mosaic/modules/settings/settings_module.dart';
+
+import '../../../helpers/app_harness.dart';
+import '../../../helpers/io_harness.dart';
+
+class _Places implements FilePlacesService {
+  _Places(this.root);
+
+  final String root;
+
+  @override
+  String? get browseBase => null;
+
+  @override
+  Future<List<FilePlace>> folders() async => [
+    FilePlace(PlaceKind.documents, '$root/文档'),
+  ];
+
+  @override
+  Future<List<FilePlace>> roots() async => [FilePlace(PlaceKind.drive, root)];
+}
+
+class _Access implements StorageAccessService {
+  _Access(this.current);
+
+  StorageAccess current;
+  int requests = 0;
+
+  @override
+  Future<StorageAccess> status() async => current;
+
+  @override
+  Future<StorageAccess> request() async {
+    requests++;
+    current = StorageAccess.granted;
+    return current;
+  }
+
+  @override
+  Future<bool> openSettings() async => true;
+}
+
+class _Launcher implements FileLauncher {
+  final opened = <String>[];
+
+  @override
+  bool get supported => true;
+
+  @override
+  Future<bool> openDefault(String path) async {
+    opened.add(path);
+    return true;
+  }
+
+  @override
+  Future<bool> reveal(String path) async => true;
+}
+
+/// 文件模块的浏览（P3-3）：位置 → 文件夹 → 预览页，排序、过滤、网格、键盘、收藏、最近、安卓权限。
+void main() {
+  late Directory tmp;
+  late String docs;
+
+  setUp(() {
+    tmp = Directory.systemTemp.createTempSync('mosaic_files_ui_');
+    addTearDown(() => tmp.deleteSync(recursive: true));
+    docs = '${tmp.path}/文档';
+    Directory('$docs/子文件夹').createSync(recursive: true);
+    File('$docs/10.txt').writeAsStringSync('ten');
+    File('$docs/2.txt').writeAsStringSync('two!!');
+    File('$docs/.hidden').writeAsStringSync('');
+    File('$docs/周报.md').writeAsStringSync('# 周报');
+  });
+
+  Future<ProviderContainer> pumpApp(
+    WidgetTester tester, {
+    StorageAccessService? access,
+    FileLauncher? launcher,
+    Size size = const Size(1280, 900),
+  }) async {
+    tester.view.physicalSize = size * tester.view.devicePixelRatio;
+    addTearDown(tester.view.resetPhysicalSize);
+    final container = ProviderContainer(
+      overrides: [
+        ...testAppOverrides(
+          modules: [
+            const HomeModule(),
+            const FilesModule(),
+            const SettingsModule(),
+          ],
+        ),
+        filePlacesProvider.overrideWithValue(_Places(tmp.path)),
+        storageAccessProvider.overrideWithValue(
+          access ?? _Access(StorageAccess.granted),
+        ),
+        fileLauncherProvider.overrideWithValue(launcher ?? _Launcher()),
+        // 在当前 isolate 里读（测试里开后台 isolate 很慢）
+        directoryListerProvider.overrideWithValue(
+          (p) async => listDirectorySync(p),
+        ),
+        filesNowProvider.overrideWithValue(() => 1000),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const MosaicApp()),
+    );
+    await settleIo(tester);
+    container.read(routerProvider).go('/files');
+    await settleIo(tester);
+    return container;
+  }
+
+  List<String> rowNames(WidgetTester tester) => [
+    for (final w in tester.widgetList<DesktopFileRow>(
+      find.byType(DesktopFileRow),
+    ))
+      w.entry.name,
+  ];
+
+  testWidgets('位置 → 文件夹：文件夹在前、数字自然排序、隐藏文件不显示；点表头换排序', (tester) async {
+    final container = await pumpApp(tester);
+    expect(find.text('常用'), findsOneWidget);
+    expect(find.text('文档'), findsOneWidget);
+    await tester.tap(find.text('文档'));
+    await settleIo(tester);
+    expect(find.byType(FolderPage), findsOneWidget);
+    expect(rowNames(tester), ['子文件夹', '2.txt', '10.txt', '周报.md']);
+    expect(find.text('4 项'), findsOneWidget);
+
+    // 点「大小」：从大到小（文件夹仍然在前）
+    await tester.tap(find.text('大小'));
+    await tester.pumpAndSettle();
+    expect(rowNames(tester), ['子文件夹', '周报.md', '2.txt', '10.txt']);
+    expect(container.read(filesPrefsProvider).sort.descending, isTrue);
+
+    // 打开「显示隐藏文件」
+    await container.read(filesPrefsProvider.notifier).setShowHidden(true);
+    await tester.pumpAndSettle();
+    expect(rowNames(tester), contains('.hidden'));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('过滤（可以用拼音）和网格视图', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('文档'));
+    await settleIo(tester);
+    await tester.enterText(find.byType(EditableText), 'zb');
+    await tester.pumpAndSettle();
+    expect(rowNames(tester), ['周报.md']);
+    await tester.enterText(find.byType(EditableText), '没有');
+    await tester.pumpAndSettle();
+    expect(find.text('没有名字里含「没有」的项目'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), '');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel('网格'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FileGridTile), findsNWidgets(4));
+    expect(find.byType(DesktopFileRow), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('键盘：↓ 选中、回车打开；打开的文件进「最近」；Backspace 到上一级', (tester) async {
+    final launcher = _Launcher();
+    final container = await pumpApp(tester, launcher: launcher);
+    await tester.tap(find.text('文档'));
+    await settleIo(tester);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown); // 子文件夹
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown); // 2.txt
+    await tester.pump();
+    final selected = tester
+        .widgetList<DesktopFileRow>(find.byType(DesktopFileRow))
+        .where((r) => r.selected)
+        .single;
+    expect(selected.entry.name, '2.txt');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settleIo(tester);
+    expect(find.byType(FileInfoPage), findsOneWidget);
+    expect(find.text('5 B'), findsOneWidget);
+    expect(
+      container.read(filesPrefsProvider).recent.single.path,
+      '$docs/2.txt',
+    );
+
+    await tester.tap(find.text('用默认应用打开'));
+    await tester.pump();
+    expect(launcher.opened, ['$docs/2.txt']);
+
+    // 返回文件夹，Backspace 到上一级（临时文件夹）
+    await tester.tap(find.bySemanticsLabel('返回'));
+    await settleIo(tester);
+    await tester.tap(find.text('子文件夹'));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await settleIo(tester);
+    expect(rowNames(tester), contains('文档'));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('收藏文件夹后出现在「位置」最上面；「最近」里找不到的文件点了会移除', (tester) async {
+    final container = await pumpApp(tester);
+    await tester.tap(find.text('文档'));
+    await settleIo(tester);
+    await tester.tap(find.bySemanticsLabel('收藏这个文件夹'));
+    await tester.pump(const Duration(seconds: 3));
+    expect(container.read(filesPrefsProvider).isFavorite(docs), isTrue);
+
+    await tester.tap(find.bySemanticsLabel('返回'));
+    await settleIo(tester);
+    expect(find.text('收藏'), findsOneWidget);
+
+    // 最近：一个还在、一个已经删掉了
+    final prefs = container.read(filesPrefsProvider.notifier);
+    await prefs.recordOpened('$docs/没了.txt');
+    await prefs.recordOpened('$docs/2.txt');
+    container.read(routerProvider).go('/files/recent');
+    await settleIo(tester);
+    expect(find.text('找不到文件'), findsOneWidget);
+    await tester.tap(find.text('没了.txt'));
+    await tester.pump();
+    expect(container.read(filesPrefsProvider).recent.map((r) => r.path), [
+      '$docs/2.txt',
+    ]);
+    await tester.pump(const Duration(seconds: 3));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('没有存储权限时先说明，打开后显示位置', (tester) async {
+    final access = _Access(StorageAccess.denied);
+    await pumpApp(tester, access: access, size: const Size(400, 800));
+    expect(find.text('需要「所有文件访问权限」'), findsOneWidget);
+    expect(find.text('文档'), findsNothing);
+    await tester.tap(find.text('去打开权限'));
+    await settleIo(tester);
+    expect(access.requests, 1);
+    expect(find.text('文档'), findsOneWidget);
+    // 手机上点一下就打开文件夹
+    await tester.tap(find.text('文档'));
+    await settleIo(tester);
+    expect(find.byType(MobileFileRow), findsNWidgets(4));
+  });
+}

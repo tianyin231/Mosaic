@@ -19,6 +19,17 @@ abstract final class AppIcons {
   static const IconData arrowLeft = IconData(0xe058, fontFamily: _regular);
   static const IconData arrowLeftFill = IconData(0xe058, fontFamily: _fill);
 
+  /// arrow-square-out
+  static const IconData arrowSquareOut = IconData(0xe5de, fontFamily: _regular);
+  static const IconData arrowSquareOutFill = IconData(
+    0xe5de,
+    fontFamily: _fill,
+  );
+
+  /// arrow-up
+  static const IconData arrowUp = IconData(0xe08e, fontFamily: _regular);
+  static const IconData arrowUpFill = IconData(0xe08e, fontFamily: _fill);
+
   /// bell
   static const IconData bell = IconData(0xe0ce, fontFamily: _regular);
   static const IconData bellFill = IconData(0xe0ce, fontFamily: _fill);
@@ -47,9 +58,23 @@ abstract final class AppIcons {
   static const IconData checkCircle = IconData(0xe184, fontFamily: _regular);
   static const IconData checkCircleFill = IconData(0xe184, fontFamily: _fill);
 
+  /// clock-counter-clockwise
+  static const IconData clockCounterClockwise = IconData(
+    0xe1a0,
+    fontFamily: _regular,
+  );
+  static const IconData clockCounterClockwiseFill = IconData(
+    0xe1a0,
+    fontFamily: _fill,
+  );
+
   /// copy
   static const IconData copy = IconData(0xe1ca, fontFamily: _regular);
   static const IconData copyFill = IconData(0xe1ca, fontFamily: _fill);
+
+  /// desktop
+  static const IconData desktop = IconData(0xe560, fontFamily: _regular);
+  static const IconData desktopFill = IconData(0xe560, fontFamily: _fill);
 
   /// dots-six-vertical
   static const IconData dotsSixVertical = IconData(
@@ -94,6 +119,22 @@ abstract final class AppIcons {
   static const IconData file = IconData(0xe230, fontFamily: _regular);
   static const IconData fileFill = IconData(0xe230, fontFamily: _fill);
 
+  /// file-audio
+  static const IconData fileAudio = IconData(0xea20, fontFamily: _regular);
+  static const IconData fileAudioFill = IconData(0xea20, fontFamily: _fill);
+
+  /// file-code
+  static const IconData fileCode = IconData(0xe914, fontFamily: _regular);
+  static const IconData fileCodeFill = IconData(0xe914, fontFamily: _fill);
+
+  /// file-image
+  static const IconData fileImage = IconData(0xea24, fontFamily: _regular);
+  static const IconData fileImageFill = IconData(0xea24, fontFamily: _fill);
+
+  /// file-md
+  static const IconData fileMd = IconData(0xed50, fontFamily: _regular);
+  static const IconData fileMdFill = IconData(0xed50, fontFamily: _fill);
+
   /// file-pdf
   static const IconData filePdf = IconData(0xe702, fontFamily: _regular);
   static const IconData filePdfFill = IconData(0xe702, fontFamily: _fill);
@@ -101,6 +142,14 @@ abstract final class AppIcons {
   /// file-text
   static const IconData fileText = IconData(0xe23a, fontFamily: _regular);
   static const IconData fileTextFill = IconData(0xe23a, fontFamily: _fill);
+
+  /// file-video
+  static const IconData fileVideo = IconData(0xea22, fontFamily: _regular);
+  static const IconData fileVideoFill = IconData(0xea22, fontFamily: _fill);
+
+  /// file-zip
+  static const IconData fileZip = IconData(0xe958, fontFamily: _regular);
+  static const IconData fileZipFill = IconData(0xe958, fontFamily: _fill);
 
   /// film-strip
   static const IconData filmStrip = IconData(0xe792, fontFamily: _regular);
@@ -124,6 +173,10 @@ abstract final class AppIcons {
     fontFamily: _fill,
   );
 
+  /// folder-star
+  static const IconData folderStar = IconData(0xea86, fontFamily: _regular);
+  static const IconData folderStarFill = IconData(0xea86, fontFamily: _fill);
+
   /// funnel
   static const IconData funnel = IconData(0xe266, fontFamily: _regular);
   static const IconData funnelFill = IconData(0xe266, fontFamily: _fill);
@@ -131,6 +184,10 @@ abstract final class AppIcons {
   /// gear-six
   static const IconData gearSix = IconData(0xe272, fontFamily: _regular);
   static const IconData gearSixFill = IconData(0xe272, fontFamily: _fill);
+
+  /// hard-drives
+  static const IconData hardDrives = IconData(0xe2a0, fontFamily: _regular);
+  static const IconData hardDrivesFill = IconData(0xe2a0, fontFamily: _fill);
 
   /// heart
   static const IconData heart = IconData(0xe2a8, fontFamily: _regular);
@@ -239,6 +296,10 @@ abstract final class AppIcons {
   /// repeat-once
   static const IconData repeatOnce = IconData(0xe3f8, fontFamily: _regular);
   static const IconData repeatOnceFill = IconData(0xe3f8, fontFamily: _fill);
+
+  /// rows
+  static const IconData rows = IconData(0xe5a2, fontFamily: _regular);
+  static const IconData rowsFill = IconData(0xe5a2, fontFamily: _fill);
 
   /// share-network
   static const IconData shareNetwork = IconData(0xe408, fontFamily: _regular);

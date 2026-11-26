@@ -194,3 +194,27 @@ abstract final class NowPlayingSizes {
   /// 歌词上下边缘淡出的高度（占可见区域的比例）
   static const double lyricsFadeEdge = 0.12;
 }
+
+/// 文件模块（docs/modules/files.md 第 3 节）。
+abstract final class FileBrowserSizes {
+  /// 网格里每格最窄多宽（电脑）；手机上固定三列
+  static const double gridMinDesktop = 112;
+  static const int gridColumnsMobile = 3;
+
+  /// 网格里图标 / 缩略图占每格宽度的多少
+  static const double gridIconFraction = 0.56;
+
+  /// 列表里修改时间、大小两列的宽度（电脑）
+  static const double dateColumn = 148;
+  static const double sizeColumn = 84;
+  static const double typeColumn = 112;
+
+  /// 网格每格下面名字占几行
+  static const int gridNameLines = 2;
+
+  /// 预览页（还不能预览的文件）上的大图标
+  static const double infoIcon = 96;
+
+  /// 文件夹页的过滤框最宽多宽（电脑）
+  static const double filterWidth = 260;
+}
