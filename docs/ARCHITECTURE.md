@@ -29,7 +29,8 @@ lib/
     module/                 AppModule 协议、ModuleRegistry、ModuleContext、各种注册表
     services/               公共服务：设置 settings/、媒体 media/（播放器和系统媒体控制，ADR-0009）、背景图……
     platform/               平台差异封装（唯一允许出现 Platform.isXxx 的地方）：设备形态 form_factor.dart、
-                            系统判断 platform_info.dart、桌面窗口 window/（ADR-0006）、读音频的权限 audio_access.dart
+                            系统判断 platform_info.dart、桌面窗口 window/（ADR-0006）、读音频的权限 audio_access.dart、
+                            所有文件访问权限 storage_access.dart、常用位置和磁盘 file_places.dart、交给系统打开 file_launcher.dart（P3-3）
     log/                    日志
     dev/                    devToolsProvider：调试版登记的开发页面（模块不用 import app/ 也能打开）
     app_info.dart           App 名字和版本号（测试检查它和 pubspec.yaml 一致）
@@ -44,7 +45,7 @@ lib/
     home/                   首页（小组件墙），核心模块，不能关闭
     settings/               设置，核心模块，不能关闭
     music/                  音乐（docs/modules/music.md）：data/ 里是数据库（drift）、扫描器、读标签、播放器（队列 + 引擎）；domain/ 里是播放队列等纯逻辑
-    files/                  文件
+    files/                  文件（docs/modules/files.md）：data/ 读文件夹（后台 isolate）；domain/ 文件类型、排序、路径、最近和收藏的规则；收藏、最近、视图都存在设置里，不建数据库
     video/                  视频
     authenticator/          2FA
 assets/
