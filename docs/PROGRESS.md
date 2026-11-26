@@ -6,7 +6,8 @@
 ## 当前状态
 
 - **当前阶段：** Phase 3 已完成（tag `phase-3`）；下一个是 Phase 4 · 视频播放器
-- **下一个任务：** 先请用户在 Windows 上测 Phase 3 的性能基线（`tools/perf/measure-baseline.ps1`，手机连着），结果记进「性能基线」表；然后 **P4-1** 写 `docs/modules/video.md`（也可以先发一个带文件模块的新版本，版本号要改）
+- **下一个任务：** **插件化技术验证**（分支 `spike/plugins`，不合并）：rfw（用数据描述界面）+ flutter_js（QuickJS）能不能做「轻度开发者自己写插件、导入到 App」。验证完再决定路线图怎么改；Phase 4 暂停
+  - 性能基线（Phase 3）还没测，有空时请用户跑 `tools/perf/measure-baseline.ps1`
 - **会话状态：** 2026-11-26 Phase 3（P3-1 到 P3-6）全部完成，用户在 Windows 和手机上逐个确认
 - **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境和 Windows 都已安装）
 - **用户现在怎么用：** Windows 上是安装包装的「Mosaic」，手机上是正式版「Mosaic」（版本 0.2.0+2）；开发时 `flutter run` 出来的是另一个「Mosaic Dev」，数据分开。发新版本：改版本号（`pubspec.yaml` 和 `lib/core/app_info.dart`，`+` 后面的编号要变大）→ 用户跑 `tools/release/` 下的脚本（docs/RELEASE.md、ADR-0012）
@@ -17,6 +18,8 @@
   - 2026-11-22 Phase 1 全部在 Windows 和手机上确认，P1-12 性能基线（tag `phase-1`）
 
 ## 待用户决定 / 确认
+
+- [x] 2026-11-26 方向调整：用户觉得「定制化、一切皆模块」越来越远，参考 DeepSeek Harness（dsh）的「一切皆插件」。讨论了三条路（1 Flutter + 界面描述 + JS 脚本；2 插件用网页 WebView；3 换网页技术栈重写），**用户选路线 1**，面向轻度开发者：自己写插件，直接导入到软件。先做技术验证
 
 - [x] 测 Phase 2 的性能基线（2026-11-26，见「性能基线」表：没有明显变差）
 - [x] 下一步做什么：2026-11-26 用户选「直接进文件查看器」。音乐打磨项留在 ROADMAP 想法池
