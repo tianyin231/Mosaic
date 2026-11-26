@@ -26,6 +26,10 @@ fi
 echo "==> flutter analyze"
 flutter analyze
 
+# 插件验证（spike/plugins）：QuickJS 的 Linux 库要能找到，测试里才能跑插件脚本
+QJS_DIR="$(ls -d "$HOME"/.pub-cache/hosted/pub.dev/flutter_js-*/linux/shared 2>/dev/null | tail -1 || true)"
+if [ -n "$QJS_DIR" ]; then export LD_LIBRARY_PATH="$QJS_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; fi
+
 echo "==> flutter test"
 flutter test "$@"
 

@@ -1,0 +1,44 @@
+import core;
+import mosaic;
+
+widget HomeWidget = Row(
+  children: [
+    Icon(name: "sun", size: 32.0, tone: "accent"),
+    Gap(size: "md"),
+    Expanded(child: Column(
+      crossAxisAlignment: "start",
+      children: [
+        Label(text: data.temp, style: "title"),
+        Label(text: data.summary, style: "caption", tone: "secondary"),
+      ],
+    )),
+    IconButton(icon: "arrowClockwise", tooltip: "刷新", onPressed: event "refresh" {}),
+  ],
+);
+
+widget Page = PageFrame(
+  title: "天气",
+  child: Column(
+    crossAxisAlignment: "start",
+    children: [
+      Card(child: Row(children: [
+        Icon(name: "sun", size: 40.0, tone: "accent"),
+        Gap(size: "md"),
+        Column(crossAxisAlignment: "start", children: [
+          Label(text: data.temp, style: "largeTitle"),
+          Label(text: data.summary, style: "callout", tone: "secondary"),
+        ]),
+      ])),
+      Gap(size: "lg"),
+      Label(text: "城市", style: "headline"),
+      Gap(size: "sm"),
+      ...for city in data.cities:
+        ListTile(
+          title: city.name,
+          icon: "house",
+          selected: city.selected,
+          onTap: event "city" { name: city.name },
+        ),
+    ],
+  ),
+);

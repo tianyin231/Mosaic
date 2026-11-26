@@ -1,0 +1,13 @@
+{
+  "id": "counter",
+  "name": "计数器",
+  "version": "0.1.0",
+  "description": "点一下加一，数字会保存下来。演示：首页小组件、页面、命令、本地存储",
+  "icon": "plus",
+  "permissions": ["storage"],
+  "page": true,
+  "homeWidget": { "title": "计数器", "size": "small" },
+  "commands": [
+    { "id": "reset", "title": "计数器清零", "keywords": ["counter", "reset", "清零", "计数"] }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "quote",
+  "name": "每日一句",
+  "version": "0.1.0",
+  "description": "随机显示一句话。演示：只有首页小组件和命令、不需要任何权限的插件",
+  "icon": "quotes",
+  "permissions": [],
+  "page": false,
+  "homeWidget": { "title": "每日一句", "size": "small" },
+  "commands": [
+    { "id": "another", "title": "来一句", "keywords": ["quote", "一句", "名言"] }
+  ]
+}

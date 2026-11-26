@@ -38,6 +38,7 @@ dependencies:
   file_picker: ^13.4.0
   flutter:
     sdk: flutter
+  flutter_js: ^0.8.7
   flutter_localizations:
     sdk: flutter
   flutter_markdown_plus: ^1.0.12
@@ -51,6 +52,7 @@ dependencies:
   path_provider: ^2.1.6
   pdfrx: ^3.1.0
   permission_handler: ^13.0.2
+  rfw: ^2.0.0
   screen_retriever: ^0.2.2
   shared_preferences: ^2.5.6
   uuid: ^4.6.0
@@ -88,6 +90,10 @@ flutter:
     - assets/fonts/inter/OFL.txt
     - assets/fonts/phosphor/LICENSE.txt
     - assets/licenses/unicode.txt
+    # 插件验证（spike/plugins）：示例插件
+    - assets/plugins/counter/
+    - assets/plugins/weather/
+    - assets/plugins/quote/
 
   # Inter 字体（SIL OFL 1.1）。中文用系统字体兜底，见 docs/DESIGN.md 第 3 节
   fonts:

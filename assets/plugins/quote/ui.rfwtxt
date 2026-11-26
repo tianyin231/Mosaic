@@ -1,0 +1,13 @@
+import core;
+import mosaic;
+
+widget HomeWidget = Column(
+  crossAxisAlignment: "start",
+  children: [
+    Label(text: data.text, style: "body", maxLines: 4),
+    Gap(size: "xs"),
+    Label(text: data.from, style: "caption", tone: "secondary"),
+    Gap(size: "sm"),
+    Button(label: "换一句", onPressed: event "another" {}),
+  ],
+);

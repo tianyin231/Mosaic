@@ -1,0 +1,13 @@
+{
+  "id": "weather",
+  "name": "天气",
+  "version": "0.1.0",
+  "description": "显示几个城市现在的气温（数据来自 open-meteo.com，不用注册）。演示：联网权限、异步请求",
+  "icon": "sun",
+  "permissions": ["network", "storage"],
+  "page": true,
+  "homeWidget": { "title": "天气", "size": "wide" },
+  "commands": [
+    { "id": "refresh", "title": "刷新天气", "keywords": ["weather", "天气", "刷新"] }
+  ]
+}
