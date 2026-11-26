@@ -6,7 +6,7 @@
 ## 当前状态
 
 - **当前阶段：** Phase 3 已完成（tag `phase-3`）；下一个是 Phase 4 · 视频播放器
-- **下一个任务：** **插件化技术验证**（分支 `spike/plugins`，不合并）：rfw（用数据描述界面）+ flutter_js（QuickJS）能不能做「轻度开发者自己写插件、导入到 App」。验证完再决定路线图怎么改；Phase 4 暂停
+- **下一个任务：** **插件化技术验证：验证页做好了，等用户试**（分支 `spike/plugins`，不合并；项目文件夹现在在这个分支上，试完 `git switch main`）：rfw（用数据描述界面）+ flutter_js（QuickJS）能不能做「轻度开发者自己写插件、导入到 App」。验证完再决定路线图怎么改；Phase 4 暂停
   - 性能基线（Phase 3）还没测，有空时请用户跑 `tools/perf/measure-baseline.ps1`
 - **会话状态：** 2026-11-26 Phase 3（P3-1 到 P3-6）全部完成，用户在 Windows 和手机上逐个确认
 - **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境和 Windows 都已安装）
@@ -120,6 +120,19 @@
 - 需要用户确认的：
 - 下一步：
 -->
+
+### 2026-11-26 · 插件化技术验证（进行中，等用户试）
+
+- 起因：用户觉得「定制化、一切皆模块」越来越远，参考 DeepSeek Harness（dsh，TypeScript + Cordis，一切皆插件、网页界面、能让 AI 当场写插件）。Flutter 正式版不能运行时加载 Dart 代码，所以选路线 1：**插件 = plugin.json + ui.rfwtxt（rfw 文本格式的界面）+ main.js（QuickJS 跑的逻辑）**，界面用我们自己的设计组件画
+- 候选包（pub.dev 实时数据）：rfw 2.0.0（Flutter 官方，2026-10，已经用 material_ui）；flutter_js 0.8.7（QuickJS；Windows 带预编译的 quickjs_c_bridge.dll，安卓从源码编译，Linux 带 .so）。没选 fjs（Rust，要装 Rust 工具链）、js_interpreter（纯 Dart，太新）、dart_eval（解释 Dart，生态小）
+- 验证分支 `spike/plugins`：
+  - `lib/app/plugins/`：说明文件解析、插件存放（`<数据目录>/plugins/<id>/`，导入后**重启生效**）、运行时（rfw Runtime + DynamicContent + QuickJS，JS 只通过一个 `sendMessage('mosaic')` 通道和 App 说话，在这里检查权限）、组件库（PageFrame、Card、Label、Button、IconButton、ListTile、Switch、TextField、Icon、Gap、Divider；rfw 的基础排版去掉 Image、Container，防止绕过联网权限）、PluginModule（插件包装成普通模块：导航、首页小组件、命令面板、模块管理都通用，懒初始化）、插件实验室（开发页面：装示例、从文件夹导入、卸载、加载用时、速度测试）
+  - JS 接口 `mosaic`：setState、on、onCommand、storage.get/set（storage 权限）、fetch（network 权限，Dart 这边 HttpClient）、toast、log；错误显示在插件界面下面
+  - 示例：计数器、天气（open-meteo）、每日一句（打包在 assets）；便签在 `docs/plugins/examples/notes/`（试「从文件夹导入」）；写插件的说明 `docs/plugins/README.md`
+  - 测试 9 个：示例能解析、组件能画、事件能传；整个 App 里计数器的首页小组件 / 页面 / 命令 / 存储；没声明权限时联网和存储被拦住；脚本出错时显示错误不崩。QuickJS 在 Linux 测试里要 `LD_LIBRARY_PATH`（check.sh 在分支上加了）
+  - 发现：rfw 的 `v<T>` 只认 String / int / double / bool；QuickJS 的 `e.stack` 不带错误信息
+- 没验证：Windows / 安卓上能不能编译（Windows 用的是包里预编译的 dll）、安装包大多少、真机上的速度和样子
+- 下一步：用户在 Windows 和手机上试（步骤见下）→ 决定要不要转向、写 ADR（取代 ADR-0002「不支持第三方插件」）、改路线图
 
 ### 2026-11-26 · P3-6 · 首页小组件、命令、搜索（用户确认，Phase 3 完成）
 
