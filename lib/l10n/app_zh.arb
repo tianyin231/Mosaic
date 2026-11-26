@@ -546,6 +546,23 @@
   },
   "files_open": "打开",
   "files_openWithPreview": "在文件里预览",
+  "files_recentWidgetTitle": "最近文件",
+  "files_recentWidgetEmpty": "还没有看过的文件",
+  "files_openFiles": "打开文件",
+  "files_cmdRecent": "最近的文件",
+  "files_cmdRecentKeywords": "recent 最近 文件 file",
+  "files_cmdFavoriteFolder": "收藏 / 取消收藏这个文件夹",
+  "files_cmdFavoriteFolderKeywords": "favorite star 收藏 文件夹 folder",
+  "files_notInFolder": "先打开一个文件夹",
+  "files_searchFolder": "收藏的文件夹",
+  "files_searchRecent": "最近 · {folder}",
+  "@files_searchRecent": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
   "files_copyPath": "复制路径",
   "files_pathCopied": "已复制路径",
   "files_revealWindows": "在资源管理器中显示",

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,15 +8,20 @@ import 'package:material_ui/material_ui.dart' show MaterialPage;
 import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/l10n/l10n.dart';
+import 'package:mosaic/modules/files/domain/file_kind.dart';
+import 'package:mosaic/modules/files/domain/file_paths.dart';
+import 'package:mosaic/modules/files/ui/controllers/files_actions.dart';
 import 'package:mosaic/modules/files/ui/controllers/files_prefs.dart';
 import 'package:mosaic/modules/files/ui/files_routes.dart';
+import 'package:mosaic/modules/files/ui/files_texts.dart';
 import 'package:mosaic/modules/files/ui/pages/files_home_page.dart';
 import 'package:mosaic/modules/files/ui/pages/folder_page.dart';
 import 'package:mosaic/modules/files/ui/pages/preview_page.dart';
 import 'package:mosaic/modules/files/ui/widgets/file_actions.dart';
 import 'package:mosaic/modules/files/ui/widgets/files_settings_section.dart';
+import 'package:mosaic/modules/files/ui/widgets/recent_home_widget.dart';
 
-/// 文件模块（docs/modules/files.md，ADR-0013）。P3-3 浏览；P3-4 预览（图片、PDF、文本和代码、Markdown）；P3-5「用…打开」；P3-6 首页小组件和搜索。
+/// 文件模块（docs/modules/files.md，ADR-0013）。P3-3 浏览；P3-4 预览（图片、PDF、文本和代码、Markdown）；P3-5「用…打开」；P3-6 首页小组件、命令和搜索。
 ///
 /// 没有要初始化的东西：收藏、最近、视图和排序都在设置里（第 5 节），读文件夹在页面里按需做。
 /// id `files` 是正式的，以后不改。
@@ -86,6 +93,73 @@ class FilesModule extends AppModule {
         location: v.location,
       ),
   ];
+
+  /// 首页小组件「最近文件」（P3-6）。只读设置，不用初始化模块
+  @override
+  List<HomeWidgetSpec> homeWidgets(BuildContext context) => [
+    HomeWidgetSpec(
+      id: 'recent',
+      title: context.l10n.files_recentWidgetTitle,
+      size: HomeWidgetSize.wide,
+      needsInit: false,
+      builder: (context) => const RecentFilesHomeWidget(),
+    ),
+  ];
+
+  /// 命令（P3-6）：打开最近的文件、收藏 / 取消收藏现在打开着的文件夹。外壳自动加「打开文件」
+  @override
+  List<AppCommand> commands(BuildContext context) {
+    final l10n = context.l10n;
+    List<String> words(String s) => s.split(' ');
+    return [
+      AppCommand(
+        id: 'recent',
+        title: l10n.files_cmdRecent,
+        icon: AppIcons.clockCounterClockwise,
+        keywords: words(l10n.files_cmdRecentKeywords),
+        run: (c) => c.go(FilesView.recent.location),
+      ),
+      AppCommand(
+        id: 'favoriteFolder',
+        title: l10n.files_cmdFavoriteFolder,
+        icon: AppIcons.star,
+        keywords: words(l10n.files_cmdFavoriteFolderKeywords),
+        run: (c) => unawaited(FilesActions.toggleCurrentFolder(c)),
+      ),
+    ];
+  }
+
+  @override
+  bool get searchable => true;
+
+  /// 命令面板里搜收藏的文件夹和最近的文件（不搜整个磁盘，docs/modules/files.md 第 4 节）
+  @override
+  Future<List<SearchResult>> search(BuildContext context, String query) async {
+    final l10n = context.l10n;
+    final prefs = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(filesPrefsProvider);
+    return [
+      for (final hit in searchFiles(prefs, query))
+        switch (hit) {
+          FolderHit() => SearchResult(
+            title: hit.name,
+            subtitle: l10n.files_searchFolder,
+            icon: AppIcons.folderStar,
+            open: (c) => FilesActions.openFolder(c, hit.path),
+          ),
+          RecentHit() => SearchResult(
+            title: hit.name,
+            subtitle: l10n.files_searchRecent(
+              FilePaths.parentOf(hit.path) ?? hit.path,
+            ),
+            icon: fileKindIcon(kindOfName(hit.name)),
+            open: (c) => FilesActions.openFile(c, hit.path),
+          ),
+        },
+    ];
+  }
 
   /// 文件模块自己的预览：什么文件都能打开，优先级最低（别的模块注册了的类型先交给它们，P3-5）
   @override
