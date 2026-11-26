@@ -601,6 +601,34 @@
   "files_missingShort": "找不到文件",
   "files_refresh": "刷新",
   "files_previewUnsupported": "暂时不能预览这种文件",
+  "files_previewBinary": "这不是文本文件，没法直接显示",
+  "files_previewFailed": "读不出这个文件",
+  "files_previewTruncated": "文件太大，只显示了前 10 MB",
+  "files_lineCount": "{count} 行",
+  "@files_lineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "files_imageFailed": "这张图片打不开（格式不支持或文件损坏）",
+  "files_previousImage": "上一张",
+  "files_nextImage": "下一张",
+  "files_pdfFailed": "这个 PDF 打不开（可能损坏或加了密码）",
+  "files_pdfPage": "{page} / {count}",
+  "@files_pdfPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "files_markdownRendered": "预览",
+  "files_markdownSource": "源码",
   "files_infoSize": "大小",
   "files_infoModified": "修改时间",
   "files_infoLocation": "位置",

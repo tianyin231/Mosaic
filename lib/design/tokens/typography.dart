@@ -46,6 +46,29 @@ class AppTypography {
     'Noto Sans SC',
   ];
 
+  /// 代码、纯文本预览用的等宽字体：Windows → Cascadia Mono / Consolas，苹果 → SF Mono / Menlo，
+  /// 安卓 → Roboto Mono / Droid Sans Mono；中文仍然用上面的中文字体兜底
+  static const String monoFamily = 'Cascadia Mono';
+  static const List<String> monoFallback = <String>[
+    'Consolas',
+    'SF Mono',
+    'Menlo',
+    'Roboto Mono',
+    'Droid Sans Mono',
+    'monospace',
+    ...fontFamilyFallback,
+  ];
+
+  /// 代码预览的行高（字号的倍数）
+  static const double codeLineHeight = 1.55;
+
+  /// 把 [base] 换成等宽字体
+  static TextStyle mono(TextStyle base) => base.copyWith(
+    fontFamily: monoFamily,
+    fontFamilyFallback: monoFallback,
+    letterSpacing: 0,
+  );
+
   /// 等宽数字：时间、进度、验证码用，数字跳动时不会左右晃。
   /// 用法：`style.copyWith(fontFeatures: AppTypography.tabularFigures)`
   static const List<FontFeature> tabularFigures = <FontFeature>[

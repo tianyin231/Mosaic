@@ -14,7 +14,7 @@ import 'package:mosaic/modules/files/data/directory_lister.dart';
 import 'package:mosaic/modules/files/files_module.dart';
 import 'package:mosaic/modules/files/ui/controllers/files_prefs.dart';
 import 'package:mosaic/modules/files/ui/controllers/folder_providers.dart';
-import 'package:mosaic/modules/files/ui/pages/file_info_page.dart';
+import 'package:mosaic/modules/files/ui/pages/preview_page.dart';
 import 'package:mosaic/modules/files/ui/pages/folder_page.dart';
 import 'package:mosaic/modules/files/ui/widgets/file_rows.dart';
 import 'package:mosaic/modules/home/home_module.dart';
@@ -196,14 +196,14 @@ void main() {
 
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await settleIo(tester);
-    expect(find.byType(FileInfoPage), findsOneWidget);
-    expect(find.text('5 B'), findsOneWidget);
+    expect(find.byType(PreviewPage), findsOneWidget);
+    expect(find.text('two!!', findRichText: true), findsOneWidget);
     expect(
       container.read(filesPrefsProvider).recent.single.path,
       '$docs/2.txt',
     );
 
-    await tester.tap(find.text('用默认应用打开'));
+    await tester.tap(find.bySemanticsLabel('用默认应用打开'));
     await tester.pump();
     expect(launcher.opened, ['$docs/2.txt']);
 

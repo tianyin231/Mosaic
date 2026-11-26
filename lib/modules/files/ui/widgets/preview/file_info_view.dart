@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mosaic/core/platform/file_launcher.dart';
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/empty_state.dart';
-import 'package:mosaic/design/components/page_header.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/layout.dart';
@@ -21,40 +20,24 @@ import 'package:mosaic/modules/files/ui/widgets/file_actions.dart';
 import 'package:mosaic/modules/files/ui/widgets/file_icon.dart';
 import 'package:mosaic/modules/files/ui/widgets/files_notice.dart';
 
-/// 预览页 `/files/<视图>/view?path=...`。P3-3 先显示文件信息和「用默认应用打开」；
-/// 图片、PDF、文本和代码、Markdown 的预览 P3-4 做（docs/modules/files.md 第 3 节）。
-class FileInfoPage extends ConsumerWidget {
-  const FileInfoPage({super.key, required this.path});
+/// 还不能预览的文件：大图标、类型、大小、修改时间、位置，和「用默认应用打开」等按钮。
+/// 也用在文件找不到的时候（显示「找不到文件」）。
+class FileInfoView extends ConsumerWidget {
+  const FileInfoView({super.key, required this.path});
 
   final String path;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final t = context.tokens;
-    final inset = AppLayout.pageInset(t.formFactor);
-    final info = ref.watch(fileInfoProvider(path));
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.all(inset),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AppPageHeader(title: FilePaths.nameOf(path)),
-            Expanded(
-              child: switch (info) {
-                AsyncData(:final value?) => _Info(entry: value),
-                AsyncData() || AsyncError() => EmptyState(
-                  icon: AppIcons.warningCircle,
-                  title: context.l10n.files_missingShort,
-                  message: path,
-                ),
-                _ => const DelayedReading(),
-              },
-            ),
-          ],
-        ),
+    return switch (ref.watch(fileInfoProvider(path))) {
+      AsyncData(:final value?) => _Info(entry: value),
+      AsyncData() || AsyncError() => EmptyState(
+        icon: AppIcons.warningCircle,
+        title: context.l10n.files_missingShort,
+        message: path,
       ),
-    );
+      _ => const DelayedReading(),
+    };
   }
 }
 

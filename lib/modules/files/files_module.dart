@@ -7,12 +7,12 @@ import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/files/ui/controllers/files_prefs.dart';
 import 'package:mosaic/modules/files/ui/files_routes.dart';
-import 'package:mosaic/modules/files/ui/pages/file_info_page.dart';
 import 'package:mosaic/modules/files/ui/pages/files_home_page.dart';
 import 'package:mosaic/modules/files/ui/pages/folder_page.dart';
+import 'package:mosaic/modules/files/ui/pages/preview_page.dart';
 import 'package:mosaic/modules/files/ui/widgets/files_settings_section.dart';
 
-/// 文件模块（docs/modules/files.md，ADR-0013）。P3-3 浏览；P3-4 预览；P3-5「用…打开」；P3-6 首页小组件和搜索。
+/// 文件模块（docs/modules/files.md，ADR-0013）。P3-3 浏览；P3-4 预览（图片、PDF、文本和代码、Markdown）；P3-5「用…打开」；P3-6 首页小组件和搜索。
 ///
 /// 没有要初始化的东西：收藏、最近、视图和排序都在设置里（第 5 节），读文件夹在页面里按需做。
 /// id `files` 是正式的，以后不改。
@@ -60,7 +60,7 @@ class FilesModule extends AppModule {
             GoRoute(
               path: 'view',
               builder: (context, state) =>
-                  FileInfoPage(path: state.uri.queryParameters['path'] ?? ''),
+                  PreviewPage(path: state.uri.queryParameters['path'] ?? ''),
             ),
           ],
         ),
