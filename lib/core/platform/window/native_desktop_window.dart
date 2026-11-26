@@ -62,7 +62,7 @@ class NativeDesktopWindow with WindowListener implements DesktopWindow {
           center: true,
           title: 'Mosaic',
           titleBarStyle: TitleBarStyle.hidden,
-          // macOS 保留系统的红绿灯按钮（Phase 6 再细调），其他系统由我们自己画
+          // macOS 保留系统的红绿灯按钮（Phase 7 再细调），其他系统由我们自己画
           windowButtonVisibility: PlatformInfo.isMacOS,
           backgroundColor: const Color(0x00000000),
         ),
@@ -117,7 +117,7 @@ class NativeDesktopWindow with WindowListener implements DesktopWindow {
     WindowMaterial material, {
     required bool dark,
   }) async {
-    // macOS 用 vibrancy，Phase 6 再做；Linux 不支持
+    // macOS 用 vibrancy，Phase 7 再做；Linux 不支持
     if (!PlatformInfo.isWindows) return WindowMaterial.opaque;
     try {
       // 去掉材质之前，等 App 刚画的实色底真正显示出来

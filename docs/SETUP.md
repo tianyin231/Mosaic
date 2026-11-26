@@ -120,7 +120,7 @@ flutter doctor
 - 项目文件夹在 Windows 磁盘上，Linux 这边**不能设置可执行权限，也不能创建符号链接**（git 已自动设置 `core.symlinks=false`）
 - 所以提交检查钩子在 Linux 下走一个包装脚本：`.git/config` 里用 `includeIf "gitdir:/e/codexwork/new/"` 引入 `~/.config/git/mosaic-linux.gitconfig`，把 `core.hooksPath` 指向 `~/.config/git/mosaic-hooks/`（那里的 `commit-msg` 会转调项目里的 `tools/git-hooks/commit-msg`）。Windows 不匹配这个条件，直接使用 `tools/git-hooks`
 
-## 三、Mac（Phase 6 时再补充）
+## 三、Mac（Phase 7 时再补充）
 
 - Xcode、CocoaPods、Flutter（同一个版本）
 

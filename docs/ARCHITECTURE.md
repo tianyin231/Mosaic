@@ -12,6 +12,12 @@ app/       外壳：负责组装一切，是唯一知道「都有哪些模块」
 
 做新功能 = 在 `modules/` 下新建一个文件夹 + 在 `app/module_list.dart` 里登记一行。外壳和其他模块都不用改。
 
+**一切皆插件（ADR-0014，Phase 4 正在做）：** 上面的「模块」就是**原生插件**；另外还有**脚本插件**：
+一个文件夹（`plugin.json` + `ui.rfwtxt` + `main.js`），放在 `<应用数据目录>/plugins/<id>/`，运行时由 App 解释执行
+（界面：rfw + 我们的组件库；逻辑：QuickJS，只能通过 `mosaic` 接口调用 App，接口检查权限）。
+脚本插件被包装成普通模块（`PluginModule`），和原生插件走同一套挂载点（第 4 节），在 App 里是同一个体系。
+验证版代码在 tag `archive/spike-plugins`；正式的设计和接口文档在 P4-1 写进 `docs/plugins/`。
+
 ## 2. 目录结构
 
 ```
@@ -203,6 +209,7 @@ class ModuleContext {
     music/covers/                  封面（从标签里取出来，按内容去重；属于缓存，可以删掉重建）
     music/playback.json            上次的播放队列和位置（只属于这台设备，不同步）
     authenticator/vault.bin        加密文件
+  plugins/<id>/                    脚本插件（plugin.json、ui.rfwtxt、main.js，ADR-0014）；插件存的数据在设置里（`<id>.data.*`）
   logs/
 ```
 
@@ -229,7 +236,7 @@ class ModuleContext {
 | MediaPlayer | 播放器接口（`core/services/media/media_player.dart`）：打开本地文件、播放暂停跳转音量、状态流。模块用 `ref.read(mediaPlayerFactoryProvider)()` 自己创建、自己释放；实现是 media_kit（`media_kit_player.dart`），libmpv 在第一次创建时才加载 | P2 ✅ |
 | AudioFocus | 音频焦点（`audio_focus.dart`，ADR-0011）：要出声前 `activate()`，监听 `events`（暂停 / 恢复 / 压低音量 / 拔耳机）。只有安卓有真实现（audio_session），其他平台什么都不做（`audioFocusProvider`，由 `MediaBackend.start()` 准备） | P2 ✅ |
 | MediaSession | 系统媒体控制（`media_session.dart`）：`show` 正在放的内容、`update` 播放状态、监听 `commands`（通知栏、锁屏、媒体卡片、媒体键、耳机线控）。整个 App 一个（`mediaSessionProvider`），实现是 audio_service（`system_media_session.dart`）。两者都由 `MediaBackend.start()` 在 main.dart 里准备好（ADR-0009） | P2 ✅ |
-| SecureStore | 加密存储 | P5 |
+| SecureStore | 加密存储 | P6 |
 
 ## 9. 依赖清单
 
@@ -249,6 +256,8 @@ class ModuleContext {
 | window_manager | 桌面窗口控制（0.5.x，不要升到 0.6+，原因见 ADR-0006） | P1 | 已用 |
 | screen_retriever | 判断屏幕位置（恢复窗口位置时用） | P1 | 已用 |
 | ~~flutter_acrylic~~ | 窗口材质：没人维护，改为自己写（ADR-0006） | P1 | 不用 |
+| rfw | 脚本插件的界面（ADR-0014） | P4 | 计划 |
+| flutter_js | 脚本插件的逻辑：QuickJS（ADR-0014；Windows 用包里预编译的 dll） | P4 | 计划 |
 | hotkey_manager | 系统级全局快捷键（App 在后台也能用；现在的快捷键只在 App 窗口里有效） | 想法池 | 候选 |
 | drift、drift_flutter、drift_dev、build_runner | 数据库（ADR-0004、ADR-0010；生成的 `*.g.dart` 提交进仓库） | P2 | 已用 |
 | permission_handler | 安卓权限（读音频，ADR-0010） | P2 | 已用 |
@@ -265,7 +274,7 @@ class ModuleContext {
 | val_highlight | 代码高亮（纯 Dart，ADR-0013） | P3 | 已用 |
 | flutter_markdown_plus | 显示 Markdown（样式要自己传，ADR-0013） | P3 | 已用 |
 | ~~re_highlight~~ | 代码高亮：大文件慢 100 倍以上（ADR-0013） | P3 | 不用 |
-| flutter_secure_storage | 安全存储 | P5 | 候选 |
-| local_auth | 生物识别 | P5 | 候选 |
-| mobile_scanner | 扫二维码 | P5 | 候选 |
-| crypto / cryptography | HMAC、备份加密 | P5 | 候选 |
+| flutter_secure_storage | 安全存储 | P6 | 候选 |
+| local_auth | 生物识别 | P6 | 候选 |
+| mobile_scanner | 扫二维码 | P6 | 候选 |
+| crypto / cryptography | HMAC、备份加密 | P6 | 候选 |

@@ -33,7 +33,7 @@
 **以后再做（想法池）：**
 
 - 文件操作：新建文件夹、重命名、复制、移动、删除（到回收站）、多选
-- 视频预览（Phase 4 视频模块做好以后注册成处理器）、压缩包里看文件、Office 文档
+- 视频预览（Phase 5 视频模块做好以后注册成处理器）、压缩包里看文件、Office 文档
 - 搜整个磁盘（要建索引）；按类型的「图片 / 文档」聚合视图
 - 安卓上的 SD 卡和 U 盘（OTG）、「用其他 App 打开」（要 FileProvider）
 - 让系统「用 Mosaic 打开」文件（Windows 文件关联、安卓的「打开方式」列表）
@@ -121,8 +121,8 @@
 |---|---|
 | Windows | 不需要权限。磁盘：检查 `A:\` 到 `Z:\` 哪些存在。常用文件夹先用 `%USERPROFILE%\Desktop` 等（用户把「文档」挪到别的盘时会不对，以后改成调系统的 Known Folder 接口）。没权限进的文件夹（比如 `C:\System Volume Information`）提示「没有权限打开」 |
 | Android | `MANAGE_EXTERNAL_STORAGE`（AndroidManifest 加 `tools:ignore="ScopedStorage"`）。第一次进模块时说明为什么需要 → 跳到系统设置的开关页 → 回到 App 时重新检查。`Android/data`、`Android/obb` 系统不让进，进去时说明原因。没有权限时只能看「位置」页上的说明 |
-| macOS | Phase 6（沙盒限制：只能访问用户选过的文件夹） |
-| iOS | Phase 6（只能看 App 自己的文件夹和「文件」App 里选的） |
+| macOS | Phase 7（沙盒限制：只能访问用户选过的文件夹） |
+| iOS | Phase 7（只能看 App 自己的文件夹和「文件」App 里选的） |
 
 ## 8. 性能目标
 

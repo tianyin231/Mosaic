@@ -73,7 +73,7 @@ final class MediaStop extends MediaCommand {
 /// 和系统媒体控制打交道（P2-3，ADR-0009）。
 ///
 /// 整个 App 只有一个。谁在放东西，谁就调用 [show] 和 [update]，并监听 [commands]。
-/// 现在只有音乐模块用；视频模块（Phase 4）接进来时，要加一个「谁在用」的约定，
+/// 现在只有音乐模块用；视频模块（Phase 5）接进来时，要加一个「谁在用」的约定，
 /// 免得两个模块抢（见 PROGRESS「已知问题」）。
 abstract interface class MediaSession {
   /// 系统发来的操作

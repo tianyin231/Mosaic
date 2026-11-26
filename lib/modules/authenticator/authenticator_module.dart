@@ -6,7 +6,7 @@ import 'package:mosaic/design/components/empty_state.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/l10n/l10n.dart';
 
-/// 验证器模块（占位）：Phase 5 开始做，现在只有一个「即将推出」页面。
+/// 验证器模块（占位）：Phase 6 开始做，现在只有一个「即将推出」页面。
 ///
 /// 先放在这里，是为了让外壳（侧栏、Dock）有真实的入口可以检查效果（P1-5 时用户决定的）。
 /// id `authenticator` 是正式的，以后不改。

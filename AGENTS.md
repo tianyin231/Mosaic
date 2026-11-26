@@ -5,13 +5,17 @@
 
 ## 项目是什么
 
-一个 **macOS 风格的跨平台「模块化工具箱」App**：外面是一个精致的外壳，里面装着可以自由开关、排序的功能模块。
-模块按顺序做：音乐播放器 → 文件查看器 → 视频播放器 → 2FA 验证器 → ……
+一个 **macOS 风格的跨平台「模块化工具箱」App**：外面是一个精致的外壳，里面**一切皆插件**，可以自由开关、排序、安装（ADR-0014）。
+
+- **原生插件**：Flutter 写、跟着 App 编译，是软件的基底，做重活（代码里叫「模块」，`lib/modules/<id>/`）：音乐播放器 ✅ → 文件查看器 ✅ → 视频播放器 → 2FA 验证器 → ……
+- **脚本插件**：`plugin.json` + `ui.rfwtxt`（rfw 界面）+ `main.js`（QuickJS），导入即用，给轻度开发者和 AI 写（Phase 4 插件系统）
+- 两种插件在 App 里是同一个体系：同样的挂载点（页面、首页小组件、命令、搜索、文件处理器……）、同一个管理页。原生插件的能力逐步开放给脚本插件
 
 关键词：**轻量、高级质感、流畅、模块化、可定制**。
 
-- 平台：**Windows + Android 优先**，macOS + iOS 放在 Phase 6
+- 平台：**Windows + Android 优先**，macOS + iOS 放在 Phase 7
 - 技术：Flutter（stable）+ Dart 3，见 `docs/decisions/0001-flutter.md`
+- 「一切皆模块」也是用户最在意的定制感：新的小工具**优先做成脚本插件**，只有要原生能力、要很高质感或涉及安全（2FA）的才做原生插件
 - 名称：**Mosaic**；Dart 包名 `mosaic`（import 写成 `package:mosaic/...`）；应用 ID `com.mosaic.mosaic`
 
 ## 每次会话开始（必做）
@@ -28,7 +32,7 @@
 ## 铁律
 
 1. **一次只做一个 ROADMAP 任务**（比如 P1-3）。做完、验证、记录之后，再开始下一个。
-2. **模块之间不能互相 import。** 模块只能依赖 `core/`、`design/` 和 `l10n/`（界面文案）。模块之间要协作，就通过注册表（命令、文件处理器、首页小组件）或 `core/` 里的公共服务。
+2. **模块之间不能互相 import。** 模块只能依赖 `core/`、`design/` 和 `l10n/`（界面文案）。模块之间要协作，就通过注册表（命令、文件处理器、首页小组件）或 `core/` 里的公共服务。脚本插件只能通过 `mosaic` 接口调用 App 的能力，每个接口都要检查权限；2FA 的数据永远不对脚本插件开放
 3. **界面里不写死颜色、字号、间距、圆角、动画时长**，全部从 `design/` 的 tokens 里取；**界面文字也不写死**，放进 `lib/l10n/app_zh.arb`，用 `context.l10n.xxx`（CONVENTIONS 第 10 节）。
 4. **不凭记忆写第三方库的 API。** 以 `pubspec.lock` 里锁定的版本为准，不确定就去查官方文档或源码。
 5. **不擅自加依赖、不擅自改架构或技术选型。** 确实需要时，先向用户说明理由，用户同意后写 ADR（`docs/decisions/`）。
@@ -152,7 +156,7 @@ dart format .                      # 格式化代码
 - 用户设备：Windows 电脑、Mac、安卓手机、iPhone
 - **Flutter 3.50.0 / Dart 3.14.0**，所有环境必须是同一个版本（搭建步骤见 `docs/SETUP.md`）
 - AI 会话运行在 Linux 环境里，项目路径是 `/e/codexwork/new`，和 Windows 上的 `E:\codexwork\new` 是同一个文件夹（已确认）
-- Windows 和 Android 的构建、运行都在 Windows 上进行；macOS 和 iOS 在 Mac 上进行（Phase 6）
+- Windows 和 Android 的构建、运行都在 Windows 上进行；macOS 和 iOS 在 Mac 上进行（Phase 7）
 - Windows 端：Flutter 装在 `E:\flutter\flutter`，Android SDK 在 `E:\Android_Studio_sdk`（已装命令行工具和 API 36）
 - AI 端看不到 Windows，也没法调用 Windows 的命令。要确认 Windows 上的情况，可以查项目里留下的记录：`.dart_tool/package_config.json` 里的 `flutterRoot`、`android/local.properties`、`windows/flutter/ephemeral/`、`build/windows/`
 - **`.dart_tool/`、`build/`、`android/local.properties`、`android/key.properties`（安卓签名密码）只归 Windows 使用，AI 不要读 `key.properties`。** AI 端通过 `tools/dev/` 下的脚本，在镜像目录 `~/.cache/mosaic-mirror` 里检查和测试，不去改动它们
