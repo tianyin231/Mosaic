@@ -6,7 +6,7 @@
 ## 当前状态
 
 - **当前阶段：** Phase 3 · 文件查看器（Phase 2 已完成，tag `phase-2`）
-- **下一个任务：** **P3-3 浏览：代码写好了，等用户在 Windows 和手机上试**（步骤见 P3-3 的会话日志），确认后勾掉 P3-3、开始 P3-4 预览
+- **下一个任务：** **P3-4 预览**（图片、PDF、文本和代码、Markdown）
 - **会话状态：** 2026-11-26 P3-1 完成（用户试过验证页都正常，同意了选型，ADR-0013）
 - **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境和 Windows 都已安装）
 - **用户现在怎么用：** Windows 上是安装包装的「Mosaic」，手机上是正式版「Mosaic」（版本 0.2.0+2）；开发时 `flutter run` 出来的是另一个「Mosaic Dev」，数据分开。发新版本：改版本号（`pubspec.yaml` 和 `lib/core/app_info.dart`，`+` 后面的编号要变大）→ 用户跑 `tools/release/` 下的脚本（docs/RELEASE.md、ADR-0012）
@@ -114,7 +114,7 @@
 - 下一步：
 -->
 
-### 2026-11-26 · P3-3 · 文件浏览（代码完成，等用户试）
+### 2026-11-26 · P3-3 · 文件浏览（用户确认）
 
 - core/platform 新增：`storage_access.dart`（安卓「所有文件访问权限」；安卓 10 及以下 permission_handler 返回 restricted，改用读存储权限）、`file_places.dart`（常用文件夹、Windows 磁盘 A–Z、安卓内部存储）、`file_launcher.dart`（Windows 用 explorer.exe 「在资源管理器中显示」「用默认应用打开」，不加包）。AndroidManifest 加 `MANAGE_EXTERNAL_STORAGE`
 - 文件模块：「位置」「最近」两个视图（侧栏子项 / 分段控件）；文件夹页（面包屑、过滤框可用拼音、收藏、刷新、列表 / 网格、排序：电脑列表点表头，网格和手机用菜单）；列表和网格每行高度固定、只画看得见的；电脑上单击选中、双击 / 回车打开，方向键、Home / End、Backspace / Alt+↑ 上一级、Alt+← 返回；网格里图片显示缩略图（按显示尺寸解码，只在内存）；右键 / 长按菜单；预览页 P3-3 先显示文件信息 +「用默认应用打开」等按钮；设置分区（显示隐藏文件、清空最近、安卓权限状态）
@@ -128,7 +128,8 @@
   4. 点开一个文件：显示文件信息，「用默认应用打开」「在资源管理器中显示」好不好用；回「最近」能看到它
   5. 找一个文件很多的文件夹（比如 `C:\Windows\System32`，几千个文件）：打开快不快、滚动顺不顺
   6. 手机：`flutter run -d <手机>`，进「文件」→ 点「去打开权限」→ 在系统设置里打开 → 返回 App 应该直接显示「位置」；浏览 DCIM 看缩略图
-- 下一步：用户确认 → 勾掉 P3-3 → P3-4 预览（加 pdfrx、val_highlight、flutter_markdown_plus）
+- 用户在 Windows 和手机上试过：「看下来都没问题」
+- 下一步：P3-4 预览（加 pdfrx、val_highlight、flutter_markdown_plus）
 
 ### 2026-11-26 · P3-2 · 文件模块说明（用户确认，按推荐）
 
