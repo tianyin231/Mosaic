@@ -6,12 +6,12 @@
 ## 当前状态
 
 - **当前阶段：** Phase 3 · 文件查看器（Phase 2 已完成，tag `phase-2`）
-- **下一个任务：** **P3-1 技术验证**：验证页在分支 `spike/p3-1`（不合并），**等用户在 Windows 和手机上试**，然后写 ADR-0013
-  - **项目文件夹现在在 main 上**（2026-11-26 会话结束时切回来的）。要试验证页时先切过去：`git switch spike/p3-1`（AI 切或者用户自己在项目文件夹里运行都行），试完切回 `git switch main`。试的步骤见下面 P3-1 的会话日志
-- **会话状态：** 2026-11-26 会话结束：P3-1 验证页做好、提交在 `spike/p3-1`，用户还没试（用户：「记录一下吧，之后继续」）
+- **下一个任务：** **P3-2** 写 `docs/modules/files.md`（文件查看器的需求和设计说明）
+- **会话状态：** 2026-11-26 P3-1 完成（用户试过验证页都正常，同意了选型，ADR-0013）
 - **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境和 Windows 都已安装）
 - **用户现在怎么用：** Windows 上是安装包装的「Mosaic」，手机上是正式版「Mosaic」（版本 0.2.0+2）；开发时 `flutter run` 出来的是另一个「Mosaic Dev」，数据分开。发新版本：改版本号（`pubspec.yaml` 和 `lib/core/app_info.dart`，`+` 后面的编号要变大）→ 用户跑 `tools/release/` 下的脚本（docs/RELEASE.md、ADR-0012）
 - **最近一次验证：**
+  - 2026-11-26 用户在 Windows 和手机上试了 P3-1 验证页：编译、浏览、PDF、Markdown、代码高亮、图片都正常
   - 2026-11-25 用户确认 P2-13：Windows 安装包、安卓正式版都装好、用着没问题；Linux 镜像目录 check 全部通过（analyze 0 个问题，test 407/407）
   - 2026-11-22 至 25 P2-1 到 P2-12 逐个在 Windows（i7-12700H）和手机（22011211C，安卓 16）上确认
   - 2026-11-22 Phase 1 全部在 Windows 和手机上确认，P1-12 性能基线（tag `phase-1`）
@@ -32,7 +32,7 @@
 - 建议用户把 Path 里的 `C:\platform-tools` 换成 `E:\Android_Studio_sdk\platform-tools`：两个不同版本的 adb 会互相抢着连手机（`flutter doctor` 有警告，不影响构建）
 - AI 截图检查还没做成正式工具：P1 时是临时在镜像目录里做的（测试环境的中文字体缺几个常用字）；2026-11-25 再试时，在 setUpAll 里用 FontLoader 加载字体后界面测试卡死（CPU 空闲，不加载中文字体也卡），没查出原因。测试环境默认是安卓平台，「电脑档」的字号只能在 Windows 真机上看
 - Windows 正式版要先删 `build\flutter_assets` 再编（否则混进调试版的 `kernel_blob.bin`）：打包脚本和测量脚本都自动处理了，手动 `flutter build windows --release` 时要记得
-- P2-1 验证页（没合并）在 tag `archive/spike-p2-1`（分支已删）
+- P2-1 验证页（没合并）在 tag `archive/spike-p2-1`（分支已删）；P3-1 验证页在 tag `archive/spike-p3-1`（分支已删）
 - `lib/` 下的空目录用 `.gitkeep` 占位，目录里有了真正的文件就删掉对应的 `.gitkeep`
 
 ### 打包（P2-13）
@@ -107,7 +107,7 @@
 - 下一步：
 -->
 
-### 2026-11-26 · P3-1 · 文件查看器技术验证（进行中，等用户试验证页）
+### 2026-11-26 · P3-1 · 文件查看器技术验证（完成，ADR-0013）
 
 - 用户选「直接进文件查看器」；安卓访问方式选「所有文件访问权限」（MANAGE_EXTERNAL_STORAGE，按路径读，和音乐模块一致）
 - 查了候选包（pub.dev 实时数据）：
@@ -118,7 +118,9 @@
 - 验证页（`lib/modules/files/spike/`，分支 `spike/p3-1`）：Windows 选文件夹、安卓申请权限后浏览存储；点文件预览 PDF / 图片 / Markdown / 代码（两个高亮库切换、显示耗时）；「代码高亮速度测试」
 - 用户要试的（Windows 和手机都试）：编译有没有报错（pdfrx 要下载 PDFium、编译 C 代码，Windows 上 VS 2026 能不能用是重点）；浏览文件夹的速度；PDF（多页、中文、缩放、选字）；Markdown 的样子和「可选中文字」；代码文件两个高亮库对比；图片（gif 动不动、手机的 HEIC）；「代码高亮速度测试」的数字。安卓上先点「申请所有文件访问权限」，`Android/data` 进不去是系统限制
 - 2026-11-26 会话结束：项目文件夹切回 main；Windows 那边在验证分支上自动重新生成的插件登记文件（多了 pdfrx 带的 url_launcher）提交在验证分支上
-- 下一步：用户在 Windows 和手机上试 → 写 ADR-0013（安卓访问方式、PDF、代码高亮、Markdown、图片）→ 删验证分支（或者留 tag）→ P3-2 写 `docs/modules/files.md`
+- 用户在 Windows 和手机上试了验证页：「都正常」。用户同意选型：安卓所有文件访问、pdfrx、val_highlight（不要 re_highlight）、flutter_markdown_plus（样式自己传，以后不兼容了改成自己画）、图片用自带的 Image.file → 写了 ADR-0013，更新 ARCHITECTURE 依赖清单（状态「计划」）、AGENTS 容易写错的地方
+- 验证分支留了 tag `archive/spike-p3-1` 后删掉。依赖到 P3-3 / P3-4 真正用的时候再加进 pubspec（main 上现在没有新依赖，Windows 不用重新 pub get）
+- 下一步：P3-2 写 `docs/modules/files.md`
 
 ### 2026-11-25 · 收尾 · Phase 2 完成：整理文档和 git
 

@@ -255,7 +255,10 @@ class ModuleContext {
 | audio_metadata_reader | 读取标签和封面（纯 Dart，ADR-0009） | P2 | 已用 |
 | Inno Setup 6（不是 Dart 包） | 做 Windows 安装包，只装在用户的 Windows 上（ADR-0012，docs/RELEASE.md） | P2 | 已用 |
 | file_picker | 选择文件和文件夹（P1 用来选背景图，ADR-0007） | P1 | 已用 |
-| pdfrx | PDF 渲染 | P3 | 候选 |
+| pdfrx | PDF 渲染（第一次编译时下载 PDFium，Linux 要装 clang，ADR-0013） | P3 | 计划 |
+| val_highlight | 代码高亮（纯 Dart，ADR-0013） | P3 | 计划 |
+| flutter_markdown_plus | 显示 Markdown（样式要自己传，ADR-0013） | P3 | 计划 |
+| ~~re_highlight~~ | 代码高亮：大文件慢 100 倍以上（ADR-0013） | P3 | 不用 |
 | flutter_secure_storage | 安全存储 | P5 | 候选 |
 | local_auth | 生物识别 | P5 | 候选 |
 | mobile_scanner | 扫二维码 | P5 | 候选 |
