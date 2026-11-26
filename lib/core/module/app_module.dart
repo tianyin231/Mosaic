@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:mosaic/core/module/command.dart';
+import 'package:mosaic/core/module/file_handler.dart';
 import 'package:mosaic/core/module/home_widget.dart';
 import 'package:mosaic/core/module/module_context.dart';
 import 'package:mosaic/core/module/nav_child.dart';
@@ -9,6 +10,7 @@ import 'package:mosaic/core/module/shell_accessory.dart';
 
 export 'package:mosaic/core/module/command.dart';
 export 'package:mosaic/core/module/command_palette_intent.dart';
+export 'package:mosaic/core/module/file_handler.dart';
 export 'package:mosaic/core/module/home_widget.dart';
 export 'package:mosaic/core/module/nav_child.dart';
 
@@ -104,6 +106,9 @@ abstract class AppModule {
   /// [context] 只用来取文案（`context.l10n`），要在第一个 await 之前取好
   Future<List<SearchResult>> search(BuildContext context, String query) async =>
       const [];
+
+  /// 这个模块能打开的文件（见 [FileHandler]，P3-5）。文件模块里点文件、「用…打开」时用。默认没有
+  List<FileHandler> get fileHandlers => const [];
 
   /// 初始化：打开数据库、恢复状态等。**第一次真正用到这个模块时才调用**（懒初始化），
   /// 调用前数据目录已经建好。抛出异常时会显示出错页面，用户可以重试
