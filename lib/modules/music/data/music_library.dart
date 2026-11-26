@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
@@ -209,6 +210,49 @@ class MusicLibrary {
     await settings.setInt(
       MusicSettingKeys.lastScanCount,
       await db.trackCount(),
+    );
+  }
+
+  /// 一个音频文件对应的歌（文件模块里点的，P3-5）：在曲库里就用曲库的那一行；
+  /// 不在就现读标签，`id` 是 -1（不写进曲库，下次打开 App 时不会恢复到队列里）
+  Future<TrackRow> trackForFile(String path) async {
+    final known = (await db.tracksByPaths([path]))[path];
+    if (known != null) return known;
+    final covers = coversDir.path;
+    final read = await Isolate.run(() => readLooseTrack(path, covers));
+    final stat = await File(path).stat();
+    final tags = read.tags;
+    final title = tags.title ?? titleFromFileName(path);
+    final duration = tags.durationMs ?? 0;
+    final sep = path.lastIndexOf(RegExp(r'[\\/]'));
+    return TrackRow(
+      id: -1,
+      path: path,
+      root: '',
+      folder: sep > 0 ? path.substring(0, sep) : path,
+      fileSize: stat.size,
+      modifiedMs: stat.modified.toUtc().millisecondsSinceEpoch,
+      title: title,
+      artist: tags.artist,
+      albumArtist: tags.albumArtist,
+      album: tags.album,
+      discNo: tags.discNo,
+      trackNo: tags.trackNo,
+      year: tags.year,
+      genre: tags.genre,
+      durationMs: duration,
+      bitrate: tags.bitrate,
+      sampleRate: tags.sampleRate,
+      format: extensionOf(path),
+      coverFile: read.coverFile,
+      hasLyrics: tags.hasLyrics,
+      trackKey: trackKeyOf(
+        title: title,
+        artist: tags.artist,
+        album: tags.album,
+        durationMs: duration,
+      ),
+      addedMs: _now().toUtc().millisecondsSinceEpoch,
     );
   }
 

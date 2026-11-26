@@ -148,8 +148,13 @@ class ModuleContext {
 - 电脑布局的内容区（工具栏 + 页面 + 挂件）外面套了一个**内容区自己的导航栈**（`app/shell/shell_accessory_host.dart` 的 `ContentNavigator`）：从挂件里 `Navigator.of(context).push(...)` 推的页面只盖住内容区，侧栏还在（音乐的正在播放页、队列面板）。页面里的 `Navigator.of(context)` 拿到的还是各模块自己的导航栈。它最底下那一页故意用 `OverlayRoute`（不带遮罩），否则会把侧栏从读屏里挡掉
 - 不在它下面的地方（命令的 `run(context)`、首页小组件）要往内容区推页面时，用 `ShellContent.navigatorOf(context)`（`core/module/shell_content.dart`，P2-11）：电脑布局是内容区的导航栈，手机布局（没有内容区导航栈）是最外层的
 
-**以后的任务会继续给 AppModule 加可选能力**（都有默认实现，已有模块不用改）：
-「用…打开」`fileHandlers`（P3）。ModuleContext 也会加上 FileOpener、CommandBus。
+**文件处理器（P3-5 已实现）：** `List<FileHandler> get fileHandlers => const [];`
+`FileHandler`（core/module/file_handler.dart）：`id`（`<模块id>.<名字>`）、`label(context)`（菜单里的「用音乐播放」）、`icon`、`extensions`（小写不带点；`*` 是什么都能打开）、`priority`（越大越优先）、`open(context, path)`（要初始化模块的自己做）。
+`fileHandlersProvider` 汇总**打开着的模块**的处理器，`handlersFor(all, path)` 按优先级排好。
+文件模块里点文件交给第一个，右键菜单把其余的列出来；文件模块自己的预览是 `*`、优先级 -100 的兜底。音乐注册音频（优先级 10）。
+没有另做 FileOpener 服务：一个 provider + 一个函数就够了。
+
+**以后的任务会继续给 AppModule 加可选能力**（都有默认实现，已有模块不用改）：ModuleContext 也许会加上 CommandBus。
 
 **模块的生命周期：** 已注册（编译进 App）→ 已启用（用户开关，持久化保存）→ 已初始化（第一次进入它的页面，或首页小组件第一次需要它时）
 
@@ -220,7 +225,7 @@ class ModuleContext {
 | BackgroundImageStore | 用户的背景图：缩小到 1600 后存成 `shell/background.png`（`core/services/background_image.dart`） | P1 ✅ |
 | 命令 / 搜索 | 模块通过 `AppModule.commands` / `search` 提供，外壳在 `app/commands/` 汇总；命令面板和全局快捷键 | P1 ✅ |
 | 首页小组件 | 模块直接通过 `AppModule.homeWidgets` 提供，首页从 `enabledModulesProvider` 取，不需要单独的注册表 | P1 ✅ |
-| FileHandlerRegistry / FileOpener | 「用…打开」 | P1 定协议，P3 用起来 |
+| fileHandlersProvider / handlersFor | 「用…打开」（`core/module/file_handler.dart`） | P3 ✅ |
 | MediaPlayer | 播放器接口（`core/services/media/media_player.dart`）：打开本地文件、播放暂停跳转音量、状态流。模块用 `ref.read(mediaPlayerFactoryProvider)()` 自己创建、自己释放；实现是 media_kit（`media_kit_player.dart`），libmpv 在第一次创建时才加载 | P2 ✅ |
 | AudioFocus | 音频焦点（`audio_focus.dart`，ADR-0011）：要出声前 `activate()`，监听 `events`（暂停 / 恢复 / 压低音量 / 拔耳机）。只有安卓有真实现（audio_session），其他平台什么都不做（`audioFocusProvider`，由 `MediaBackend.start()` 准备） | P2 ✅ |
 | MediaSession | 系统媒体控制（`media_session.dart`）：`show` 正在放的内容、`update` 播放状态、监听 `commands`（通知栏、锁屏、媒体卡片、媒体键、耳机线控）。整个 App 一个（`mediaSessionProvider`），实现是 audio_service（`system_media_session.dart`）。两者都由 `MediaBackend.start()` 在 main.dart 里准备好（ADR-0009） | P2 ✅ |

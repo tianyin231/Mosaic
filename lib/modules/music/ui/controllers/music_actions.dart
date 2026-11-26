@@ -81,6 +81,14 @@ abstract final class MusicActions {
   static Future<void> playNow(BuildContext context, TrackRow track) async =>
       (await player(context)).playNow(track);
 
+  /// 放一个音频文件（文件模块里点的，P3-5「用…打开」）：不在曲库里也能放，插到正在放的后面
+  static Future<void> playFile(BuildContext context, String path) async {
+    final c = ProviderScope.containerOf(context, listen: false);
+    final p = await player(context);
+    final track = await c.read(musicLibraryProvider).trackForFile(path);
+    await p.playNow(track);
+  }
+
   /// 打开正在播放页。队列是空的时提示一下
   static Future<void> openPlayer(BuildContext context) async {
     final p = await player(context);

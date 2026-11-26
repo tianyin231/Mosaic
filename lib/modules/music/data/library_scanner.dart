@@ -285,3 +285,25 @@ TrackTags _withoutCover(TrackTags t) => TrackTags(
   sampleRate: t.sampleRate,
   hasLyrics: t.hasLyrics,
 );
+
+/// 读曲库外的一首歌（文件模块里点的音频，P3-5）：标签读不出来时按没有标签处理；
+/// 封面和扫描时一样存进封面目录。放在后台 isolate 里调用
+({TrackTags tags, String? coverFile}) readLooseTrack(
+  String path,
+  String coversDir, {
+  TrackTags Function(String path) readTags = readTrackTags,
+}) {
+  TrackTags tags;
+  try {
+    tags = readTags(path);
+  } on Object {
+    tags = const TrackTags();
+  }
+  final cover = tags.cover;
+  String? coverFile;
+  if (cover != null && cover.isNotEmpty) {
+    final dir = Directory(coversDir)..createSync(recursive: true);
+    coverFile = _saveCover(dir, cover, tags.coverMime);
+  }
+  return (tags: _withoutCover(tags), coverFile: coverFile);
+}

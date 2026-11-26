@@ -17,6 +17,7 @@ import 'package:mosaic/modules/music/data/music_library.dart';
 import 'package:mosaic/modules/music/data/music_library_owner.dart';
 import 'package:mosaic/modules/music/data/music_player.dart';
 import 'package:mosaic/modules/music/data/music_search.dart';
+import 'package:mosaic/modules/music/domain/library_files.dart';
 import 'package:mosaic/modules/music/ui/controllers/browse_providers.dart';
 import 'package:mosaic/modules/music/ui/controllers/music_actions.dart';
 import 'package:mosaic/modules/music/ui/pages/album_page.dart';
@@ -223,6 +224,19 @@ class MusicModule extends AppModule implements MusicLibraryOwner {
       ),
     ];
   }
+
+  /// 文件模块里点音频文件时交给音乐播放（P3-5）：插到正在放的后面马上放，不要求在曲库里
+  @override
+  List<FileHandler> get fileHandlers => [
+    FileHandler(
+      id: 'music.play',
+      label: (context) => context.l10n.music_openWithMusic,
+      icon: AppIcons.musicNotes,
+      extensions: audioExtensions,
+      priority: 10,
+      open: MusicActions.playFile,
+    ),
+  ];
 
   @override
   bool get searchable => true;

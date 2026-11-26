@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart' show MaterialPage;
 
@@ -10,6 +11,7 @@ import 'package:mosaic/modules/files/ui/files_routes.dart';
 import 'package:mosaic/modules/files/ui/pages/files_home_page.dart';
 import 'package:mosaic/modules/files/ui/pages/folder_page.dart';
 import 'package:mosaic/modules/files/ui/pages/preview_page.dart';
+import 'package:mosaic/modules/files/ui/widgets/file_actions.dart';
 import 'package:mosaic/modules/files/ui/widgets/files_settings_section.dart';
 
 /// 文件模块（docs/modules/files.md，ADR-0013）。P3-3 浏览；P3-4 预览（图片、PDF、文本和代码、Markdown）；P3-5「用…打开」；P3-6 首页小组件和搜索。
@@ -83,6 +85,27 @@ class FilesModule extends AppModule {
         icon: icon,
         location: v.location,
       ),
+  ];
+
+  /// 文件模块自己的预览：什么文件都能打开，优先级最低（别的模块注册了的类型先交给它们，P3-5）
+  @override
+  List<FileHandler> get fileHandlers => [
+    FileHandler(
+      id: filesPreviewHandlerId,
+      label: (context) => context.l10n.files_openWithPreview,
+      icon: AppIcons.eye,
+      extensions: const {'*'},
+      priority: -100,
+      open: (context, path) async {
+        await ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).read(filesPrefsProvider.notifier).recordOpened(path);
+        if (context.mounted) {
+          await GoRouter.of(context).push(fileLocation(path));
+        }
+      },
+    ),
   ];
 
   @override
