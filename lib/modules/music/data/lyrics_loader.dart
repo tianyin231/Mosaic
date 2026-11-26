@@ -1,12 +1,10 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:typed_data';
 
 import 'package:audio_metadata_reader/audio_metadata_reader.dart';
-import 'package:charset/charset.dart';
 import 'package:logging/logging.dart';
 
+import 'package:mosaic/core/utils/text_decode.dart';
 import 'package:mosaic/modules/music/domain/lyrics.dart';
 
 /// 找一首歌的歌词（P2-8，docs/modules/music.md 第 2 节）：
@@ -22,9 +20,7 @@ Future<Lyrics?> loadLyrics(
   try {
     final sidecar = await findLrcFile(audioPath);
     if (sidecar != null) {
-      final parsed = parseLyrics(
-        decodeLyricsBytes(await sidecar.readAsBytes()),
-      );
+      final parsed = parseLyrics(decodeTextBytes(await sidecar.readAsBytes()));
       if (parsed != null) return parsed;
     }
   } on Object catch (e, s) {
@@ -60,36 +56,6 @@ Future<File?> findLrcFile(String audioPath) async {
     }
   }
   return null;
-}
-
-/// 把歌词文件的字节变成文字：有 BOM 按 BOM（UTF-8 / UTF-16）；
-/// 否则先按 UTF-8，出现无效字节再按 GBK（老的中文 .lrc 很多是 GBK，docs/modules/music.md 第 10 节）
-String decodeLyricsBytes(Uint8List bytes) {
-  if (bytes.length >= 3 &&
-      bytes[0] == 0xEF &&
-      bytes[1] == 0xBB &&
-      bytes[2] == 0xBF) {
-    return utf8.decode(bytes.sublist(3), allowMalformed: true);
-  }
-  if (bytes.length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE) {
-    return _utf16(bytes.sublist(2), littleEndian: true);
-  }
-  if (bytes.length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF) {
-    return _utf16(bytes.sublist(2), littleEndian: false);
-  }
-  try {
-    return utf8.decode(bytes);
-  } on FormatException {
-    return gbk.decode(bytes);
-  }
-}
-
-String _utf16(Uint8List b, {required bool littleEndian}) {
-  final units = <int>[
-    for (var i = 0; i + 1 < b.length; i += 2)
-      littleEndian ? b[i] | b[i + 1] << 8 : b[i] << 8 | b[i + 1],
-  ];
-  return String.fromCharCodes(units);
 }
 
 /// 标签里内嵌的歌词（MP3 的 USLT、FLAC / OGG 的 LYRICS、M4A 的 ©lyr），没有时是 null
