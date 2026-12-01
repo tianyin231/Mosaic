@@ -13,6 +13,8 @@ set -euo pipefail
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=tools/dev/_mirror.sh
 source "$SRC/tools/dev/_mirror.sh"
+# shellcheck source=tools/dev/_jsf.sh
+source "$SRC/tools/dev/_jsf.sh"
 
 sync_mirror
 cd "$MIRROR"
@@ -26,6 +28,7 @@ fi
 echo "==> flutter analyze"
 flutter analyze
 
+ensure_jsf
 echo "==> flutter test"
 flutter test "$@"
 

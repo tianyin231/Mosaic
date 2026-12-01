@@ -260,8 +260,9 @@ class ModuleContext {
 | window_manager | 桌面窗口控制（0.5.x，不要升到 0.6+，原因见 ADR-0006） | P1 | 已用 |
 | screen_retriever | 判断屏幕位置（恢复窗口位置时用） | P1 | 已用 |
 | ~~flutter_acrylic~~ | 窗口材质：没人维护，改为自己写（ADR-0006） | P1 | 不用 |
-| rfw | 脚本插件的界面（ADR-0014） | P4 | 计划 |
-| flutter_js | 脚本插件的逻辑：QuickJS（ADR-0014；Windows 用包里预编译的 dll） | P4 | 计划 |
+| rfw | 脚本插件的界面（ADR-0014） | P4 | 已用 |
+| jsf | 脚本插件的逻辑：QuickJS（ADR-0015；版本写死，Windows 用包里预编译的 dll） | P4 | 已用 |
+| ~~flutter_js~~ | 脚本插件的逻辑：Windows 上拦不住死循环（ADR-0015） | P4 | 不用 |
 | hotkey_manager | 系统级全局快捷键（App 在后台也能用；现在的快捷键只在 App 窗口里有效） | 想法池 | 候选 |
 | drift、drift_flutter、drift_dev、build_runner | 数据库（ADR-0004、ADR-0010；生成的 `*.g.dart` 提交进仓库） | P2 | 已用 |
 | permission_handler | 安卓权限（读音频，ADR-0010） | P2 | 已用 |

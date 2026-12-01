@@ -533,6 +533,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.7.2"
+  jsf:
+    dependency: "direct main"
+    description:
+      name: jsf
+      sha256: fda3b64a0e4140b671bd04debf4456298ae48fee4ffaee8274709fa04ca4972e
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.2.1"
   json_annotation:
     dependency: transitive
     description:
@@ -933,6 +941,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.1"
+  rfw:
+    dependency: "direct main"
+    description:
+      name: rfw
+      sha256: "5e82ce64039a70de2c2db1381a055da8c1fdf45cc0069823797720f7847a281e"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.0.0"
   riverpod:
     dependency: transitive
     description:
