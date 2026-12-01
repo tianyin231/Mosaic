@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:mosaic/modules/home/ui/widgets/equal_height_row.dart';
+import 'package:mosaic/design/components/equal_height_row.dart';
 
 void main() {
   testWidgets('格子里的内容后来变高了：整行重新量，不会溢出', (tester) async {

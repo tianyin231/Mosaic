@@ -15,7 +15,7 @@ import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/home/domain/greeting.dart';
 import 'package:mosaic/modules/home/ui/home_texts.dart';
 import 'package:mosaic/modules/home/domain/home_grid.dart';
-import 'package:mosaic/modules/home/ui/widgets/equal_height_row.dart';
+import 'package:mosaic/design/components/equal_height_row.dart';
 import 'package:mosaic/modules/home/ui/widgets/home_widget_host.dart';
 import 'package:mosaic/modules/home/ui/widgets/quick_launch_widget.dart';
 

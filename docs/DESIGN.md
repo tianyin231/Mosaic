@@ -289,6 +289,9 @@
 | SegmentedControl | segmented_control.dart | 每段等宽，选中块用 snappy 弹簧滑动 |
 | AppTextField | text_field.dart | 浅灰底，聚焦时有强调色焦点框；可选左侧图标、清空按钮 |
 | showAppSheet | sheet.dart | 窄屏：底部悬浮卡片，可下拖关闭；宽屏：居中弹窗。推在最外层导航栈上（盖住 Dock 和侧栏） |
+| AppProgressBar / AppProgressRing | progress.dart | 进度条（粗 6）、环形进度（默认直径 160，粗 8，从正上方顺时针，中间可以放东西）；值变化用 standard 动效 |
+| AdaptiveGrid | adaptive_grid.dart | 自动分列的网格：每格至少多宽、一行等高（EqualHeightRow），不滚动 |
+| EqualHeightRow | equal_height_row.dart | 一行等高的格子，首页和网格用。里面可以有 LayoutBuilder（IntrinsicHeight 不行） |
 | AppSheetBody | sheet_body.dart | 弹窗里常用的排版：标题、说明、可选内容（长的可以自己滚动）、右下角一排按钮 |
 | AppContextMenu / showAppMenu | context_menu.dart | 电脑右键、手机长按；自动避开屏幕边缘 |
 | AppToast | toast.dart | 底部轻提示，2 秒后消失，新的替换旧的 |

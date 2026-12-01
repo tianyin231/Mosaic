@@ -145,6 +145,11 @@ class ControlSizes {
   /// 列表行左边的图标底块边长（原型：32，圆角 sm，底色 accentSoft）
   static const double iconBadge = 32;
 
+  /// 进度条的粗细、环形进度的默认直径和粗细
+  static const double progressBarHeight = 6;
+  static const double progressRing = 160;
+  static const double progressRingStroke = 8;
+
   /// 分段控件、开关里滑块和外框之间的间隙
   static const double inset = 2;
 
