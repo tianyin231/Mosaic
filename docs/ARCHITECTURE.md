@@ -206,6 +206,7 @@ class ModuleContext {
 
 - 注册表会变：`moduleRegistryProvider` = `nativeModulesProvider`（编译进来的）+ `installedPluginsProvider`（装好的）。**路由、模块运行时不能 watch 它**（会重建，音乐会停、页面状态会丢），用到时再 `read`
 - `installedPluginsProvider` 只管「现在有哪些」；装、换、卸、重启在 `pluginInstallerProvider`（要用模块运行时，放一起会循环依赖）
+- 插件管理页（模块）不能 import `app/`，通过 `PluginManager`（core/module/plugin_manager.dart）用：`inspect` 只读和检查、不写任何东西 → 用户确认 → `install`；`uninstall(id, deleteData:)` 只能卸脚本插件；读不出来的在 `brokenPluginsProvider`（P4-3，ADR-0016）
 - 一次装插件：检查（`PluginPackage.parse`）→ 写文件（先临时文件夹再换）→ 释放旧的 → 换掉模块对象 → `invalidate(moduleReadyProvider(id))`
 - `PluginInstance`：rfw 的 `Runtime` + `JsEngine`。脚本只能通过 `_onMessage` 一个口子调用 App，权限都在那里检查。出错记在 `PluginStatus`，界面（`PluginView`）显示
 - 用哪种导航按**窗口宽度**决定（断点见 DESIGN.md），不按平台决定
