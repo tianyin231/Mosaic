@@ -1,0 +1,27 @@
+# 权限
+
+要用 App 的能力，先在 `plugin.json` 的 `permissions` 里声明。没声明就调用：**调用不成功，错误显示在插件界面下面**，App 不会崩。
+导入时把声明的权限列给用户看，确认了才装（P4-3）；装好以后在插件详情里随时能看到。
+
+| 权限 | 可以用什么 | 范围 |
+|---|---|---|
+| `storage` | `mosaic.storage` | 只能读写**这个插件自己**的数据，看不到别的插件、别的模块的 |
+| `network` | `mosaic.fetch` | 读取任意 http / https 地址的内容（只有 GET） |
+
+不用声明就能用的：`setState`、`on`、`onCommand`、`toast`、`log`。
+
+代码里是 `PluginPermission`（`lib/core/module/plugin_info.dart`），名字一样；**名字定下来就不改**。
+加新权限时：枚举、这张表、`app_zh.arb` 里的说明、接口版本一起改（`test/core/module/plugin_info_test.dart` 会检查这张表）。
+
+## 永远不开放的
+
+- 2FA（验证器）的任何数据和操作，声明什么权限都不行（AGENTS 铁律 2、7）
+- 别的插件、别的模块的数据和设置
+- 绕过权限联网：rfw 自带的 `Image`、`Container`（能自己去网上拿图片）不给插件用；QuickJS 自带的 fetch / XMLHttpRequest 不打开
+
+## 怎么实现的（给改 App 的人看）
+
+JS 只能通过一个通道（`sendMessage('mosaic', JSON)`）和 App 说话，**权限在 Dart 这边、在这一个地方检查**。
+JS 里的 `mosaic` 对象只是个壳，改它绕不过权限。新接口一律在同一个地方检查。
+
+原生插件不声明权限：它们跟着 App 一起编译、一起更新，和 App 本身一样可信。

@@ -1,0 +1,68 @@
+# main.js：JavaScript 接口
+
+全局只有一个对象 `mosaic`。语法可以用现代 JavaScript（箭头函数、`async` / `await`、模板字符串、`??`）。
+
+| 接口 | 权限 | 说明 |
+|---|---|---|
+| `mosaic.setState(对象)` | — | 更新界面数据 |
+| `mosaic.on(名字, fn)` | — | 处理界面事件 |
+| `mosaic.onCommand(id, fn)` | — | 处理命令面板里的命令 |
+| `mosaic.storage.get(键)` / `.set(键, 值)` | `storage` | 本插件自己的存储 |
+| `mosaic.fetch(地址)` | `network` | 读取网上的内容 |
+| `mosaic.toast(文字)` | — | 轻提示 |
+| `mosaic.log(…)` | — | 写日志 |
+
+## mosaic.setState(对象)
+
+把对象里的每一项交给界面，界面用 `data.<名字>` 读。**按最外层的名字覆盖**：没提到的名字保持原样，提到的整个换掉（不会深入合并）。
+
+```js
+mosaic.setState({ count: 3, items: [{ name: "牛奶", done: false }] });
+```
+
+值可以是文字、数字、真假、列表、对象，可以嵌套。**不能是 `null` / `undefined`**（里面嵌套的也不行），没有的就用 `""`、`0`、`[]`。
+
+## mosaic.on(名字, fn)
+
+界面触发 `event "名字" { … }` 时调用 `fn(args)`，`args` 就是花括号里的参数。组件自己带的参数（比如 `TextField` 的 `value`）也在里面。
+同一个名字再 `on` 一次会换掉前一个。界面触发了没有人处理的事件算错误。
+
+## mosaic.onCommand(id, fn)
+
+用户在命令面板里执行 `plugin.json` 里声明的命令时调用，没有参数。这时插件的页面不一定打开着，要让用户知道做了什么就 `toast`。
+
+## mosaic.storage
+
+```js
+const list = mosaic.storage.get("list") ?? [];   // 没存过是 undefined
+mosaic.storage.set("list", list);                // 值可以是任何能变成 JSON 的东西
+```
+
+马上返回，不用 `await`。适合设置和少量数据，不要拿来存大文件。
+
+## mosaic.fetch(地址)
+
+```js
+try {
+  const data = JSON.parse(await mosaic.fetch("https://example.com/data.json"));
+} catch (e) {
+  mosaic.toast(`获取失败：${e.message}`);
+}
+```
+
+- 只有 GET，返回内容的文字（UTF-8）。和浏览器的 `fetch` 不一样，**没有 Response 对象**，`await` 出来就是文字
+- 没有权限、地址不是 http / https、连不上（连接超过 10 秒）、状态码 ≥ 400：抛出 `Error`，一定要 `catch`
+
+## mosaic.toast(文字) / mosaic.log(…)
+
+`toast` 在屏幕下方显示一句话，过一会儿自己消失。`log` 写进 App 日志（名字是 `plugin.<id>`），参数用空格连起来。日志里不要写隐私内容。
+
+## 出错
+
+- `on` / `onCommand` 的函数抛出的错误、`async` 函数里没接住的错误，都会显示在插件界面下面
+- `main.js` 一开始就出错：后面的代码不会执行，界面还会画，但数据是空的
+- JS 在界面线程上跑，**不要写长时间的循环**。死循环的保护在 P4-2 做
+
+## 还没有的
+
+定时器（`setTimeout` / `setInterval`）、通知、剪贴板、读文件、播放控制在 P4-4 开放，那时接口版本加 1。

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -101,5 +103,12 @@ void main() {
   testWidgets('什么都没提供', (tester) async {
     final features = PluginFeatures.of(_EmptyModule(), await _context(tester));
     expect(features.isEmpty, isTrue);
+  });
+
+  test('每个权限都写在接口文档的表里', () {
+    final doc = File('docs/plugins/permissions.md').readAsStringSync();
+    for (final p in PluginPermission.values) {
+      expect(doc, contains('| `${p.name}` |'), reason: p.name);
+    }
   });
 }
