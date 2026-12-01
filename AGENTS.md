@@ -80,6 +80,8 @@
 - 界面测试里直接 `await player.playList(...)`（连 `tester.runAsync` 里也是）会卡住不返回；通过点界面上的按钮触发就没问题（P2-11，原因没查清）
 - **flutter_markdown_plus 用的是旧的 `package:flutter/material.dart`**，和我们的 material_ui 是两份不同的 Material：它取不到我们的主题，样式要显式传 `MarkdownStyleSheet`（由设计 token 生成，ADR-0013）
 - **pdfrx 第一次编译时从 GitHub 下载 PDFium，还要编译一小段 C 代码**：Linux 上只认 clang（AI 环境已装），没有 clang 测试跑不起来（ADR-0013）
+- **改了模块开关 / 隐藏，不要在同一帧里又返回页面**：开关变化会让 go_router 刷新，它会拿「返回之前」的地址重新解析，把刚退出的页面又推回来（P4-1 的插件详情踩了，改成留在原页面）
+- **rfw 按 import 的先后找组件**：两个库里有同名的组件时，先 import 的那个赢。我们的组件和 rfw 自带的重名（比如 `Icon`）时，要从自带的库里去掉（`docs/plugins/ui.md`）
 - 发现新的「版本变化导致的坑」，就补充到这里
 
 ## 每次会话结束（必做）
@@ -148,6 +150,7 @@ dart format .                      # 格式化代码
 | `docs/DESIGN.md` | 设计系统：颜色、字体、间距、圆角、材质、动效、断点 |
 | `docs/decisions/` | 技术决定记录（ADR），说明「为什么这么选」 |
 | `docs/modules/` | 每个模块的需求和设计说明（模板：`_TEMPLATE.md`） |
+| `docs/plugins/` | 脚本插件的接口文档：插件格式、组件、JS 接口、权限、接口版本 |
 | `docs/SETUP.md` | 开发环境搭建步骤（Windows / Linux / Mac） |
 | `docs/RELEASE.md` | 打包和安装：Windows 安装包、安卓签名和 APK、版本号 |
 

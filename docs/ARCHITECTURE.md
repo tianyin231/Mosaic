@@ -16,7 +16,7 @@ app/       外壳：负责组装一切，是唯一知道「都有哪些模块」
 一个文件夹（`plugin.json` + `ui.rfwtxt` + `main.js`），放在 `<应用数据目录>/plugins/<id>/`，运行时由 App 解释执行
 （界面：rfw + 我们的组件库；逻辑：QuickJS，只能通过 `mosaic` 接口调用 App，接口检查权限）。
 脚本插件被包装成普通模块（`PluginModule`），和原生插件走同一套挂载点（第 4 节），在 App 里是同一个体系。
-验证版代码在 tag `archive/spike-plugins`；正式的设计和接口文档在 P4-1 写进 `docs/plugins/`。
+接口文档（插件格式、组件、JS 接口、权限、接口版本）在 `docs/plugins/`；验证版代码在 tag `archive/spike-plugins`，P4-2 整理进主线。
 
 ## 2. 目录结构
 
@@ -96,7 +96,8 @@ abstract class AppModule {
   String get id;
 
   String title(BuildContext context);   // 显示名，从文案文件里取：context.l10n.music_title
-  String? description(BuildContext context) => null;  // 一句话说明（设置页的模块列表里显示）
+  String? description(BuildContext context) => null;  // 一句话说明（插件管理页里显示）
+  PluginInfo get pluginInfo => PluginInfo.builtIn;     // 插件说明：原生 / 脚本、版本、作者、权限；原生插件用默认值
   IconData get icon;
   IconData get selectedIcon => icon;
 
@@ -122,8 +123,11 @@ class ModuleContext {
 ```
 
 **设置分区（P1-7 已实现）：** `Widget? buildSettingsSection(BuildContext context) => null;`
-返回一个 `SettingsGroup`（design/components/settings_rows.dart），显示在设置页「模块」分组后面，只在模块打开着时显示。
+返回一个 `SettingsGroup`（design/components/settings_rows.dart），显示在设置页「插件」分组后面，只在模块打开着时显示。
 打开设置页**不会初始化模块**，所以分区里只能读写设置（`moduleContextProvider('<id>').settings`）。
+
+**插件说明（P4-1 已实现）：** `core/module/plugin_info.dart`。`PluginInfo`：种类（`PluginKind.native` / `script`）、版本、作者、权限（`PluginPermission`，只有脚本插件声明）。
+`PluginFeatures.of(module, context)` 从上面这些挂载点**自动列出**它提供了什么（页面、小组件、命令、文件类型……），插件详情用；只读说明，不会初始化模块。
 
 **首页小组件（P1-8 已实现）：** `List<HomeWidgetSpec> homeWidgets(BuildContext context) => const [];`
 `HomeWidgetSpec`（core/module/home_widget.dart）：`id`、`title`、`size`（small 占 1 列 / wide 占 2 列）、`builder`、`needsInit`。
@@ -167,7 +171,7 @@ class ModuleContext {
 | 代码 | 作用 |
 |---|---|
 | `ModuleRegistry`（`moduleRegistryProvider`） | 全部模块；创建时检查 id 格式、重复、路由前缀，写错了启动就报错 |
-| `ModuleLayout`（`moduleLayoutProvider`） | 用户的顺序和开关，存在 `shell.moduleOrder`、`shell.disabledModules`；新模块排最后，已删除的模块忽略，核心模块永远打开。设置页拖动排序用 `setOrder()` |
+| `ModuleLayout`（`moduleLayoutProvider`） | 用户的顺序、开关和隐藏，存在 `shell.moduleOrder`、`shell.disabledModules`、`shell.hiddenModules`；新模块排最后，已删除的模块忽略，核心模块永远打开。**隐藏**（`setHidden`）是原生插件的「卸载」：隐藏的一定是关着的，恢复时一起打开，数据不动。插件管理页拖动排序用 `setOrder(layout.orderWith(看得见的))`：固定的和隐藏的留在原来的位置 |
 | `enabledModulesProvider` | 打开着的模块，按用户顺序。导航、首页、命令面板从这里取 |
 | `ModuleRuntime`（`moduleRuntimeProvider`） | 懒初始化（同时多次请求只初始化一次，失败可重试），模块被关掉时 dispose，App 退出时全部 dispose |
 | `moduleReadyProvider(id)` | 页面显示前等模块初始化好（`app/shell/module_gate.dart` 用它）。**watch 它会触发初始化** |
