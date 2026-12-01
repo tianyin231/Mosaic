@@ -51,6 +51,14 @@ class PluginManifest {
   final PluginHomeWidget? homeWidget;
   final List<PluginCommand> commands;
 
+  /// 插件管理页里用的说明
+  PluginInfo get info => PluginInfo(
+    kind: PluginKind.script,
+    version: version,
+    author: author,
+    permissions: permissions,
+  );
+
   static final RegExp _idPattern = RegExp(r'^[a-z][a-z0-9]*$');
   static final RegExp _versionPattern = RegExp(r'^\d+\.\d+\.\d+$');
 

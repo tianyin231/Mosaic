@@ -42,12 +42,7 @@ class PluginModule extends AppModule {
   String? description(BuildContext context) => manifest.description;
 
   @override
-  PluginInfo get pluginInfo => PluginInfo(
-    kind: PluginKind.script,
-    version: manifest.version,
-    author: manifest.author,
-    permissions: manifest.permissions,
-  );
+  PluginInfo get pluginInfo => manifest.info;
 
   @override
   IconData get icon => pluginIcon(manifest.icon);

@@ -92,7 +92,7 @@ void main() {
     tester.view.physicalSize =
         const Size(1280, 900) * tester.view.devicePixelRatio;
     addTearDown(tester.view.resetPhysicalSize);
-    var plugins = const <InstalledPlugin>[];
+    var plugins = const PluginLoad();
     if (installed.isNotEmpty) {
       final dir = Directory.systemTemp.createTempSync('mosaic_installed_');
       addTearDown(() => dir.deleteSync(recursive: true));
@@ -310,7 +310,8 @@ void main() {
       expect(find.byType(PluginView, skipOffstage: false), findsNothing);
       expect((music.initCount, music.disposeCount), (1, 0));
       final store = c.read(pluginStoreProvider);
-      expect(await tester.runAsync(() => store.loadAll(pluginL10n)), isEmpty);
+      final left = await tester.runAsync(() => store.loadAll(pluginL10n));
+      expect(left!.plugins, isEmpty);
 
       // 再装回来
       await install(tester, c, _counter());

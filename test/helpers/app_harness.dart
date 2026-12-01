@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:mosaic/app/plugins/app_plugin_manager.dart';
 import 'package:mosaic/app/plugins/installed_plugins.dart';
 import 'package:mosaic/app/plugins/plugin_store.dart';
 import 'package:mosaic/app/shell/branch_switcher.dart';
 import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/core/module/module_registry.dart';
+import 'package:mosaic/core/module/plugin_manager.dart';
 import 'package:mosaic/core/services/app_paths.dart';
 import 'package:mosaic/core/services/settings/key_value_store.dart';
 import 'package:mosaic/core/services/settings/settings.dart';
@@ -22,7 +24,8 @@ import 'package:mosaic/modules/home/home_module.dart';
 List<Override> testAppOverrides({
   List<AppModule> modules = const [HomeModule()],
   KeyValueStore? store,
-  List<InstalledPlugin> plugins = const [],
+  PluginLoad plugins = const PluginLoad(),
+  PluginStore? pluginStore,
 }) {
   final root = Directory.systemTemp.createTempSync('mosaic_test_');
   addTearDown(() => root.deleteSync(recursive: true));
@@ -31,9 +34,15 @@ List<Override> testAppOverrides({
     keyValueStoreProvider.overrideWithValue(store ?? MemoryKeyValueStore()),
     appPathsProvider.overrideWithValue(paths),
     nativeModulesProvider.overrideWithValue(modules),
-    pluginStoreProvider.overrideWithValue(PluginStore(paths.pluginsDir)),
+    pluginStoreProvider.overrideWithValue(
+      pluginStore ?? PluginStore(paths.pluginsDir),
+    ),
     initialPluginsProvider.overrideWithValue(plugins),
     moduleRegistryProvider.overrideWith(buildModuleRegistry),
+    pluginManagerProvider.overrideWith(AppPluginManager.new),
+    brokenPluginsProvider.overrideWith(
+      (ref) => ref.watch(brokenPluginsController),
+    ),
   ];
 }
 

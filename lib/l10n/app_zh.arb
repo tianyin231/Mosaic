@@ -295,6 +295,35 @@
       }
     }
   },
+  "shell_pluginNotUtf8": "{file} 要存成 UTF-8 编码",
+  "@shell_pluginNotUtf8": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginFileTooBig": "{file} 太大了（最多 1 MB）",
+  "@shell_pluginFileTooBig": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginZipUnreadable": "这个压缩包打不开：要是 zip 格式，没有密码",
+  "shell_pluginZipMany": "压缩包里有好几个插件，一次只能装一个",
+  "shell_pluginFolderMismatch": "文件夹的名字要和 id（{id}）一样",
+  "@shell_pluginFolderMismatch": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginUnreadable": "文件读不出来",
+  "shell_pluginFolderUnreadable": "这个文件夹读不出来，请检查权限",
+  "shell_pluginWriteFailed": "写不进去，请检查磁盘空间和权限",
   "home_title": "首页",
   "home_description": "问候语和各个插件的小组件",
   "home_quickLaunch": "快捷入口",

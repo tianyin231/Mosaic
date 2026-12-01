@@ -14,6 +14,9 @@ import 'package:mosaic/core/module/module_layout.dart';
 import 'package:mosaic/core/module/module_providers.dart';
 import 'package:mosaic/core/module/module_registry.dart';
 import 'package:mosaic/core/module/module_runtime.dart';
+import 'package:mosaic/core/module/plugin_manager.dart';
+import 'package:mosaic/core/services/app_paths.dart';
+import 'package:mosaic/core/services/settings/settings.dart';
 import 'package:mosaic/l10n/l10n.dart';
 
 final _log = appLogger('plugins');
@@ -30,9 +33,9 @@ final pluginStoreProvider = Provider<PluginStore>(
       throw UnimplementedError('pluginStoreProvider 需要在 ProviderScope 里覆盖'),
 );
 
-/// 启动时读到的、装好的脚本插件。启动时覆盖
-final initialPluginsProvider = Provider<List<InstalledPlugin>>(
-  (ref) => const [],
+/// 启动时读到的脚本插件：装好的、读不出来的。启动时覆盖
+final initialPluginsProvider = Provider<PluginLoad>(
+  (ref) => const PluginLoad(),
 );
 
 /// 完整的模块注册表 = 原生插件 + 装好的脚本插件。
@@ -63,7 +66,7 @@ class InstalledPluginsController extends Notifier<List<PluginModule>> {
     );
     final taken = {for (final m in ref.read(nativeModulesProvider)) m.id};
     final modules = <PluginModule>[];
-    for (final p in ref.read(initialPluginsProvider)) {
+    for (final p in ref.read(initialPluginsProvider).plugins) {
       // 以后的版本加了同名的原生插件：以原生的为准，不能让 App 启动不了
       if (taken.contains(p.manifest.id)) {
         _log.warning('插件 ${p.manifest.id} 和自带的插件重名，不加载');
@@ -88,6 +91,35 @@ class InstalledPluginsController extends Notifier<List<PluginModule>> {
   ];
 }
 
+/// 读不出来的脚本插件：启动时读到的，加上和原生插件重名的
+final brokenPluginsController =
+    NotifierProvider<BrokenPluginsController, List<BrokenPlugin>>(
+      BrokenPluginsController.new,
+    );
+
+class BrokenPluginsController extends Notifier<List<BrokenPlugin>> {
+  @override
+  List<BrokenPlugin> build() {
+    final l10n = lookupAppLocalizations(appSupportedLocales.first);
+    final load = ref.read(initialPluginsProvider);
+    final taken = {for (final m in ref.read(nativeModulesProvider)) m.id};
+    return [
+      ...load.broken,
+      for (final p in load.plugins)
+        if (taken.contains(p.manifest.id))
+          BrokenPlugin(
+            folder: p.manifest.id,
+            reason: l10n.shell_pluginIdTaken(p.manifest.id),
+          ),
+    ];
+  }
+
+  void remove(String folder) => state = [
+    for (final b in state)
+      if (b.folder != folder) b,
+  ];
+}
+
 /// 装、换、卸、重新启动脚本插件。**马上生效，不用重启 App**（ADR-0015）
 final pluginInstallerProvider = Provider<PluginInstaller>(PluginInstaller.new);
 
@@ -108,16 +140,13 @@ class PluginInstaller {
   /// 新装的一定是开着的。和原生插件重名时抛 [PluginFormatException]
   Future<void> install(PluginPackage package) => _enqueue(() async {
     final id = package.manifest.id;
-    if (_ref.read(nativeModulesProvider).any((m) => m.id == id)) {
-      throw PluginFormatException(
-        lookupAppLocalizations(appSupportedLocales.first)
-            .shell_pluginIdTaken(id),
-      );
-    }
+    checkId(id);
     final plugin = await _ref.read(pluginStoreProvider).install(package);
     await _runtime.disposeModule(id);
     final isNew = !_ref.read(installedPluginsProvider).any((m) => m.id == id);
     _installed.put(plugin);
+    // 原来是读不出来的（比如旧格式），重新装上就好了
+    _ref.read(brokenPluginsController.notifier).remove(id);
     _ref.invalidate(moduleReadyProvider(id));
     // 以前关掉、又卸载了的，设置里还记着「关着」：重新装上却什么都看不到，会以为没装好
     if (isNew) {
@@ -126,13 +155,49 @@ class PluginInstaller {
     _log.info('装好了插件 $id ${package.manifest.version}');
   });
 
-  /// 卸载：停下来、从 App 里拿走、删掉文件。它存的数据先留着（P4-3 再决定怎么问用户）
-  Future<void> uninstall(String id) => _enqueue(() async {
-    await _runtime.disposeModule(id);
-    _installed.remove(id);
-    _ref.invalidate(moduleReadyProvider(id));
-    await _ref.read(pluginStoreProvider).uninstall(id);
-    _log.info('卸载了插件 $id');
+  /// 和原生插件重名时抛 [PluginFormatException]
+  void checkId(String id) {
+    if (!_ref.read(nativeModulesProvider).any((m) => m.id == id)) return;
+    throw PluginFormatException(
+      lookupAppLocalizations(appSupportedLocales.first).shell_pluginIdTaken(id),
+    );
+  }
+
+  /// 卸载：停下来、从 App 里拿走、删掉文件。
+  ///
+  /// 它存的数据默认留着，重新装上还在；[deleteData] 为 true 时一起删，**不能恢复**。
+  /// 只能卸脚本插件：原生插件的数据绝不能从这里删
+  Future<void> uninstall(String id, {bool deleteData = false}) =>
+      _enqueue(() async {
+        if (!_ref.read(installedPluginsProvider).any((m) => m.id == id)) {
+          throw ArgumentError.value(id, 'id', '没有装这个脚本插件');
+        }
+        await _runtime.disposeModule(id);
+        _installed.remove(id);
+        _ref.invalidate(moduleReadyProvider(id));
+        await _ref.read(pluginStoreProvider).uninstall(id);
+        if (deleteData) await _deleteData(id);
+        _log.info('卸载了插件 $id${deleteData ? '，数据也删了' : ''}');
+      });
+
+  Future<void> _deleteData(String id) async {
+    final settings = _ref.read(settingsServiceProvider).scope(id);
+    for (final key in settings.keys) {
+      await settings.remove(key);
+    }
+    final dir = _ref.read(appPathsProvider).moduleDir(id);
+    if (await dir.exists()) await dir.delete(recursive: true);
+  }
+
+  /// 删掉一个读不出来的插件的文件夹
+  Future<void> removeBroken(String folder) => _enqueue(() async {
+    final broken = _ref.read(brokenPluginsController);
+    if (!broken.any((b) => b.folder == folder)) {
+      throw ArgumentError.value(folder, 'folder', '不是读不出来的插件');
+    }
+    await _ref.read(pluginStoreProvider).uninstall(folder);
+    _ref.read(brokenPluginsController.notifier).remove(folder);
+    _log.info('删掉了读不出来的插件 $folder');
   });
 
   /// 重新启动一个插件（停下来以后用）

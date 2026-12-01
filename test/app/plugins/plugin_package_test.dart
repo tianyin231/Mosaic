@@ -127,7 +127,7 @@ void main() {
     });
 
     Future<List<String>> ids() async => [
-      for (final p in await store.loadAll(pluginL10n)) p.manifest.id,
+      for (final p in (await store.loadAll(pluginL10n)).plugins) p.manifest.id,
     ];
 
     test('还没有插件', () async => expect(await ids(), isEmpty));

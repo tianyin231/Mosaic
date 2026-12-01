@@ -7,11 +7,13 @@ import 'package:mosaic/app/dev/gallery_page.dart';
 import 'package:mosaic/app/dev/media_lab_page.dart';
 import 'package:mosaic/app/dev/plugin_lab_page.dart';
 import 'package:mosaic/app/module_list.dart';
+import 'package:mosaic/app/plugins/app_plugin_manager.dart';
 import 'package:mosaic/app/plugins/installed_plugins.dart';
 import 'package:mosaic/app/plugins/plugin_store.dart';
 import 'package:mosaic/core/dev/dev_tools.dart';
 import 'package:mosaic/core/log/log.dart';
 import 'package:mosaic/core/module/module_registry.dart';
+import 'package:mosaic/core/module/plugin_manager.dart';
 import 'package:mosaic/core/platform/platform_info.dart';
 import 'package:mosaic/core/platform/window/desktop_window.dart';
 import 'package:mosaic/core/platform/window/native_desktop_window.dart';
@@ -61,6 +63,10 @@ Future<void> main() async {
         pluginStoreProvider.overrideWithValue(pluginStore),
         initialPluginsProvider.overrideWithValue(plugins),
         moduleRegistryProvider.overrideWith(buildModuleRegistry),
+        pluginManagerProvider.overrideWith(AppPluginManager.new),
+        brokenPluginsProvider.overrideWith(
+          (ref) => ref.watch(brokenPluginsController),
+        ),
         desktopWindowProvider.overrideWithValue(window),
         mediaPlayerFactoryProvider.overrideWithValue(media.createPlayer),
         mediaSessionProvider.overrideWithValue(media.session),
