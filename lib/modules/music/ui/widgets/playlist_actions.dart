@@ -8,6 +8,7 @@ import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/list_tile.dart';
 import 'package:mosaic/design/components/sheet.dart';
+import 'package:mosaic/design/components/sheet_body.dart';
 import 'package:mosaic/design/components/text_field.dart';
 import 'package:mosaic/design/components/toast.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
@@ -102,7 +103,7 @@ Future<bool> deletePlaylist(
   final toastAt = _stable(context);
   final ok = await showAppSheet<bool>(
     context,
-    builder: (context) => _SheetBody(
+    builder: (context) => AppSheetBody(
       title: l10n.music_deletePlaylistTitle(playlist.name ?? ''),
       message: l10n.music_deletePlaylistMessage,
       actions: [
@@ -271,15 +272,8 @@ class _NameSheetState extends State<_NameSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return _SheetBody(
+    return AppSheetBody(
       title: widget.title,
-      field: AppTextField(
-        controller: _name,
-        placeholder: l10n.music_playlistName,
-        autofocus: true,
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) => _submit(),
-      ),
       actions: [
         AppButton(
           label: l10n.common_cancel,
@@ -291,48 +285,13 @@ class _NameSheetState extends State<_NameSheet> {
           onPressed: _value.isEmpty ? null : _submit,
         ),
       ],
-    );
-  }
-}
-
-/// Sheet 里的内容：标题、说明或输入框、右下角的按钮
-class _SheetBody extends StatelessWidget {
-  const _SheetBody({
-    required this.title,
-    this.message,
-    this.field,
-    required this.actions,
-  });
-
-  final String title;
-  final String? message;
-  final Widget? field;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(title, style: t.text.title),
-        if (message != null) ...[
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            message!,
-            style: t.text.body.copyWith(color: t.colors.textSecondary),
-          ),
-        ],
-        if (field != null) ...[const SizedBox(height: AppSpacing.lg), field!],
-        const SizedBox(height: AppSpacing.xl),
-        Wrap(
-          alignment: WrapAlignment.end,
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: actions,
-        ),
-      ],
+      child: AppTextField(
+        controller: _name,
+        placeholder: l10n.music_playlistName,
+        autofocus: true,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _submit(),
+      ),
     );
   }
 }

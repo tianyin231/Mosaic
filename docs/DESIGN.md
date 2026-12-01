@@ -289,6 +289,7 @@
 | SegmentedControl | segmented_control.dart | 每段等宽，选中块用 snappy 弹簧滑动 |
 | AppTextField | text_field.dart | 浅灰底，聚焦时有强调色焦点框；可选左侧图标、清空按钮 |
 | showAppSheet | sheet.dart | 窄屏：底部悬浮卡片，可下拖关闭；宽屏：居中弹窗。推在最外层导航栈上（盖住 Dock 和侧栏） |
+| AppSheetBody | sheet_body.dart | 弹窗里常用的排版：标题、说明、可选内容（长的可以自己滚动）、右下角一排按钮 |
 | AppContextMenu / showAppMenu | context_menu.dart | 电脑右键、手机长按；自动避开屏幕边缘 |
 | AppToast | toast.dart | 底部轻提示，2 秒后消失，新的替换旧的 |
 | AppTooltip | tooltip.dart | 鼠标停留（手机长按）显示的文字提示 |
