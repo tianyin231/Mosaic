@@ -749,19 +749,90 @@
   "settings_transparencyDescription": "内容底色有多透；调得太高，文字可能看不清",
   "settings_transparencyNeedsBackdrop": "要先选窗口材质或背景图，透明度才会生效",
   "settings_transparencyNeedsImage": "要先选一张背景图，透明度才会生效",
-  "settings_modules": "模块",
-  "@settings_modules": {
-    "description": "设置分组"
+  "settings_plugins": "插件",
+  "@settings_plugins": {
+    "description": "设置分组、插件管理页的标题"
   },
-  "settings_moduleSwitch": "{module}模块",
-  "@settings_moduleSwitch": {
-    "description": "模块开关的读屏文字",
+  "settings_managePlugins": "管理插件",
+  "settings_pluginsSummary": "{total} 个插件，{enabled} 个开着",
+  "@settings_pluginsSummary": {
+    "description": "设置页「管理插件」下面的说明，不算首页、设置和隐藏的",
     "placeholders": {
-      "module": {
+      "total": {
+        "type": "int"
+      },
+      "enabled": {
+        "type": "int"
+      }
+    }
+  },
+  "settings_pluginsHint": "开关和排序会马上反映到导航里；点一个插件看它提供什么",
+  "settings_pluginsCore": "核心插件",
+  "@settings_pluginsCore": {
+    "description": "插件管理页的分组：首页、设置，位置固定、不能关"
+  },
+  "settings_pluginsHidden": "已隐藏",
+  "@settings_pluginsHidden": {
+    "description": "插件管理页最下面的分组"
+  },
+  "settings_pluginsEmpty": "插件都隐藏了，可以在下面恢复",
+  "settings_pluginSwitch": "启用{plugin}",
+  "@settings_pluginSwitch": {
+    "description": "插件开关的读屏文字",
+    "placeholders": {
+      "plugin": {
         "type": "String"
       }
     }
   },
+  "settings_pluginEnable": "启用",
+  "settings_pluginEnableDescription": "关掉后不出现在导航和首页里，数据都留着",
+  "settings_pluginAlwaysOn": "核心插件，一直开着",
+  "settings_pluginHide": "隐藏",
+  "settings_pluginHideTitle": "隐藏这个插件",
+  "settings_pluginHideDescription": "关掉它，并从插件列表里拿走。数据都留着，可以在列表最下面恢复",
+  "settings_pluginRestore": "恢复",
+  "settings_pluginRestoreTitle": "这个插件已隐藏",
+  "settings_pluginRestoreDescription": "恢复后回到插件列表里，并且打开",
+  "settings_pluginInfo": "信息",
+  "@settings_pluginInfo": {
+    "description": "插件详情的分组"
+  },
+  "settings_pluginKind": "类型",
+  "settings_pluginKindNative": "原生插件",
+  "settings_pluginKindNativeDescription": "跟着 App 一起安装和更新",
+  "settings_pluginKindScript": "脚本插件",
+  "settings_pluginKindScriptDescription": "自己导入的，单独安装和卸载",
+  "settings_pluginVersion": "版本",
+  "settings_pluginAuthor": "作者",
+  "settings_pluginPermissions": "权限",
+  "@settings_pluginPermissions": {
+    "description": "插件详情的分组，只有脚本插件有"
+  },
+  "settings_pluginNoPermissions": "没有申请权限",
+  "settings_permissionStorage": "存储",
+  "settings_permissionStorageDescription": "读写它自己的数据，看不到别的插件的",
+  "settings_permissionNetwork": "联网",
+  "settings_permissionNetworkDescription": "从网上读取内容",
+  "settings_pluginFeatures": "提供的功能",
+  "@settings_pluginFeatures": {
+    "description": "插件详情的分组"
+  },
+  "settings_pluginNoFeatures": "还没有提供功能",
+  "settings_featurePage": "页面",
+  "settings_featurePageDescription": "在导航里有入口",
+  "settings_featureHomeWidgets": "首页小组件",
+  "settings_featureCommands": "命令",
+  "settings_featureSearch": "搜索",
+  "settings_featureSearchDescription": "能在命令面板里搜它的内容",
+  "settings_featureFileTypes": "能打开的文件",
+  "settings_featureAnyFile": "任何文件",
+  "settings_featureSettings": "设置",
+  "settings_featureSettingsDescription": "在设置页里有自己的分组",
+  "settings_featureAccessory": "常驻条",
+  "settings_featureAccessoryDescription": "在所有页面上都能看到，比如迷你播放条",
+  "settings_pluginNotFound": "找不到这个插件",
+  "settings_pluginNotFoundMessage": "可能已经卸载了",
   "settings_moveUp": "上移",
   "settings_moveDown": "下移",
   "settings_cropTitle": "选择显示的区域",

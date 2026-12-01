@@ -70,7 +70,7 @@ abstract class AppModule {
   bool get enabledByDefault => true;
 
   /// 在导航里固定的位置：首页固定在最上面，设置固定在最下面；其他模块按用户排的顺序。
-  /// 固定位置的模块不参与排序，设置页的「模块」列表里也不显示
+  /// 固定位置的模块不参与排序，在插件管理页里单独一组（「核心插件」）
   NavPin get navPin => NavPin.none;
 
   /// 模块的页面。每条路由的路径都必须是 `/<id>` 或以 `/<id>/` 开头
@@ -79,7 +79,7 @@ abstract class AppModule {
   /// 设置页里这个模块自己的分区，一般是一个 `SettingsGroup`（标题用模块名，见 design/components/settings_rows.dart）。
   /// 没有就返回 null（默认）。
   ///
-  /// 只在模块打开着时显示，排在「模块」分组后面。**打开设置页不会初始化模块**，
+  /// 只在模块打开着时显示，排在「插件」分组后面。**打开设置页不会初始化模块**，
   /// 所以这里只能读写模块的设置（`ref.watch(moduleContextProvider('<id>')).settings`），
   /// 不能依赖 [init] 里才准备好的东西（比如数据库）
   Widget? buildSettingsSection(BuildContext context) => null;

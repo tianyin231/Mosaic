@@ -21,7 +21,7 @@ class _ModuleWithSettings extends FakeModule {
 }
 
 void main() {
-  testWidgets('打开着的模块的设置分区显示在「模块」后面；不会因此初始化模块', (tester) async {
+  testWidgets('打开着的模块的设置分区显示在「插件」后面；不会因此初始化模块', (tester) async {
     final music = _ModuleWithSettings('music');
     final files = FakeModule('files');
     final c = await pumpSettings(
@@ -32,7 +32,7 @@ void main() {
     expect(find.text('music 的设置'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('music 的设置')).dy,
-      greaterThan(tester.getTopLeft(find.text('模块')).dy),
+      greaterThan(tester.getTopLeft(find.text('管理插件')).dy),
     );
     expect(
       tester.getTopLeft(find.text('music 的设置')).dy,

@@ -72,6 +72,19 @@ class ModuleLayout {
       if (isEnabled(id)) id,
   ];
 
+  /// 只重排一部分模块时的完整顺序：[subset] 按给的先后放回它们原来占的那些位置，其余的不动。
+  ///
+  /// 插件列表里看不到固定的（首页、设置）和隐藏的模块，拖动时只知道看得见的那些；
+  /// 隐藏的留在原来的位置，恢复以后还在那里
+  List<String> orderWith(List<String> subset) {
+    final moving = subset.toSet();
+    final next = subset.iterator;
+    return [
+      for (final id in order)
+        if (moving.contains(id) && next.moveNext()) next.current else id,
+    ];
+  }
+
   @override
   bool operator ==(Object other) =>
       other is ModuleLayout &&

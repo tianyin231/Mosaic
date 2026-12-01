@@ -160,4 +160,14 @@ void main() {
       throwsStateError,
     );
   });
+
+  test('只重排看得见的：其余的留在原来的位置', () {
+    final layout = ModuleLayout(
+      order: const ['home', 'a', 'b', 'c', 'settings'],
+      disabled: const {},
+      hidden: const {'b'},
+    );
+    expect(layout.orderWith(['c', 'a']), ['home', 'c', 'b', 'a', 'settings']);
+    expect(layout.orderWith([]), layout.order);
+  });
 }
