@@ -1,0 +1,15 @@
+{
+  "api": 1,
+  "id": "notes",
+  "name": "便签",
+  "version": "0.1.0",
+  "author": "Mosaic",
+  "description": "随手记几条，保存在本机。演示：输入框、列表、删除",
+  "icon": "pencil",
+  "permissions": ["storage"],
+  "page": true,
+  "homeWidget": { "title": "便签", "size": "wide" },
+  "commands": [
+    { "id": "clear", "title": "清空便签", "keywords": ["notes", "便签", "清空"] }
+  ]
+}

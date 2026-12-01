@@ -1,0 +1,37 @@
+import core;
+import mosaic;
+
+widget HomeWidget = Column(
+  crossAxisAlignment: "start",
+  children: [
+    Label(text: data.summary, style: "callout", tone: "secondary"),
+    Gap(size: "sm"),
+    ...for note in data.latest:
+      Label(text: ["· ", note.text], maxLines: 1),
+  ],
+);
+
+widget Page = PageFrame(
+  title: "便签",
+  child: Column(
+    crossAxisAlignment: "stretch",
+    children: [
+      TextField(
+        placeholder: "写点什么，回车保存",
+        value: data.draft,
+        onChanged: event "type" {},
+        onSubmitted: event "add" {},
+      ),
+      Gap(size: "md"),
+      Label(text: data.summary, style: "caption", tone: "secondary"),
+      Gap(size: "sm"),
+      ...for note in data.notes:
+        ListTile(
+          title: note.text,
+          subtitle: note.time,
+          icon: "x",
+          onTap: event "remove" { id: note.id },
+        ),
+    ],
+  ),
+);

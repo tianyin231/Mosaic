@@ -14,6 +14,7 @@ final appPathsProvider = Provider<AppPaths>(
 /// <应用数据目录>/
 ///   shell/            外壳自己的数据（比如背景图）
 ///   modules/<id>/     每个模块一个目录
+///   plugins/<id>/     装好的脚本插件
 ///   logs/
 /// ```
 class AppPaths {
@@ -28,6 +29,9 @@ class AppPaths {
   /// 某个模块的数据目录（不保证已经创建）
   Directory moduleDir(String moduleId) =>
       Directory.fromUri(root.uri.resolve('modules/$moduleId/'));
+
+  /// 装好的脚本插件（每个一个文件夹，不保证已经创建）
+  Directory get pluginsDir => Directory.fromUri(root.uri.resolve('plugins/'));
 
   /// 外壳自己的数据目录（不保证已经创建）
   Directory get shellDir => Directory.fromUri(root.uri.resolve('shell/'));

@@ -90,6 +90,10 @@ flutter:
     - assets/fonts/inter/OFL.txt
     - assets/fonts/phosphor/LICENSE.txt
     - assets/licenses/unicode.txt
+    # 示例脚本插件（开发页面「插件实验室」里装）
+    - assets/plugins/counter/
+    - assets/plugins/quote/
+    - assets/plugins/weather/
 
   # Inter 字体（SIL OFL 1.1）。中文用系统字体兜底，见 docs/DESIGN.md 第 3 节
   fonts:

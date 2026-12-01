@@ -1,0 +1,41 @@
+// 界面：用 rfw 的文本格式描述。core 是基础排版（Column、Row、Padding……），
+// mosaic 是 Mosaic 自己的组件（Label、Button、Card……，样子和 App 一致）。
+// data.xxx 是 main.js 里 mosaic.setState 设置的数据；event "名字" {参数} 会交给 main.js 的 mosaic.on。
+import core;
+import mosaic;
+
+widget HomeWidget = Column(
+  crossAxisAlignment: "start",
+  children: [
+    Label(text: data.count, style: "largeTitle"),
+    Label(text: "点了这么多下", style: "caption", tone: "secondary"),
+    Gap(size: "md"),
+    Row(children: [
+      Button(label: "加一", icon: "plus", primary: true, onPressed: event "add" { by: 1 }),
+      Gap(size: "sm"),
+      IconButton(icon: "arrowClockwise", tooltip: "清零", onPressed: event "reset" {}),
+    ]),
+  ],
+);
+
+widget Page = PageFrame(
+  title: "计数器",
+  child: Column(
+    crossAxisAlignment: "start",
+    children: [
+      Card(child: Column(
+        crossAxisAlignment: "start",
+        children: [
+          Label(text: data.count, style: "largeTitle"),
+          Label(text: data.hint, style: "callout", tone: "secondary"),
+        ],
+      )),
+      Gap(size: "lg"),
+      Wrap(spacing: 8.0, runSpacing: 8.0, children: [
+        Button(label: "加一", icon: "plus", primary: true, onPressed: event "add" { by: 1 }),
+        Button(label: "加十", onPressed: event "add" { by: 10 }),
+        Button(label: "清零", icon: "arrowClockwise", onPressed: event "reset" {}),
+      ]),
+    ],
+  ),
+);

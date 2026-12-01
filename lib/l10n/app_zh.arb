@@ -112,6 +112,141 @@
   "@design_clear": {
     "description": "输入框的清空按钮"
   },
+  "shell_pluginBadJson": "plugin.json 不是合法的 JSON：{reason}",
+  "@shell_pluginBadJson": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginBadJsonRoot": "plugin.json 最外层要是一个对象（花括号）",
+  "shell_pluginMissingField": "plugin.json 缺少「{field}」",
+  "@shell_pluginMissingField": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginWrongField": "plugin.json 里的「{field}」写得不对",
+  "@shell_pluginWrongField": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginApiTooNew": "这个插件要用第 {api} 版接口，需要更新 Mosaic",
+  "@shell_pluginApiTooNew": {
+    "placeholders": {
+      "api": {
+        "type": "int"
+      }
+    }
+  },
+  "shell_pluginBadId": "id「{id}」不对：只能用小写字母和数字，字母开头",
+  "@shell_pluginBadId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginReservedId": "id「{id}」是 Mosaic 自己用的，换一个",
+  "@shell_pluginReservedId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginIdTaken": "id「{id}」和自带的插件重名，换一个",
+  "@shell_pluginIdTaken": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginBadVersion": "版本「{version}」不对：要写成 0.1.0 这样",
+  "@shell_pluginBadVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginDuplicateCommand": "命令 id「{id}」重复了",
+  "@shell_pluginDuplicateCommand": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginUnknownPermission": "不认识的权限「{permission}」",
+  "@shell_pluginUnknownPermission": {
+    "placeholders": {
+      "permission": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginMissingFile": "缺少文件 {file}",
+  "@shell_pluginMissingFile": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginUiSyntax": "ui.rfwtxt 第 {line} 行写得不对：{reason}",
+  "@shell_pluginUiSyntax": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginUiUnknownImport": "ui.rfwtxt 只能 import core 和 mosaic，没有「{name}」",
+  "@shell_pluginUiUnknownImport": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginUiUnknownWidget": "ui.rfwtxt 的「{widget}」用了没有的组件「{used}」",
+  "@shell_pluginUiUnknownWidget": {
+    "placeholders": {
+      "widget": {
+        "type": "String"
+      },
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginUiRecursive": "ui.rfwtxt 的「{widget}」自己套了自己",
+  "@shell_pluginUiRecursive": {
+    "placeholders": {
+      "widget": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginUiMissingWidget": "ui.rfwtxt 里没有「{widget}」",
+  "@shell_pluginUiMissingWidget": {
+    "placeholders": {
+      "widget": {
+        "type": "String"
+      }
+    }
+  },
   "home_title": "首页",
   "home_description": "问候语和各个插件的小组件",
   "home_quickLaunch": "快捷入口",
