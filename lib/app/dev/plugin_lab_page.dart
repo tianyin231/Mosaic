@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:mosaic/app/plugins/engine/js_engine.dart';
 import 'package:mosaic/app/plugins/installed_plugins.dart';
+import 'package:mosaic/app/plugins/plugin_manifest.dart';
 import 'package:mosaic/app/plugins/plugin_module.dart';
 import 'package:mosaic/app/plugins/plugin_package.dart';
 import 'package:mosaic/core/platform/platform_info.dart';
@@ -73,11 +74,18 @@ class _PluginLabPageState extends ConsumerState<PluginLabPage> {
     try {
       final package = await read();
       await _installer.install(package);
-      _toast('装好了「${package.manifest.name}」');
+      _toast('装好了「${package.manifest.name}」：${_where(package.manifest)}');
     } on Object catch (e) {
       _toast('没装上：$e');
     }
   }
+
+  /// 装好以后在哪里能看到（没有页面的插件不在侧栏里，容易以为没装上）
+  static String _where(PluginManifest m) => [
+    if (m.page) '侧栏',
+    if (m.homeWidget != null) '首页小组件',
+    if (m.commands.isNotEmpty) '命令面板',
+  ].join('、');
 
   Future<void> _installSamples() async {
     final l10n = context.l10n;
@@ -213,7 +221,7 @@ class _PluginLabPageState extends ConsumerState<PluginLabPage> {
     return SettingsRow(
       label: '${p.manifest.name}  ${p.manifest.version}',
       description:
-          '${p.id} · ${status == null ? '还没用过（用到时才加载）' : status.stopped ?? '正在运行，${status.problems.length} 个错误'}',
+          '${p.id} · ${_where(p.manifest)}\n${status == null ? '还没用过（用到时才加载）' : status.stopped ?? '正在运行，${status.problems.length} 个错误'}',
       trailing: AppIconButton(
         icon: AppIcons.trash,
         tooltip: '卸载',

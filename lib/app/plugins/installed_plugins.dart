@@ -10,6 +10,7 @@ import 'package:mosaic/app/plugins/plugin_store.dart';
 import 'package:mosaic/app/plugins/plugin_toast.dart';
 import 'package:mosaic/core/log/log.dart';
 import 'package:mosaic/core/module/app_module.dart';
+import 'package:mosaic/core/module/module_layout.dart';
 import 'package:mosaic/core/module/module_providers.dart';
 import 'package:mosaic/core/module/module_registry.dart';
 import 'package:mosaic/core/module/module_runtime.dart';
@@ -103,8 +104,8 @@ class PluginInstaller {
   InstalledPluginsController get _installed =>
       _ref.read(installedPluginsProvider.notifier);
 
-  /// 装一个插件；同一个 id 已经装了就换成新的，存的数据保留。
-  /// 和原生插件重名时抛 [PluginFormatException]
+  /// 装一个插件；同一个 id 已经装了就换成新的，存的数据保留，原来关着的还是关着。
+  /// 新装的一定是开着的。和原生插件重名时抛 [PluginFormatException]
   Future<void> install(PluginPackage package) => _enqueue(() async {
     final id = package.manifest.id;
     if (_ref.read(nativeModulesProvider).any((m) => m.id == id)) {
@@ -115,8 +116,13 @@ class PluginInstaller {
     }
     final plugin = await _ref.read(pluginStoreProvider).install(package);
     await _runtime.disposeModule(id);
+    final isNew = !_ref.read(installedPluginsProvider).any((m) => m.id == id);
     _installed.put(plugin);
     _ref.invalidate(moduleReadyProvider(id));
+    // 以前关掉、又卸载了的，设置里还记着「关着」：重新装上却什么都看不到，会以为没装好
+    if (isNew) {
+      await _ref.read(moduleLayoutProvider.notifier).setEnabled(id, true);
+    }
     _log.info('装好了插件 $id ${package.manifest.version}');
   });
 

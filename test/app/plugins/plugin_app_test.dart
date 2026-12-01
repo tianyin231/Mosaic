@@ -202,6 +202,23 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     }, variant: desktop);
 
+    testWidgets('只有小组件、没有页面的（示例「每日一句」）：不在侧栏里，回首页就有', (tester) async {
+      final c = await pumpApp(tester);
+      await go(tester, c, '/settings');
+      final quote = await tester.runAsync(
+        () => PluginPackage.fromDirectory(
+          Directory('assets/plugins/quote'),
+          pluginL10n,
+        ),
+      );
+      await install(tester, c, quote!);
+      expect(inSidebar('每日一句'), findsNothing);
+      await tester.tap(inSidebar('首页'));
+      await settleManyIo(tester);
+      expect(find.text('每日一句'), findsOneWidget);
+      expect(find.text('换一句'), findsOneWidget);
+    }, variant: desktop);
+
     testWidgets('启动时就装好的也一样', (tester) async {
       final c = await pumpApp(tester, installed: [_counter()]);
       expect(inSidebar('计数'), findsOneWidget);
@@ -299,6 +316,25 @@ void main() {
       await install(tester, c, _counter());
       await go(tester, c, '/counter');
       expect(find.text('counter=0'), findsOneWidget);
+    }, variant: desktop);
+
+    testWidgets('关掉以后卸载，重新装上是开着的', (tester) async {
+      final c = await pumpApp(tester);
+      await install(tester, c, _counter());
+      await c.read(moduleLayoutProvider.notifier).setEnabled('counter', false);
+      unawaited(installer(c).uninstall('counter'));
+      await settleManyIo(tester);
+      await install(tester, c, _counter());
+      expect(c.read(moduleLayoutProvider).isEnabled('counter'), isTrue);
+      expect(inSidebar('计数'), findsOneWidget);
+    }, variant: desktop);
+
+    testWidgets('关着的插件换新版本：还是关着的', (tester) async {
+      final c = await pumpApp(tester);
+      await install(tester, c, _counter());
+      await c.read(moduleLayoutProvider.notifier).setEnabled('counter', false);
+      await install(tester, c, _counter(version: '0.2.0'));
+      expect(c.read(moduleLayoutProvider).isEnabled('counter'), isFalse);
     }, variant: desktop);
 
     testWidgets('隐藏着的、排过序的：装卸插件不影响原来的安排', (tester) async {
