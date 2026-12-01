@@ -223,7 +223,7 @@ class ModuleContext {
     music/covers/                  封面（从标签里取出来，按内容去重；属于缓存，可以删掉重建）
     music/playback.json            上次的播放队列和位置（只属于这台设备，不同步）
     authenticator/vault.bin        加密文件
-  plugins/<id>/                    脚本插件（plugin.json、ui.rfwtxt、main.js，ADR-0014）；插件存的数据在设置里（`<id>.data.*`）
+  plugins/<id>/                    脚本插件（plugin.json、ui.rfwtxt、main.js，ADR-0014）；插件存的数据在设置里（`<id>.data.*`），用户选给它的图片在 `modules/<id>/images/`（缩小的副本，ADR-0018）
   logs/
 ```
 
