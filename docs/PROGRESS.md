@@ -5,41 +5,32 @@
 
 ## 当前状态
 
-- **当前阶段：** Phase 4 · 插件系统（2026-11-26 方向调整，ADR-0014；Phase 3 已完成，tag `phase-3`）
-- **下一个任务：** 等用户在 Windows 和手机上确认 **P4-4b**（见会话日志，不用 `pub get`），然后 **P4-4c** 播放、系统通知（要先和用户定：通知用哪个包、和音乐怎么协调）
-  - 性能基线（Phase 3）还没测，有空时请用户跑 `tools/perf/measure-baseline.ps1`
-  - **Windows 上先 `flutter pub get`**：项目文件夹从验证分支切回了 main（依赖不一样）
-- **会话状态：** 2026-12-01 P4-4b 写完，AI 端检查通过，等用户真机确认
+- **当前阶段：** Phase 4 · 插件系统（Phase 3 已完成，tag `phase-3`）。P4-1 到 P4-3、P4-4a、P4-4b 已完成；还剩 **P4-4c、P4-5、P4-6**
+- **下一个任务：** **P4-4c-1 系统通知**（用户同意先做通知）。开工前要做的：
+  1. 查候选包：支持 Windows + 安卓、最近有更新、许可宽松、体积，照 CONVENTIONS 第 8 节；**结果给用户看、定了再加**（还没查，别凭记忆）
+  2. 想清楚：到点时 App 在后台 / 关着怎么办（安卓能不能让系统定时弹，要什么权限；Windows 关着就不弹了？）；插件能发多少条、点了通知去哪；权限名字（定下来不改）。`POST_NOTIFICATIONS` 在 P2-10 已经加过（`core/platform/notification_access.dart`）
+  3. 接口版本 4（`PluginManifest.supportedApi`、`PluginPermission.since`、`pluginWidgetSince`，文档表一起改，测试会检查）；番茄钟例子接上通知
+- **会话状态：** 2026-12-01 用户确认 P4-4b，「先这样吧，写一下文档之后再来继续」；文档整理完，没有做到一半的代码
+- **工作区：** 只有一个没提交的文件 `docs/plugins/examples/notes.zip`，是用户测试时压的，**不要提交、不要删**（用户自己处理）
 - **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境和 Windows 都已安装）
 - **用户现在怎么用：** Windows 上是安装包装的「Mosaic」，手机上是正式版「Mosaic」（版本 0.2.0+2）；开发时 `flutter run` 出来的是另一个「Mosaic Dev」，数据分开。发新版本：改版本号（`pubspec.yaml` 和 `lib/core/app_info.dart`，`+` 后面的编号要变大）→ 用户跑 `tools/release/` 下的脚本（docs/RELEASE.md、ADR-0012）
 - **最近一次验证：**
-  - 2026-12-01 P4-4b：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 677/677）；Windows 和手机上还没看过
-  - 2026-12-01 P4-4a：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 660/660）；Windows 和手机上还没看过
-  - 2026-12-01 P4-3：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 632/632）；Windows 和手机上还没看过
-  - 2026-12-01 P4-2：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 588/588）；Windows 上编译、启动、死循环保护用户试过，手机还没试
-  - 2026-12-01 P4-1 用户确认
-  - 2026-11-26 P3-1 到 P3-6 逐个在 Windows 和手机上确认（tag `phase-3`）；Linux 镜像目录 check 全部通过（analyze 0 个问题，全部测试通过）
-  - 2026-11-25 用户确认 P2-13：Windows 安装包、安卓正式版都装好、用着没问题；Linux 镜像目录 check 全部通过（analyze 0 个问题，test 407/407）
-  - 2026-11-22 至 25 P2-1 到 P2-12 逐个在 Windows（i7-12700H）和手机（22011211C，安卓 16）上确认
-  - 2026-11-22 Phase 1 全部在 Windows 和手机上确认，P1-12 性能基线（tag `phase-1`）
+  - 2026-12-01 P4-4b：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 677/677）；P4-1 到 P4-4b 用户都确认没问题（除了 P4-2 发来过 Windows 的日志，其余没有逐项反馈，也不知道手机上试了哪些）
+  - 2026-11-26 Phase 3、2026-11-25 Phase 2、2026-11-22 Phase 1：逐个任务在 Windows（i7-12700H）和手机（22011211C，安卓 16）上确认（tag `phase-1` 到 `phase-3`）
 
 ## 待用户决定 / 确认
 
-- [x] 2026-11-26 方向调整：用户觉得「定制化、一切皆模块」越来越远，参考 DeepSeek Harness（dsh）的「一切皆插件」。讨论了三条路（1 Flutter + 界面描述 + JS 脚本；2 插件用网页 WebView；3 换网页技术栈重写），**用户选路线 1**，面向轻度开发者：自己写插件，直接导入到软件。验证通过（ADR-0014）
-- [x] 2026-11-26 路线图：用户确认「一切皆插件」= 原生插件（软件基底：音乐、文件、视频、2FA）+ 脚本插件（导入即用的小工具），同一个体系；原生能力逐步开放给脚本插件。插件系统插进来成为 Phase 4，视频 → 5、2FA → 6、苹果 → 7、同步 → 8
-
-- [x] 测 Phase 2 的性能基线（2026-11-26，见「性能基线」表：没有明显变差）
-- [x] 下一步做什么：2026-11-26 用户选「直接进文件查看器」。音乐打磨项留在 ROADMAP 想法池
-- [x] 安卓上怎么访问文件：2026-11-26 用户选「所有文件访问权限」（推荐项），不用系统文件夹选择器（SAF）
-- [ ] 测 Phase 3 的性能基线（加了 pdfrx，看安装包体积和启动有没有明显变化）
-- [ ] （可选）发一个带文件模块的新版本（现在装的是 0.2.0+2，没有文件模块）
+- 已经定下来的（理由在 ADR 里）：一切皆插件、路线图调整（ADR-0014）；JS 引擎换 jsf（ADR-0015）；zip 用 archive、卸载默认保留数据（ADR-0016）；P4-4 分三步、先定时器和剪贴板（ADR-0017）；文件只读亲手选的、图片只能显示（ADR-0018）；P4-4c 先做通知
+- [ ] P4-6（插件目录）要不要做：要建公开仓库，现在只有用户一个人用，AI 建议放到最后或挪到想法池（用户还没定）
+- [ ] 测性能基线（Phase 3 的还没测；Phase 4 又加了 rfw、jsf，可以一起看）：`tools/perf/measure-baseline.ps1`
+- [ ] （可选）发新版本（现在装的 0.2.0+2 没有文件模块、没有插件系统）。**发之前要在正式版上试一遍脚本插件**（安卓正式版有代码压缩，没试过）
 - [ ] （可选）设计 App 图标：现在 Windows 和安卓上都还是 Flutter 默认的图标
 - [ ] （可选，2026-11-25 用户说先不做）在 GitHub 建私有仓库做备份；推送前要先问用户
-- 已确认：Phase 0、1、2、3 的全部任务。每一项用户是怎么确认的，见下面的会话日志和 git 里的 `docs: 用户确认 …` 提交
+- 已确认：Phase 0、1、2、3 的全部任务，Phase 4 到 P4-4b。每一项用户是怎么确认的，见下面的会话日志和 git 里的 `docs: 用户确认 …` 提交
 
 ## 已知问题 / 技术债
 
-### 插件（P4-1）
+### 插件（P4-1 到 P4-4b）
 
 - 设置页的「管理插件」多了一层，以后要不要加命令「管理插件」（命令面板直接打开）再定
 - 「已隐藏」里的每个「恢复」按钮读屏都只读「恢复」，没带插件名（`AppButton` 没有单独的读屏文字）
@@ -53,7 +44,7 @@
   - 打断之前最多卡 1 秒（脚本在主线程上跑）；没完没了的 Promise 不会卡住，但一直占 CPU，不检测
   - `setState` 和 `storage` 的大小没有单独的上限（受 64 MB 内存上限约束）
   - 界面里写了 rfw 才能发现的错（参数类型不对之类）时，那一块会变成 Flutter 的错误框，没有好看的说明
-  - 验证分支时装的插件没有 `api`，启动时日志里会有「读不出来，跳过」；同名的重新装一次就好，不用处理
+  - 安卓正式版（有代码压缩）上没试过脚本插件；安装包因为 jsf 变大多少没测
 
 ### 文件（P3-3）
 
@@ -81,16 +72,16 @@
 
 ### 外壳和设计（Phase 1 留下的）
 
-- 占位模块：`lib/app/module_list.dart` 里的文件、视频、验证器只有「即将推出」页面，到 Phase 3–5 再做
+- 占位模块：`lib/app/module_list.dart` 里的视频、验证器只有「即将推出」页面，到 Phase 5、6 再做
 - 设置页还没做的（docs/modules/settings.md「以后再做」）：恢复默认设置、删除「我的图片」、导出 / 导入主题、在命令面板里直接搜设置项
 - 命令面板还不支持拼音搜索：已经有 `core/utils/pinyin.dart`，可以直接接进 `search_match`（要先问用户要不要）；命令面板里音乐搜索每个模块最多 5 条（外壳的限制），没有「显示更多」
 - 外壳里没有通用的「返回」按钮：模块内的子页面在顶部放 `AppPageHeader`（带返回按钮）。以后子页面多了再考虑放进工具栏
 - 中文兜底字体（微软雅黑 UI、苹方、思源黑体）只在真机上看过，没有自动检查
 - Sheet 里如果放了能滚动的长列表，滚到顶部再往下拖不会关闭 Sheet（iOS 会），以后需要时再做
-- 页面切换动画是自己写的（所有平台一样），iOS 上没有「从左边缘右滑返回」的手势。Phase 6 做 iOS 时再加
+- 页面切换动画是自己写的（所有平台一样），iOS 上没有「从左边缘右滑返回」的手势。Phase 7 做 iOS 时再加
 - 模块被关掉后马上又打开时，旧的 dispose 可能还没结束新的 init 就开始了（两者都是异步的）。音乐模块已经在用数据库，暂时没遇到问题；出问题再加锁
-- 外壳一次只显示一个挂件（迷你播放条）。Phase 4 视频模块也要挂的话再定谁优先
-- 系统媒体控制整个 App 只有一个，现在只有音乐用。Phase 4 视频模块接进来时要定「谁在用」（比如后开始播放的接管，另一个暂停），写进 `core/services/media`
+- 外壳一次只显示一个挂件（迷你播放条）。Phase 5 视频模块也要挂的话再定谁优先
+- 系统媒体控制整个 App 只有一个，现在只有音乐用。P4-4c-2 脚本插件的播放、Phase 5 视频模块接进来时要定「谁在用」（比如后开始播放的接管，另一个暂停），写进 `core/services/media`
 
 ### 性能
 
@@ -144,7 +135,15 @@
 - 下一步：
 -->
 
-### 2026-12-01 · P4-4b · 选文件、读文件、本地图片（等用户确认）
+### 2026-12-01 · 收尾 · 整理文档（用户：先这样，写一下文档之后再来继续）
+
+- P4-4b 用户确认：「都没问题」→ 勾选；同意 P4-4c 先做通知，ROADMAP 拆成 P4-4c-1（通知）、P4-4c-2（播放），**还没开始，包也还没查**
+- 这次会话做完的：P4-1 收尾、P4-2、P4-3、P4-4a、P4-4b；ADR-0015 到 0018
+- PROGRESS：当前状态重写成能直接接手的样子，过时的阶段号改了，Phase 2 的日志压成一行摘要（原文在 git 里）
+- 流程上踩的坑写进 CONVENTIONS 第 11 节：看真实退出码再提交、按具体路径 `git add`、测试要证明真的会失败
+- 下一步：P4-4c-1
+
+### 2026-12-01 · P4-4b · 选文件、读文件、本地图片（用户确认）
 
 - 脚本插件接口第 3 版（ADR-0018，一个权限 `pickFile`）：`mosaic.pickFile`（选一个文本文件，`text()` 读内容，认 UTF-8 / UTF-16 / GBK）、`mosaic.images`（选图片存缩小的副本）；组件 `LocalImage`
 - 不给的：路径、列文件夹、写文件、图片内容（插件只有 id，能显示读不到，有联网权限也传不走）；选择框只能在用户点了之后 5 秒内弹，一次一个；出错不把带路径的系统错误给脚本
@@ -160,7 +159,7 @@
   5. 导入 `docs\plugins\examples\wordcount`：选一个 txt / md，数字对；选 GBK 编码的老文件也不乱码；复制结果
   6. 手机上都试一遍：选择框能弹出来、能选到相册里的照片
   7. 相框放很多张（十几张）后滚动、切页面流不流畅
-- 下一步：用户确认 → 勾选 ROADMAP → P4-4c
+- 用户：「都没问题」。下一步：P4-4c-1
 
 ### 2026-12-01 · P4-4a · 定时器、写剪贴板、进度条和网格（用户确认）
 
@@ -350,168 +349,24 @@
 - 验证分支留了 tag `archive/spike-p3-1` 后删掉。依赖到 P3-3 / P3-4 真正用的时候再加进 pubspec（main 上现在没有新依赖，Windows 不用重新 pub get）
 - 下一步：P3-2 写 `docs/modules/files.md`
 
-### 2026-11-25 · 收尾 · Phase 2 完成：整理文档和 git
-
-- 用户：「落一下文档吧，git 也整理一下，先不做远端」
-- 文档：PROGRESS 的当前状态改成 Phase 2 完成、列出待用户决定的三件事（性能基线、下一步方向、图标）；已知问题按「环境和工具 / 打包 / 外壳和设计 / 性能 / 音乐」分组，删了两条已经解决的（轻提示离底部的距离、音乐是占位模块）；Phase 1 的五条会话日志压缩成摘要。music.md 标明 P2 已全部完成；SETUP.md 指向 RELEASE.md；ARCHITECTURE 依赖表加了 Inno Setup
-- 代码：`module_list.dart` 里「音乐是占位模块」的旧注释改掉
-- git：`android/.kotlin/`（Kotlin 编译缓存）加进 .gitignore；确认没有提交签名文件、key.properties、构建产物；只有 main 一个分支；打 tag `phase-2`。没有远端
-- 2026-11-26 用户跑了性能测量（提交 028fa27，就是 tag `phase-2` 那个）：Windows 启动 922 ms / 安卓 506 ms，体积 51.1 MB / 29.2 MB，内存和 Phase 1 差不多。记进「性能基线」表。APK 29.2 MB 也说明只带 arm64 生效了（之前 42.1 MB）
-
-### 2026-11-25 · P2-13 · 打包：Windows 安装包、安卓正式版签名（完成，用户确认）
-
-- 用户确认 P2-12，同意先做 Phase 2 收尾；Windows 安装包按推荐用 Inno Setup（ADR-0012）
-- Windows：`windows/installer/mosaic.iss` + `tools/release/build-windows.ps1`（删 flutter_assets → 编正式版 → 放进 VC++ 运行库 → 出 `build\release\Mosaic-Setup-<版本>.exe`）。只给当前用户装、不用管理员权限，覆盖升级，卸载不删数据
-- 安卓：`tools/release/android-key.ps1`（一次性生成签名文件和 `android/key.properties`，签名文件放项目外）、`build-android.ps1`（编 arm64 正式版，可以直接装到手机）。`build.gradle.kts` 读 key.properties；`proguard-rules.pro` 保留 media_kit 的 Java 辅助类和 audio_service（正式版才有 R8 压缩，以前从没测过）
-- **开发版和日常版分开**：安卓 debug / profile 的 ID 加 `.dev`、名字「Mosaic Dev」（同一个 ID 的话 flutter run 会把正式版卸掉）；Windows 调试版数据在 `%APPDATA%\com.mosaic\mosaic-dev`、窗口标题「Mosaic Dev」，以前积累的数据归日常版
-- 发现：Windows 数据目录由 `Runner.rc` 的 CompanyName / ProductName 决定，以后不能改（记进 AGENTS）；测性能脚本以前用拆分 APK（版本编号 +2000），改成和打包脚本一样只编 arm64，免得以后装不上
-- 版本号 0.1.0+1 → 0.2.0+2（`lib/core/app_info.dart` 一起改）。镜像目录不再同步 key.properties 和签名文件
-- 新文档 `docs/RELEASE.md`（给用户的打包步骤）、ADR-0012
-- 没验证的：所有脚本都没在 Windows 上跑过（只用 Linux 上的 PowerShell 7 检查了语法）；Windows 资源编译器能不能拿到 `_DEBUG`（拿不到的话调试版和日常版还是共用数据，和以前一样）
-- 第三次：用户「都成功了，没问题」→ 勾选 P2-13。`spike/p2-1` 分支改成 tag `archive/spike-p2-1`（ADR-0009 引用了它的提交，删分支的话提交迟早被清掉）
-- 下一步：用户跑性能测量脚本 → 记进「性能基线」→ tag `phase-2`
-- 用户第一次跑 build-android.ps1 失败：`Library projects cannot set applicationIdSuffix ... build type 'profile'`。Flutter 把 App 的 profile 构建类型抄给插件库，库不能有 applicationIdSuffix → 改用 `androidComponents.onVariants` 设开发版 ID 和名字（AGP 9 文档核对过 `applicationId` / `manifestPlaceholders`）
-- 同时发现：用户把签名文件放在带中文的文件夹里，android-key.ps1 用 ASCII 写 key.properties，中文变成了「?」（检查时 Test-Path 把「?」当通配符，所以没报错）。改成 UTF-8 无 BOM 写、Gradle 按 UTF-8 读；build-android.ps1 遇到「?」时按通配符找回真实路径、只改那一行（在 Linux 上用 PowerShell 7 模拟过）
-- 第二次：APK 编出来了（42.1 MB），装的时候签名不一致（预料中，旧的是调试签名），但脚本没认出来：PowerShell 5.1 把 adb 的报错按窗口宽度折了行，关键字被拆开。改成逐行转字符串（Linux 上用假 adb 测过）；认出来后问用户要不要卸载旧的（要输入 yes）
-- APK 42 MB 比 P2-1 时的 25.5 MB 大：`--target-platform` 只管 Flutter 自己的库，Flutter 默认的 abiFilters 让 libmpv 带了三种 CPU。`defaultConfig.ndk.abiFilters` 只留 arm64-v8a（Flutter 插件源码里写明以这里为准）
-
-### 2026-11-25 · P2-12 · 收藏和歌单（完成，用户确认）
-
-- 用户确认 P2-11（「我看了没问题」），已勾选
-- 顺手修了 Windows 每次编译的红字「Nuget.exe not found…」：来自 permission_handler_windows，在 `windows/CMakeLists.txt` 里先替它找好或下载好 nuget.exe（ADR-0010、AGENTS 已记）。在 Linux 上用 CMake 模拟过新旧构建目录，**Windows 上还没实际编译确认**
-- 数据库 v1 → v2：新表 favorites、playlists、playlist_items（UUID v7、UTC 毫秒、软删除，只用 track_key 认歌）。迁移用 drift 的 stepByStep，迁移测试检查老曲库一首不少（`test/drift/music_library/`）
-- `data/playlist_store.dart`：收藏 / 取消、歌单新建 / 改名 / 删除、加歌（重复的跳过）、移出、挪位置（小数位置取中间值，放不下时整单重新编号，`domain/playlist_order.dart`）
-- 界面：第五个视图「歌单」（侧栏子项、手机分段控件），封面网格：「我喜欢」+ 自己的歌单 +「新建歌单」；歌单页（播放 / 随机、⋯ 里改名和删除、拖动排序、找不到的歌显示灰色）；电脑歌曲表格加了收藏列；正在播放页歌名旁的爱心；右键 / ⋯ 菜单加了「收藏」「加到歌单…」「从歌单中移除」；命令「收藏 / 取消收藏正在放的歌」
-- 自己定的小取舍（可以改）：同一首歌在一个歌单里不重复；「我喜欢」按收藏时间、最近的在前，不能拖；删除歌单先问一下；手机歌单页里长按是拖动（菜单点 ⋯）
-- 测试：排序位置 3 个、读写 9 个、迁移 2 个、界面 5 个（check 407 个全过）
-- 用户确认「这个阶段都正常」→ 勾选 P2-12
-- 下一步：P2-13 打包
-
-### 2026-11-25 · P2-11 · 首页「正在播放」、音乐命令和快捷键、命令面板搜音乐（完成，用户确认）
-
-- 外壳：命令的快捷键可以「在输入框里让开」（`shortcutInTextField`）、「按条件生效」（`shortcutEnabled`）；不生效时键接着往上传（`GlobalShortcuts` 从 CallbackShortcuts 换成 Shortcuts + 会禁用的 Action）。顺手修了汇总命令时漏传字段。快捷键显示方向键为 ← →
-- `core/module/shell_content.dart`：内容区导航栈的公共入口，命令、首页小组件也能把正在播放页推到内容区（侧栏还在）
-- 模块协议：`search` 多了 `BuildContext` 参数（只取文案用），ARCHITECTURE 已更新
-- 音乐命令：播放 / 暂停（空格，只在音乐页面或正在播放页）、下一首（Ctrl+→）、上一首（Ctrl+←）、随机播放全部歌曲、打开正在播放、重新扫描曲库；快捷键都在输入框里让开，切歌的快捷键在没用过音乐时不初始化模块
-- 首页小组件「正在播放」：封面、歌名艺人、上一首 / 播放 / 下一首、细进度线；没放过歌是「随便听听」。**不为首页初始化音乐模块**（不拖慢启动、不每次都检查新歌），music.md 第 4 节已改
-- 命令面板搜音乐：歌名、专辑、艺人（拼音也行），点歌插到正在放的后面马上放（`MusicPlayer.playNow`），点专辑 / 艺人打开页面
-- 修了首页 `EqualHeightRow` 的 bug：格子内容后来变高时这一行不重新量（会溢出）。记进了 AGENTS「容易写错的地方」
-- 测试：快捷键 3 个、`playNow` / restore 2 个、搜索排序 4 个、等高行 1 个、音乐和外壳的界面 6 个
-- 下一步：用户真机确认 P2-11 → 勾选 → P2-12
-
-### 2026-11-23 · P2-10 · 后台播放、系统媒体控制、耳机线控（完成，用户确认）
-
-- 用户同意把 audio_session 改成直接依赖（不增加体积）→ ADR-0011；`core/services/media/audio_focus.dart`（只有安卓用真实现）
-- 耳机线控：audio_service 只把单击变成播放 / 暂停，不认连按；在 `MosaicAudioHandler.click` 里自己数：一下播放暂停、两下下一首、三下上一首
-- `data/system_media_bridge.dart`：歌名、封面、播放状态告诉系统（只在拖进度、切歌时更新位置，平时系统自己走）；系统的操作变成播放器的操作；划掉通知 = 暂停 + 去掉通知；音频焦点：来电暂停、打完接着放（用户自己暂停过就不放），导航播报压低到三成，拔耳机暂停
-- 这次打开 App 后还没放过歌时不打扰系统（安卓不弹通知）；安卓 13 以上第一次放歌时申请通知权限（`core/platform/notification_access.dart`，manifest 加了 POST_NOTIFICATIONS）
-- 测试：耳机连按 1 个、桥 8 个（显示、拖进度、各种命令、清空、来电、拔耳机、压低音量、不让出声）。check 通过（371 个测试）
-- 用户确认「2-10 也过了」→ 勾选 P2-10，本次会话结束
-- 下一步：P2-11
-
-### 2026-11-23 · P2-9 · 迷你播放条挪进外壳（完成，用户真机确认）
-
-- 模块协议新能力「外壳挂件」（`core/module/shell_accessory.dart`）：`visible` / `build(slot)` / `initEarly`。外壳只显示第一个可见的，把它占的高度加进页面的 padding；轻提示也会躲开它（`AppToast.shellBottomInset`）
-- `moduleIsReadyProvider`：模块现在是不是初始化好了，watch 它不会触发初始化（`ModuleRuntime.changes`）
-- 电脑：播放条浮在内容区底部；内容区套了自己的导航栈（`ContentNavigator`），正在播放页和新做的「右边滑出的队列面板」只盖住内容区
-- 手机：播放条和 Dock 合成一块玻璃；页面往下滚收成一行（圆按钮 + 播放条），往上滚或点圆按钮恢复（挂件用 GlobalKey 搬家，状态不丢）
-- 启动：播放器把「队列里有没有歌」记在设置 `music.hasQueue`；有的话第一帧之后在后台初始化音乐模块，播放条早点出来（音乐模块文档第 11 节那个待定问题定了）
-- 踩坑：嵌套 Navigator 里 PageRoute 的遮罩会把侧栏从读屏里挡掉（窗口按钮测试发现的）；套 Semantics 边界又触发 Flutter 断言 → 最底下那页改用 OverlayRoute。写进了 AGENTS「容易写错的地方」，顺便补了 `RepeatMode` 撞名
-- 测试：界面测试改成真的手机尺寸（Dock 布局），新增 4 个（跨模块还在、队列面板、手机收起展开、启动时提前初始化 / 不初始化）。check 通过（363 个测试）
-- 用户「目前没发现什么问题」→ 勾选 P2-9。差距清单用户决定**先不打磨**，继续推进（清单移到了 ROADMAP 想法池）
-- 下一步：P2-10
-
-### 2026-11-23 · P2-8 · 歌词（完成，用户真机确认）
-
-- 解析（`domain/lyrics.dart`）：一行多个时间、1–3 位小数和冒号分隔、`[offset:]`、信息标签忽略、增强格式逐字时间去掉、时间相同的第二行当翻译、空时间行当间奏、没有时间轴时按纯文本整理
-- 找歌词（`data/lyrics_loader.dart`）：同名 `.lrc`（先试 `.lrc` `.LRC`，再不分大小写找）→ 内嵌歌词（`readMetadata().lyrics`，后台 isolate）；编码 BOM → UTF-8 → GBK（charset 包，ADR-0010 已有，没加新依赖）
-- 界面（`ui/widgets/lyrics_view.dart`）：当前行高亮放大、其他行缩小变淡（`NowPlayingSizes.lyricInactive*`），用 `Scrollable.ensureVisible` 平滑滚到上面三分之一；点一行跳过去；手动滚动后 3 秒不自动跟（`AppMotion.lyricsResumeFollow`）；上下边缘淡出
-- 正在播放页：宽（≥ 820）两栏，窄的时候和封面切换（新图标 `AppIcons.quotes`；手机也可以左右滑）。排版拆到了 `now_playing_layout.dart`
-- 测试：解析 8 个、找歌词 4 个（包括 GBK、UTF-16、扩展名大小写）、界面 2 个。check 通过（359 个测试）
-- 用户试了 8 项「都没问题」→ 勾选 P2-8。同时反馈整体交互和视觉要多向 Apple Music / 网易云学习（记进了「待用户决定」）
-- 下一步：P2-9
-
-### 2026-11-23 · P2-7 · 正在播放页（完成，用户真机确认）
-
-- 取色（`domain/cover_palette.dart`，没加依赖）：封面缩到 32×32 → 4096 个颜色格子 → 按「出现得多 + 鲜艳」挑 3 个差得够远的；遮罩深浅按 WCAG 公式算，保证白字对比度 ≥ 4.5
-- 背景（`now_playing_background.dart`）：三个颜色的径向渐变色块缓慢绕圈（24 秒一圈，`AppMotion.ambient`），上面盖遮罩；减少动态效果时不动；没有封面或设置里关掉时是深灰底；换歌时淡入
-- 页面：大封面（暂停时缩到 0.92、阴影变淡）、歌名艺人、进度、按钮、音量、队列；不管浅色深色都是深色主题（新组件 `design/theme/forced_dark_theme.dart`）
-- 打开方式（`now_playing_route.dart`）：手机推到最外层导航栈，从下面滑上来，封面从播放条飞到大图；往下拖直接改路由动画的进度（跟手），松手按距离和速度决定收起还是弹回。电脑推到模块的导航栈，淡入放大，Esc 收起
-- 原来 P2-6 的手机「播放控制面板」删掉了，换成正在播放页
-- 设置：音乐分区加了「正在播放页用封面颜色」开关（`music.coverBackground`，默认开）
-- 踩坑：测试里在 `runAsync` 里 await 播放器会卡死（保存队列的 Future 属于假时钟），写进了 CONVENTIONS 第 6 节
-- 测试：取色和对比度 5 个；界面测试加了打开 / 拖动收起 / 弹回 / Esc，以及开着动画时「封面在飞、拖到一半页面跟着手指」。check 通过（345 个测试）
-- 用户在 Windows 和手机上试了 7 项「都正常」（流畅度也没问题）→ 勾选 P2-7
-- 下一步：P2-8 歌词
-
-### 2026-11-23 · P2-6 · 播放（完成，用户真机确认）
-
-- 播放队列（`domain/play_queue.dart`，纯逻辑）：两份顺序（原顺序 + 播放顺序），随机时正在放的不变、其余打乱；列表循环 + 随机时每轮重新打乱，刚放完的不会马上又放；下一首播放、加到末尾、移除（包括正在放的）、拖动排序、清空、保存恢复。同一首歌可以在队列里出现多次
-- 播放器（`data/music_player.dart`）：队列 + 播放引擎。引擎（libmpv）第一次真正播放时才创建；暂停时切歌只记下来、不打开文件；文件不见了 / 打不开就提示并跳过（整个队列都放不了就停）；随机、循环、音量存在设置里；队列和位置存进 `playback.json`（每 5 秒、暂停、切歌、关闭模块时），重开 App 恢复但不自动放
-- 公共服务改动：`MediaPlayer.open` 加了 `start` 参数（media_kit 1.2.6 的 `Media(start:)`），恢复进度时直接从那里开始
-- 界面：点歌播放（电脑双击 / 悬停时序号变播放按钮，手机点一下）、正在放的高亮 + 跳动的音量柱、右键 /「⋯」菜单、「播放全部 / 随机播放」（歌曲、专辑、艺人、文件夹页）、播放条（电脑：封面、按钮、进度、音量、队列；手机：小条 + 控制面板）、播放队列
-- 踩坑：Flutter 3.50 的 widgets 里有一个 `RepeatMode`，和我们的循环方式撞名，改叫 `LoopMode`
-- 设计 token：加了 `AppMotion.levelMeter`、`CoverSizes.playerBar/playerSheet`、`PlayerBarSizes`（DESIGN.md 第 8 节）
-- 测试：队列 17 个、播放器 14 个、界面 3 个。check 通过（339 个测试）
-- 用户在 Windows 和手机上试了 8 项「都没问题」→ 勾选 P2-6
-- 下一步：P2-7 正在播放页
-
-### 2026-11-22 · P2-5 · 浏览（完成，用户真机确认）
-
-- 拼音：`core/utils/pinyin.dart`，对照表从 Unicode Unihan 数据生成（`tools/dev/pinyin/gen_pinyin.py`，2.7 万字），没加依赖；Unicode 许可证放进了「开源许可」
-- 侧栏子项：AppModule 新能力 `navChildren`（ARCHITECTURE 第 4 节），完整侧栏里显示在当前模块下面
-- 音乐浏览：歌曲（电脑是可以点表头排序的表格）、专辑网格 → 专辑页（多碟分组）、艺人网格 → 艺人页、文件夹（一层层进）；搜索支持拼音全拼和首字母；排序记住
-- 曲库在内存里分组（`LibraryIndex`，后台 isolate 算）；扫描时数据库变化合并成最多每 0.5 秒刷新一次。1 万首：分组约 160 ms（调试模式、后台），搜索约 8 ms
-- 修了一个 bug：文件夹视图没有搜索框时，关页面会报错（输入框的控制器在页面关掉时才创建）
-- 手机编译失败：permission_handler_android 要求 compileSdk 37，改了 `android/app/build.gradle.kts`（ADR-0010 记了）
-- 用户反馈：专辑网格 → 专辑页、艺人网格 → 艺人页「有明显的割裂感」。原因：四种视图用的是不带动画的页面，详情页推进来时它不往左让开、不淡出，和新页面叠在一起。改成四种视图共用一个普通页面（固定 key，切换视图只换内容），加了回归测试
-- 测试：拼音、分组、节流、页面（侧栏子项、专辑和艺人页、拼音搜索、文件夹）。check 通过（304 个测试）
-- 用户在 Windows 和手机上确认「都没问题」→ 勾选 P2-5
-- 下一步：P2-6 播放
-
-### 2026-11-22 · P2-4 · 曲库（完成，用户真机确认）
-
-- 用户同意加依赖（「可以」）：drift 2.35.4、drift_flutter、drift_dev、build_runner、audio_metadata_reader 1.8.1、permission_handler 13.0.2、charset 2.0.1 → ADR-0010。生成的数据库代码提交进仓库，`tools/dev/gen.sh` 负责生成
-- 做了什么：
-  - 数据库 `modules/music/library.sqlite`：`tracks` 表（v1，表结构快照在 `drift_schemas/`）
-  - 扫描在后台 isolate 里做：一层层找音频文件（跳过隐藏文件夹和没权限的文件夹）→ 和数据库比大小、修改时间，只读新的和变过的 → 读标签（MP3 自己取艺人和专辑艺人）→ 封面按内容去重存到 `covers/` → 分批写进数据库，界面显示进度
-  - 找不到的曲库文件夹（比如移动硬盘没插）：里面的歌先保留，页面上提示
-  - 安卓权限（`core/platform/audio_access.dart`）；选文件夹改用 `pickDirectory`，安卓的 content:// 地址转成路径
-  - 音乐页（临时）：空曲库引导「添加音乐文件夹」、扫描进度、全部歌曲（小封面、歌名、艺人 · 专辑、时长）
-  - 设置分区「音乐」：曲库文件夹（添加 / 移除）、重新扫描（显示上次时间和歌曲数）、打开时检查新歌
-- 测试：纯逻辑、扫描（增量、坏文件、找不到的文件夹）、数据库、曲库服务、页面和设置分区。check 通过（291 个测试）
-- 需要用户确认的：见「待用户决定 / 确认」
-- 下一步：P2-5 浏览
-
-### 2026-11-22 · P2-3 · 公共媒体引擎服务（完成，用户真机确认）
-
-- 用户确认 P2-2（「还不错，可以做」），第 10 节 4 个问题按推荐定下来写进了 music.md
-- 加了依赖 media_kit 1.2.6、media_kit_libs_audio 1.0.7、audio_service 0.18.19、audio_service_win 0.0.6（ADR-0009 已同意，和 spike 同版本）
-- `core/services/media/`：`MediaPlayer` 接口 + media_kit 实现（libmpv 第一次创建播放器时才加载，不拖慢启动）；`MediaSession` 接口 + audio_service 实现（系统按键变成 `MediaCommand`，自己不播放）；`MediaBackend.start()` 在 main.dart 里调用，不等系统准备好
-- 平台：安卓 manifest（前台服务、媒体按键接收器）、`MainActivity` 改继承 `AudioServiceActivity`；`windows/CMakeLists.txt` 加两个编译开关
-- 开发用测试页「媒体引擎」（设置 → 关于，只在调试版）：选文件、播放暂停、上一首下一首、拖进度、音量、状态和最近一次系统操作
-- 测试：系统媒体控制的桥（按键 → 命令、状态 → 系统）、测试页（假的播放器）；`test/helpers/fake_media.dart` 给以后的模块测试用。check 通过（266 个测试）
-- 需要用户确认的：见「待用户决定 / 确认」
-- 下一步：P2-4 曲库（drift、扫描、读标签，要先跟用户说明 drift 和权限的包）
-
-### 2026-11-22 · P2-2 · 音乐模块文档和界面原型（完成）
-
-- 删掉了临时的示例模块 demo（连同测试、文档、文案）；`settleIo` 挪到 `test/helpers/io_harness.dart`，check 通过（259 个测试）
-- 写了 `docs/modules/music.md`：功能范围、页面和交互、对外提供（含新的外壳挂件能力）、数据表（缓存和用户数据分开，歌单收藏用 `track_key`）、权限、性能目标、测试要点、4 个待拍板的问题
-- 做了可点击原型（Design 画布）：桌面 + 手机，曲库五种视图、专辑/艺人/歌单页、排序和搜索、迷你播放条、正在播放页（封面取色流动背景 + 滚动歌词）、播放队列、扫描中和空曲库状态。图标是从项目自带的 Phosphor 字体里提取的，和 App 一致
-- 下一步：用户确认后做 P2-3 公共媒体引擎服务
-
-### 2026-11-22 · P2-1 · 播放引擎技术验证（完成）
-
-- 做了什么：在本地分支 `spike/p2-1` 写了验证页（示例模块里，不合并），对比 media_kit 和 just_audio，接了 audio_service(+_win) 和 audio_metadata_reader
-- 踩到的坑：VS 2026 编译 audio_service_win、just_audio_windows 报 STL1011（弃用的 experimental/coroutine）和 C4819（中文代码页），在 `windows/CMakeLists.txt` 加两个开关绕过（ADR-0009 记了写法）
-- 结果：media_kit 在 Windows 和手机上全部没问题（各格式、拖进度、后台、通知栏、锁屏、媒体卡片、媒体键）；just_audio 在 Windows 上中文路径打不开，还会多登记一条媒体卡片
-- 体积：libmpv 让 Windows 正式版多约 15 MB、APK 多 7 MB；冷启动、内存基本没变
-- 决定：写成 ADR-0009，用户同意 → 勾选 P2-1
-- 下一步：删掉示例模块，然后 P2-2 写音乐模块文档
-
 ### 更早的记录（摘要）
 
+> 压缩前的原文：`git show 0653514:docs/PROGRESS.md --`
+
+- 2026-11-25 · Phase 2 收尾：整理文档和 git，tag `phase-2`；11-26 测了性能基线（Windows 922 ms / 51.1 MB，安卓 506 ms / 29.2 MB）
+- 2026-11-25 · P2-13：Windows 安装包（Inno Setup）、安卓正式版签名，`docs/RELEASE.md`、ADR-0012；开发版和日常版分开（`.dev`、`mosaic-dev`）；踩坑：profile 的 applicationIdSuffix、key.properties 的中文编码、abiFilters 只留 arm64（都在 AGENTS）
+- 2026-11-25 · P2-12：收藏和歌单（数据库 v1 → v2，有迁移测试；排序用小数位置）；修了 Windows 编译的 Nuget 红字
+- 2026-11-25 · P2-11：首页「正在播放」（不为首页初始化音乐）、音乐命令和快捷键（输入框里让开）、命令面板搜音乐；修了 `EqualHeightRow` 不重新量的 bug
+- 2026-11-23 · P2-10：后台播放、系统媒体控制、耳机线控（连按自己数）、音频焦点（audio_session，ADR-0011）；安卓 13 起第一次放歌时申请通知权限
+- 2026-11-23 · P2-9：外壳挂件协议、迷你播放条挪进外壳（电脑浮在内容区、手机和 Dock 合一）；内容区自己的导航栈；用户决定音乐先不打磨（清单在 ROADMAP 想法池）
+- 2026-11-23 · P2-8：歌词（LRC 解析、GBK、内嵌歌词、跟随滚动）
+- 2026-11-23 · P2-7：正在播放页（封面取色 + 流动背景、跟手下拉、电脑 Esc 收起）
+- 2026-11-23 · P2-6：播放队列（随机、循环、恢复上次）、播放器、播放条；`RepeatMode` 撞名改叫 `LoopMode`
+- 2026-11-22 · P2-5：浏览（歌曲、专辑、艺人、文件夹、拼音搜索）；修了详情页推进时的割裂感（四种视图共用一个固定 key 的页面）；compileSdk 37
+- 2026-11-22 · P2-4：曲库（drift、后台扫描、读标签、封面去重，ADR-0010）；安卓读音频权限
+- 2026-11-22 · P2-3：公共媒体引擎服务（media_kit + audio_service，ADR-0009）
+- 2026-11-22 · P2-2：`docs/modules/music.md` 和可点击原型
+- 2026-11-22 · P2-1：播放引擎验证，选 media_kit（just_audio 在 Windows 上中文路径打不开）；VS 2026 编译要加两个开关（ADR-0009）
 - 2026-11-22 · P1-12：性能基线（Windows 冷启动 871 ms、安卓 483 ms，见上表）；发现 Windows 正式版混进调试版的 kernel_blob.bin，修了测量脚本；用户确认掉帧没问题，打 tag `phase-1`，**Phase 1 完成**
 - 2026-11-21 · P1-11：国际化框架（gen-l10n，ADR-0008，文案都在 `app_zh.arb`）；material_ui 要用自己的 `appLocalizationsDelegates`
 - 2026-11-21 · P1-10：示例模块 demo（只在调试版登记，Phase 2 开始后删掉了）；修了命令里弹轻提示找不到 Overlay 的 bug；发现测试里真读写文件要 `tester.runAsync`
