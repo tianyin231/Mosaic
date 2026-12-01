@@ -22,6 +22,10 @@ class SettingsModule extends AppModule {
   String title(BuildContext context) => context.l10n.settings_title;
 
   @override
+  String? description(BuildContext context) =>
+      context.l10n.settings_description;
+
+  @override
   IconData get icon => AppIcons.gearSix;
 
   @override

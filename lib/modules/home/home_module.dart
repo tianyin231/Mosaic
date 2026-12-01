@@ -20,6 +20,9 @@ class HomeModule extends AppModule {
   String title(BuildContext context) => context.l10n.home_title;
 
   @override
+  String? description(BuildContext context) => context.l10n.home_description;
+
+  @override
   IconData get icon => AppIcons.house;
 
   @override

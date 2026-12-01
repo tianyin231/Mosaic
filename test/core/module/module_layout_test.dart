@@ -102,6 +102,7 @@ void main() {
     final controller = c.read(moduleLayoutProvider.notifier);
     await controller.move('lab', 0);
     await controller.setEnabled('files', false);
+    await controller.setHidden('music', true);
     await controller.reset();
     expect(c.read(moduleLayoutProvider).order, [
       'home',
@@ -110,6 +111,53 @@ void main() {
       'lab',
     ]);
     expect(c.read(moduleLayoutProvider).disabled, {'lab'});
+    expect(c.read(moduleLayoutProvider).hidden, isEmpty);
     expect(store.keys, isEmpty);
+  });
+
+  test('隐藏：同时关掉，保存后恢复；恢复回来时同时打开', () async {
+    final store = MemoryKeyValueStore();
+    final c1 = testContainer(modules: modules(), store: store);
+    final controller = c1.read(moduleLayoutProvider.notifier);
+    await controller.setHidden('music', true);
+    expect(c1.read(moduleLayoutProvider).isHidden('music'), isTrue);
+    expect(c1.read(moduleLayoutProvider).isEnabled('music'), isFalse);
+    expect(store.get('shell.hiddenModules'), ['music']);
+    expect(store.get('shell.disabledModules'), ['lab', 'music']);
+
+    final c2 = testContainer(modules: modules(), store: store);
+    final layout = c2.read(moduleLayoutProvider);
+    expect(layout.hidden, {'music'});
+    expect(layout.enabledOrder, ['home', 'files']);
+
+    await c2.read(moduleLayoutProvider.notifier).setHidden('music', false);
+    expect(c2.read(moduleLayoutProvider).hidden, isEmpty);
+    expect(c2.read(moduleLayoutProvider).isEnabled('music'), isTrue);
+    expect(store.get('shell.hiddenModules'), isEmpty);
+  });
+
+  test('打开一个隐藏的模块时，它也不再隐藏', () async {
+    final c = testContainer(modules: modules());
+    final controller = c.read(moduleLayoutProvider.notifier);
+    await controller.setHidden('files', true);
+    await controller.setEnabled('files', true);
+    expect(c.read(moduleLayoutProvider).isHidden('files'), isFalse);
+    expect(c.read(moduleLayoutProvider).isEnabled('files'), isTrue);
+  });
+
+  test('核心模块不能隐藏；保存的数据里核心模块被标成隐藏时忽略', () {
+    final store = MemoryKeyValueStore({
+      'shell.hiddenModules': ['home', 'files', 'old'],
+    });
+    final c = testContainer(modules: modules(), store: store);
+    final layout = c.read(moduleLayoutProvider);
+    // 隐藏的一定是关着的，即使「关掉的」列表里没有它
+    expect(layout.hidden, {'files'});
+    expect(layout.isEnabled('files'), isFalse);
+    expect(layout.isEnabled('home'), isTrue);
+    expect(
+      () => c.read(moduleLayoutProvider.notifier).setHidden('home', true),
+      throwsStateError,
+    );
   });
 }

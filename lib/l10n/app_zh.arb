@@ -113,6 +113,7 @@
     "description": "输入框的清空按钮"
   },
   "home_title": "首页",
+  "home_description": "问候语和各个插件的小组件",
   "home_quickLaunch": "快捷入口",
   "home_greetingLateNight": "夜深了",
   "@home_greetingLateNight": {
@@ -679,6 +680,7 @@
   "authenticator_title": "验证器",
   "authenticator_description": "两步验证码，加密保存在本机，不联网",
   "settings_title": "设置",
+  "settings_description": "外观、背景与透明、插件管理",
   "settings_appearance": "外观",
   "@settings_appearance": {
     "description": "设置分组"

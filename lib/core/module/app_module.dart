@@ -6,6 +6,7 @@ import 'package:mosaic/core/module/file_handler.dart';
 import 'package:mosaic/core/module/home_widget.dart';
 import 'package:mosaic/core/module/module_context.dart';
 import 'package:mosaic/core/module/nav_child.dart';
+import 'package:mosaic/core/module/plugin_info.dart';
 import 'package:mosaic/core/module/shell_accessory.dart';
 
 export 'package:mosaic/core/module/command.dart';
@@ -13,6 +14,7 @@ export 'package:mosaic/core/module/command_palette_intent.dart';
 export 'package:mosaic/core/module/file_handler.dart';
 export 'package:mosaic/core/module/home_widget.dart';
 export 'package:mosaic/core/module/nav_child.dart';
+export 'package:mosaic/core/module/plugin_info.dart';
 
 /// 模块在导航里的固定位置（见 [AppModule.navPin]）。
 enum NavPin {
@@ -27,6 +29,9 @@ enum NavPin {
 }
 
 /// 模块协议：每个功能模块（音乐、文件、视频、2FA……）都实现这个类。
+///
+/// 在 App 里，模块就是「原生插件」（ADR-0014）；以后导入的脚本插件也被包装成这个类（`PluginModule`，P4-2），
+/// 走同样的挂载点，在同一个插件管理页里管理。
 ///
 /// 规则（ARCHITECTURE.md 第 4 节、ADR-0002）：
 /// - 模块只能 import `core/` 和 `design/`，不能 import 别的模块
@@ -45,8 +50,12 @@ abstract class AppModule {
   /// 显示的名字（导航、设置页里用）。P1-11 之后从文案文件里取
   String title(BuildContext context);
 
-  /// 一句话说明（设置页的模块列表里显示），没有就返回 null
+  /// 一句话说明（插件管理页里显示），没有就返回 null
   String? description(BuildContext context) => null;
+
+  /// 插件说明（P4-1，ADR-0014）：原生还是脚本插件、版本、作者、权限。
+  /// 编译进 App 的模块都是内置的原生插件，用默认值就行；脚本插件（`PluginModule`）返回自己 plugin.json 里写的
+  PluginInfo get pluginInfo => PluginInfo.builtIn;
 
   /// 导航里的图标，平时用普通版
   IconData get icon;
