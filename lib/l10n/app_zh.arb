@@ -1045,6 +1045,145 @@
   "settings_featureAccessoryDescription": "在所有页面上都能看到，比如迷你播放条",
   "settings_pluginNotFound": "找不到这个插件",
   "settings_pluginNotFoundMessage": "可能已经卸载了",
+  "settings_pluginImportZip": "导入压缩包…",
+  "settings_pluginImportFolder": "导入文件夹…",
+  "settings_pluginPickZip": "选择插件的 zip 压缩包",
+  "settings_pluginPickFolder": "选择插件文件夹",
+  "settings_pluginZipTooBig": "这个压缩包太大了（最多 2 MB），确认一下是不是插件",
+  "settings_pluginImportFailed": "不能导入",
+  "settings_pluginOops": "出了点问题，再试一次。还不行的话，重启 Mosaic 试试",
+  "settings_pluginInstallTitle": "安装「{plugin}」？",
+  "@settings_pluginInstallTitle": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_pluginUpdateTitle": "更新「{plugin}」？",
+  "@settings_pluginUpdateTitle": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_pluginReinstallTitle": "重新安装「{plugin}」？",
+  "@settings_pluginReinstallTitle": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_pluginDowngradeTitle": "把「{plugin}」换成旧版本？",
+  "@settings_pluginDowngradeTitle": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_pluginInstall": "安装",
+  "settings_pluginUpdate": "更新",
+  "settings_pluginReinstall": "重新安装",
+  "settings_pluginDowngrade": "换成旧版本",
+  "settings_pluginVersionChange": "版本 {from} → {to}",
+  "@settings_pluginVersionChange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_pluginBy": "作者 {author}",
+  "@settings_pluginBy": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_pluginDowngradeWarning": "比现在装的旧，新版本存的数据它可能读不了",
+  "settings_pluginNewPermission": "{permission}（新要的）",
+  "@settings_pluginNewPermission": {
+    "placeholders": {
+      "permission": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_pluginTrustHint": "插件是别人写的程序，只装你信得过的",
+  "settings_pluginInstalledToast": "装好了「{plugin}」",
+  "@settings_pluginInstalledToast": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_pluginInstalledAtToast": "装好了「{plugin}」，在这里：{places}",
+  "@settings_pluginInstalledAtToast": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      },
+      "places": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_pluginUpdatedToast": "「{plugin}」换成了 {version}",
+  "@settings_pluginUpdatedToast": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_placeNav": "导航",
+  "settings_placeHome": "首页",
+  "settings_placeCommands": "命令面板",
+  "settings_pluginHowToUpdate": "更新",
+  "settings_pluginHowToUpdateDescription": "导入新版本就行，存的数据保留",
+  "settings_pluginUninstallRow": "卸载这个插件",
+  "settings_pluginUninstall": "卸载",
+  "settings_pluginUninstallTitle": "卸载「{plugin}」？",
+  "@settings_pluginUninstallTitle": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_pluginUninstallMessage": "保留数据的话，以后重新装上还在。连数据一起删不能恢复",
+  "settings_pluginUninstallAll": "连数据一起删",
+  "settings_pluginUninstallKeep": "卸载，保留数据",
+  "settings_pluginUninstalledToast": "卸载了「{plugin}」",
+  "@settings_pluginUninstalledToast": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_pluginsBroken": "读不出来的",
+  "settings_pluginRemove": "删除",
+  "settings_pluginRemoveTitle": "删除「{plugin}」？",
+  "@settings_pluginRemoveTitle": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_pluginRemoveMessage": "删掉这个插件的文件夹，它存的数据保留。也可以导入修好的版本，会自动换掉它",
   "settings_moveUp": "上移",
   "settings_moveDown": "下移",
   "settings_cropTitle": "选择显示的区域",

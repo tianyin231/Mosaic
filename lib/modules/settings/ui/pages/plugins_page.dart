@@ -7,16 +7,20 @@ import 'package:go_router/go_router.dart';
 import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/core/module/module_layout.dart';
 import 'package:mosaic/core/module/module_registry.dart';
+import 'package:mosaic/core/module/plugin_manager.dart';
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/settings_rows.dart';
+import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/l10n/l10n.dart';
+import 'package:mosaic/modules/settings/data/plugin_picker.dart';
+import 'package:mosaic/modules/settings/ui/plugin_actions.dart';
 import 'package:mosaic/modules/settings/ui/widgets/plugin_list.dart';
 import 'package:mosaic/modules/settings/ui/widgets/plugin_row.dart';
 import 'package:mosaic/modules/settings/ui/widgets/settings_sub_page.dart';
 
 /// 插件管理页（P4-1，ADR-0014）：所有插件在这一个地方管理。
 ///
-/// 从上到下：可以开关和排序的插件 → 核心插件（首页、设置，位置固定、不能关）→ 已隐藏的。
+/// 从上到下：导入 → 可以开关和排序的插件 → 核心插件（首页、设置，位置固定、不能关）→ 已隐藏的 → 读不出来的。
 class PluginsPage extends ConsumerWidget {
   const PluginsPage({super.key});
 
@@ -26,6 +30,7 @@ class PluginsPage extends ConsumerWidget {
     final registry = ref.watch(moduleRegistryProvider);
     final layout = ref.watch(moduleLayoutProvider);
     final controller = ref.read(moduleLayoutProvider.notifier);
+    final broken = ref.watch(brokenPluginsProvider);
 
     final all = [for (final id in layout.order) ?registry.byId(id)];
     final hidden = [
@@ -48,6 +53,20 @@ class PluginsPage extends ConsumerWidget {
     return SettingsSubPage(
       title: l10n.settings_plugins,
       subtitle: l10n.settings_pluginsHint,
+      actions: [
+        AppButton(
+          label: l10n.settings_pluginImportZip,
+          icon: AppIcons.fileZip,
+          variant: AppButtonVariant.primary,
+          onPressed: () => unawaited(importPluginZip(context, ref)),
+        ),
+        if (ref.watch(canImportFolderProvider))
+          AppButton(
+            label: l10n.settings_pluginImportFolder,
+            icon: AppIcons.folderOpen,
+            onPressed: () => unawaited(importPluginFolder(context, ref)),
+          ),
+      ],
       children: [
         if (listed.isNotEmpty)
           SettingsGroup(
@@ -87,6 +106,23 @@ class PluginsPage extends ConsumerWidget {
                     label: l10n.settings_pluginRestore,
                     onPressed: () =>
                         unawaited(controller.setHidden(m.id, false)),
+                  ),
+                ),
+            ],
+          ),
+        if (broken.isNotEmpty)
+          SettingsGroup(
+            title: l10n.settings_pluginsBroken,
+            children: [
+              for (final b in broken)
+                SettingsRow(
+                  label: b.folder,
+                  description: b.reason,
+                  trailing: AppButton(
+                    label: l10n.settings_pluginRemove,
+                    variant: AppButtonVariant.destructive,
+                    onPressed: () =>
+                        unawaited(removeBrokenPlugin(context, ref, b)),
                   ),
                 ),
             ],

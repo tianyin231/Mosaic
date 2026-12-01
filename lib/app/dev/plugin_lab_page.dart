@@ -1,7 +1,5 @@
 import 'dart:async';
-import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,7 +9,6 @@ import 'package:mosaic/app/plugins/installed_plugins.dart';
 import 'package:mosaic/app/plugins/plugin_manifest.dart';
 import 'package:mosaic/app/plugins/plugin_module.dart';
 import 'package:mosaic/app/plugins/plugin_package.dart';
-import 'package:mosaic/core/platform/platform_info.dart';
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/page_header.dart';
 import 'package:mosaic/design/components/settings_rows.dart';
@@ -22,8 +19,7 @@ import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/l10n/l10n.dart';
 
-/// 插件实验室（开发页面，不翻译）：装示例插件、从文件夹导入、卸载、试卡死保护、测速。
-/// 给用户用的安装管理在 P4-3（插件管理页）
+/// 插件实验室（开发页面，不翻译）：装示例插件、试卡死保护、测速。导入、卸载在插件管理页
 class PluginLabPage extends ConsumerStatefulWidget {
   const PluginLabPage({super.key});
 
@@ -99,15 +95,6 @@ class _PluginLabPageState extends ConsumerState<PluginLabPage> {
     }
   }
 
-  Future<void> _import() async {
-    final l10n = context.l10n;
-    final uri = await FilePicker.pickDirectory(dialogTitle: '选择插件文件夹');
-    if (uri == null) return;
-    await _install(
-      () => PluginPackage.fromDirectory(Directory(uri.toFilePath()), l10n),
-    );
-  }
-
   Future<void> _uninstall(PluginModule m) async {
     await _installer.uninstall(m.id);
     _toast('卸载了「${m.manifest.name}」');
@@ -176,12 +163,6 @@ class _PluginLabPageState extends ConsumerState<PluginLabPage> {
                   variant: AppButtonVariant.primary,
                   onPressed: () => unawaited(_installSamples()),
                 ),
-                if (PlatformInfo.isDesktop)
-                  AppButton(
-                    label: '从文件夹导入…',
-                    icon: AppIcons.folderOpen,
-                    onPressed: () => unawaited(_import()),
-                  ),
                 AppButton(
                   label: '安装「捣乱」（试卡死保护）',
                   icon: AppIcons.warning,

@@ -14,10 +14,11 @@ import 'package:mosaic/design/components/switch.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/l10n/l10n.dart';
+import 'package:mosaic/modules/settings/ui/plugin_actions.dart';
 import 'package:mosaic/modules/settings/ui/plugin_texts.dart';
 import 'package:mosaic/modules/settings/ui/widgets/settings_sub_page.dart';
 
-/// 插件详情：开关、信息（类型、版本、作者）、权限（脚本插件）、提供的功能、隐藏 / 恢复。
+/// 插件详情：开关、信息（类型、版本、作者）、权限（脚本插件）、提供的功能、隐藏 / 恢复（原生）或卸载（脚本）。
 ///
 /// 只读取插件的说明，**不会初始化插件**。
 class PluginDetailPage extends ConsumerWidget {
@@ -50,8 +51,10 @@ class PluginDetailPage extends ConsumerWidget {
         if (module.pluginInfo.kind == PluginKind.script)
           _PermissionsGroup(permissions: module.pluginInfo.permissions),
         _FeaturesGroup(module: module),
-        // 脚本插件是真的卸载（P4-3），不用隐藏
-        if (module.canDisable && module.pluginInfo.kind == PluginKind.native)
+        // 原生插件跟着 App 编译、删不掉，只能隐藏；脚本插件是真的卸载
+        if (module.pluginInfo.kind == PluginKind.script)
+          _UninstallGroup(module: module)
+        else if (module.canDisable)
           _HideGroup(module: module),
       ],
     );
@@ -125,6 +128,34 @@ class _HideGroup extends ConsumerWidget {
                   .read(moduleLayoutProvider.notifier)
                   .setHidden(module.id, !hidden),
             ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 更新的办法和卸载（脚本插件）
+class _UninstallGroup extends ConsumerWidget {
+  const _UninstallGroup({required this.module});
+
+  final AppModule module;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    return SettingsGroup(
+      children: [
+        SettingsRow(
+          label: l10n.settings_pluginHowToUpdate,
+          description: l10n.settings_pluginHowToUpdateDescription,
+        ),
+        SettingsRow(
+          label: l10n.settings_pluginUninstallRow,
+          trailing: AppButton(
+            label: l10n.settings_pluginUninstall,
+            variant: AppButtonVariant.destructive,
+            onPressed: () => unawaited(uninstallPlugin(context, ref, module)),
           ),
         ),
       ],

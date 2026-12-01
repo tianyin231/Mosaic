@@ -11,11 +11,15 @@ class SettingsSubPage extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
+    this.actions = const [],
     required this.children,
   });
 
   final String title;
   final String? subtitle;
+
+  /// 标题下面的一排按钮
+  final List<Widget> actions;
 
   /// 一个个分组，中间自动留间距
   final List<Widget> children;
@@ -36,6 +40,14 @@ class SettingsSubPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   AppPageHeader(title: title, subtitle: subtitle),
+                  if (actions.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.lg),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: actions,
+                    ),
+                  ],
                   for (final child in children) ...[
                     const SizedBox(height: AppSpacing.xl),
                     child,
