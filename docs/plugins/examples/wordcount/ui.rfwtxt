@@ -1,0 +1,25 @@
+import core;
+import mosaic;
+
+widget Page = PageFrame(
+  title: "字数统计",
+  child: Column(
+    crossAxisAlignment: "stretch",
+    children: [
+      Wrap(spacing: 8.0, runSpacing: 8.0, children: [
+        Button(label: "选一个文件", icon: "folder", primary: true, onPressed: event "open" {}),
+        Button(label: "复制结果", icon: "copy", onPressed: event "copy" {}),
+      ]),
+      Gap(size: "lg"),
+      Label(text: data.name, style: "headline"),
+      Gap(size: "md"),
+      Grid(minItemWidth: 120.0, gap: "md", children: [
+        ...for item in data.stats:
+          Card(child: Column(crossAxisAlignment: "start", children: [
+            Label(text: item.value, style: "title", tabular: true),
+            Label(text: item.label, style: "caption", tone: "secondary"),
+          ])),
+      ]),
+    ],
+  ),
+);

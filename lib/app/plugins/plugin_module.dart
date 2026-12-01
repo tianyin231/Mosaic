@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:mosaic/app/plugins/plugin_files.dart';
 import 'package:mosaic/app/plugins/plugin_icons.dart';
 import 'package:mosaic/app/plugins/plugin_instance.dart';
 import 'package:mosaic/app/plugins/plugin_manifest.dart';
@@ -111,6 +113,9 @@ class PluginModule extends AppModule {
       manifest: manifest,
       services: _services,
       settings: context.settings,
+      images: PluginImages(
+        Directory.fromUri(context.dataDir.uri.resolve('images/')),
+      ),
       log: context.log,
     )..start(ui: ui, script: script);
   }

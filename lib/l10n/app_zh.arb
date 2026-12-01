@@ -344,7 +344,6 @@
       }
     }
   },
-  "shell_pluginCopyNeedsTap": "mosaic.copy 要在用户点了之后才能用",
   "shell_pluginCopyTooLong": "要复制的文字太长（最多 {max} 个字）",
   "@shell_pluginCopyTooLong": {
     "placeholders": {
@@ -353,6 +352,45 @@
       }
     }
   },
+  "shell_pluginNeedsTap": "{what} 要在用户点了之后才能用",
+  "@shell_pluginNeedsTap": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginPickFileTitle": "给「{plugin}」选一个文件",
+  "@shell_pluginPickFileTitle": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginPickImageTitle": "给「{plugin}」选一张图片",
+  "@shell_pluginPickImageTitle": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginPickBusy": "已经有一个选择框开着",
+  "shell_pluginTextTooBig": "文件太大（最多 5 MB）",
+  "shell_pluginNotText": "这不是文本文件",
+  "shell_pluginFileGone": "这个文件读不到了，重新选一次",
+  "shell_pluginImageTooBig": "图片太大（最多 30 MB）",
+  "shell_pluginNotImage": "这张图片打不开",
+  "shell_pluginTooManyImages": "最多存 {max} 张图片，先删掉一些",
+  "@shell_pluginTooManyImages": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "shell_pluginReadFailed": "读取失败",
   "home_title": "首页",
   "home_description": "问候语和各个插件的小组件",
   "home_quickLaunch": "快捷入口",
@@ -1059,6 +1097,8 @@
   "settings_permissionTimerDescription": "Mosaic 开着的时候，到时间自动做事",
   "settings_permissionClipboardWrite": "写剪贴板",
   "settings_permissionClipboardWriteDescription": "你点了之后帮你复制文字；看不到你复制过什么",
+  "settings_permissionPickFile": "读你选的文件",
+  "settings_permissionPickFileDescription": "只能读你在选择框里亲手选的文件和图片，看不到别的",
   "settings_pluginFeatures": "提供的功能",
   "@settings_pluginFeatures": {
     "description": "插件详情的分组"

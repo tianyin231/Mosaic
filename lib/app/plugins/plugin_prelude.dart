@@ -19,6 +19,12 @@ const String _prelude = r'''
 
   const report = (e) =>
     send({ op: 'error', text: String(e) + (e && e.stack ? '\n' + e.stack : '') });
+  const ask = (message) =>
+    new Promise((resolve, reject) => {
+      const id = ++sequence;
+      pending.set(id, { resolve, reject });
+      send({ ...message, id });
+    });
   const call = (fn, arg) => {
     try {
       const r = fn(arg);
@@ -47,11 +53,7 @@ const String _prelude = r'''
       },
     }),
     fetch(url) {
-      return new Promise((resolve, reject) => {
-        const id = ++sequence;
-        pending.set(id, { resolve, reject });
-        send({ op: 'fetch', id, url: String(url) });
-      });
+      return ask({ op: 'fetch', url: String(url) });
     },
   };
   const timers = new Map();
@@ -77,6 +79,22 @@ const String _prelude = r'''
     define('setInterval', (fn, ms, ...args) => start(fn, ms, true, args));
     define('clearTimeout', clear);
     define('clearInterval', clear);
+  }
+  if (api >= 3) {
+    const asked = async (message) => parse(await ask(message));
+    mosaic.pickFile = async (options) => {
+      const f = await asked({ op: 'pickFile', types: (options && options.types) || [] });
+      return f && Object.freeze({
+        name: f.name,
+        size: f.size,
+        text: () => asked({ op: 'readFile', file: f.file }),
+      });
+    };
+    mosaic.images = Object.freeze({
+      pick: () => asked({ op: 'pickImage' }),
+      list: () => asked({ op: 'listImages' }),
+      remove: (image) => asked({ op: 'removeImage', image: String(image) }),
+    });
   }
   const entry = {
     timer(id) {

@@ -27,7 +27,10 @@ enum PluginPermission {
   timer(2),
 
   /// 写剪贴板（`mosaic.copy`）。**只能写，读不到**：用户可能复制过密码、验证码
-  clipboardWrite(2);
+  clipboardWrite(2),
+
+  /// 读用户亲手选的文件、图片（`mosaic.pickFile`、`mosaic.images`）。拿不到路径，不能自己翻
+  pickFile(3);
 
   const PluginPermission(this.since);
 

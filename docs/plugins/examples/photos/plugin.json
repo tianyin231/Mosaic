@@ -1,0 +1,12 @@
+{
+  "api": 3,
+  "id": "photos",
+  "name": "相框",
+  "version": "0.1.0",
+  "author": "Mosaic",
+  "description": "把喜欢的照片放在首页，点一下换一张。演示：选图片、本地图片、网格",
+  "icon": "image",
+  "permissions": ["storage", "pickFile"],
+  "page": true,
+  "homeWidget": { "title": "相框", "size": "wide" }
+}

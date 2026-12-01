@@ -8,6 +8,7 @@ import 'package:rfw/rfw.dart';
 
 import 'package:mosaic/app/plugins/engine/js_engine.dart';
 import 'package:mosaic/app/plugins/plugin_fetch.dart';
+import 'package:mosaic/app/plugins/plugin_files.dart';
 import 'package:mosaic/app/plugins/plugin_manifest.dart';
 import 'package:mosaic/app/plugins/plugin_package.dart';
 import 'package:mosaic/app/plugins/plugin_prelude.dart';
@@ -15,6 +16,7 @@ import 'package:mosaic/app/plugins/plugin_ui.dart';
 import 'package:mosaic/app/plugins/plugin_widgets.dart';
 import 'package:mosaic/core/module/plugin_info.dart';
 import 'package:mosaic/core/services/settings/settings.dart';
+import 'package:mosaic/core/utils/text_decode.dart';
 import 'package:mosaic/l10n/l10n.dart';
 
 /// 插件运行时用到的外面的东西
@@ -26,6 +28,7 @@ class PluginServices {
     required this.fetch,
     required this.toast,
     required this.copy,
+    required this.pickFile,
     this.now = DateTime.now,
   });
 
@@ -36,6 +39,9 @@ class PluginServices {
 
   /// 写剪贴板
   final void Function(String text) copy;
+
+  /// 弹系统的选择框
+  final PluginFilePicker pickFile;
 
   /// 现在的时间（测试里换成固定的）
   final DateTime Function() now;
@@ -64,6 +70,7 @@ class PluginInstance {
     required this.manifest,
     required this.services,
     required this.settings,
+    required this.images,
     required this.log,
   });
 
@@ -72,6 +79,9 @@ class PluginInstance {
 
   /// 插件自己的设置命名空间，`mosaic.storage` 存在里面的 `data.*`
   final ScopedSettings settings;
+
+  /// 用户选给它的图片
+  final PluginImages images;
   final Logger log;
 
   final Runtime rfw = Runtime();
@@ -94,9 +104,18 @@ class PluginInstance {
   static const Duration _busyWindow = Duration(seconds: 10);
   static const Duration _busyLimit = Duration(seconds: 5);
 
-  /// 用户点了之后多久以内可以写剪贴板（留出联网拿到结果的时间）
-  static const Duration copyWindow = Duration(seconds: 5);
+  /// 用户点了之后多久以内可以写剪贴板、弹选择框（留出联网拿到结果的时间）
+  static const Duration tapWindow = Duration(seconds: 5);
   static const int maxCopyLength = 100000;
+
+  /// 读的文本、选的图片最大多大；记着最近选的几个文件
+  static const int maxTextBytes = 5 * 1024 * 1024;
+  static const int maxImageBytes = 30 * 1024 * 1024;
+  static const int _maxPicked = 20;
+
+  final Map<int, PickedPluginFile> _picked = {};
+  int _nextPicked = 1;
+  bool _picking = false;
 
   final Map<int, Timer> _timers = {};
 
@@ -119,7 +138,10 @@ class PluginInstance {
       try {
         rfw
           ..update(PluginLibraries.core, pluginCoreWidgets())
-          ..update(PluginLibraries.mosaic, pluginMosaicWidgets())
+          ..update(
+            PluginLibraries.mosaic,
+            pluginMosaicWidgets(imageFile: images.file),
+          )
           ..update(PluginLibraries.plugin, parsePluginUi(ui, manifest, _l10n));
         hasUi = true;
       } on PluginFormatException catch (e) {
@@ -246,6 +268,27 @@ class PluginInstance {
         unawaited(settings.setString('data.${m['key']}', '${m['value']}'));
       case 'fetch':
         unawaited(_fetch(m['id'], '${m['url']}'));
+      case 'pickFile':
+        unawaited(_answer(m['id'], () => _pickFile(m['types'])));
+      case 'readFile':
+        unawaited(_answer(m['id'], () => _readFile(m['file'])));
+      case 'pickImage':
+        unawaited(_answer(m['id'], _pickImage));
+      case 'listImages':
+        unawaited(
+          _answer(m['id'], () async {
+            _require(PluginPermission.pickFile, 'mosaic.images');
+            return images.list();
+          }),
+        );
+      case 'removeImage':
+        unawaited(
+          _answer(m['id'], () async {
+            _require(PluginPermission.pickFile, 'mosaic.images');
+            await images.remove('${m['image']}');
+            return null;
+          }),
+        );
       case 'copy':
         return _copy('${m['text']}') ? 'ok' : null;
       case 'timerStart':
@@ -258,14 +301,20 @@ class PluginInstance {
     return null;
   }
 
+  /// 用户是不是刚在这个插件里点过
+  bool _tapped(String what) {
+    final last = _lastUserAction;
+    if (last != null && services.now().difference(last) <= tapWindow) {
+      return true;
+    }
+    _problem(_l10n.shell_pluginNeedsTap(what));
+    return false;
+  }
+
   bool _copy(String text) {
     if (!_allowed(PluginPermission.clipboardWrite, 'mosaic.copy')) return false;
-    final last = _lastUserAction;
     // 不然插件可以在后台偷偷换掉用户复制的内容（比如换成别人的收款地址）
-    if (last == null || services.now().difference(last) > copyWindow) {
-      _problem(_l10n.shell_pluginCopyNeedsTap);
-      return false;
-    }
+    if (!_tapped('mosaic.copy')) return false;
     if (text.length > maxCopyLength) {
       _problem(_l10n.shell_pluginCopyTooLong(maxCopyLength));
       return false;
@@ -342,11 +391,126 @@ class PluginInstance {
     _ => false,
   };
 
-  Future<void> _fetch(Object? id, String url) async {
-    void settle(bool ok, String value) => _run(
-      '__mosaic.settle(${jsonEncode(id)}, $ok, ${jsonEncode(value)})',
-      source: 'fetch',
+  /// 把异步的结果交给脚本那边的 Promise
+  void _settle(Object? id, bool ok, String value) => _run(
+    '__mosaic.settle(${jsonEncode(id)}, $ok, ${jsonEncode(value)})',
+    source: 'mosaic',
+  );
+
+  /// 做一件异步的事，结果转成 JSON 交给脚本；[_Refused] 的原因交给脚本，别的错误只说「失败」
+  Future<void> _answer(Object? id, Future<Object?> Function() action) async {
+    // 先让出去：脚本那边的 Promise 还没建好
+    await null;
+    try {
+      _settle(id, true, jsonEncode(await action()));
+    } on _Refused catch (e) {
+      _settle(id, false, e.message);
+    } on Object catch (e, s) {
+      log.warning('插件的请求失败', e, s);
+      _settle(id, false, _l10n.shell_pluginReadFailed);
+    }
+  }
+
+  void _require(PluginPermission permission, String what) {
+    if (!_allowed(permission, what)) {
+      throw _Refused(_l10n.shell_pluginNeedsPermission(what, permission.name));
+    }
+  }
+
+  /// 弹选择框：要权限、要用户刚点过（不能自己弹出来吓人）、一次只能有一个
+  Future<PickedPluginFile?> _pick(
+    String what, {
+    required bool image,
+    List<String> types = const [],
+  }) async {
+    _require(PluginPermission.pickFile, what);
+    if (!_tapped(what)) throw _Refused(_l10n.shell_pluginNeedsTap(what));
+    if (_picking) throw _Refused(_l10n.shell_pluginPickBusy);
+    _picking = true;
+    try {
+      final file = await services.pickFile(
+        title: image
+            ? _l10n.shell_pluginPickImageTitle(manifest.name)
+            : _l10n.shell_pluginPickFileTitle(manifest.name),
+        image: image,
+        types: types,
+      );
+      _lastUserAction = services.now();
+      return file;
+    } finally {
+      _picking = false;
+    }
+  }
+
+  static final RegExp _extension = RegExp(r'^[a-z0-9]{1,10}$');
+
+  Future<Object?> _pickFile(Object? types) async {
+    final file = await _pick(
+      'mosaic.pickFile',
+      image: false,
+      types: [
+        if (types is List<Object?>)
+          for (final t in types)
+            if ('$t'.toLowerCase().replaceFirst('.', '') case final ext
+                when _extension.hasMatch(ext))
+              ext,
+      ],
     );
+    if (file == null) return null;
+    final id = _nextPicked++;
+    _picked[id] = file;
+    if (_picked.length > _maxPicked) _picked.remove(_picked.keys.first);
+    return {'file': id, 'name': file.name, 'size': file.length ?? 0};
+  }
+
+  Future<Object?> _readFile(Object? id) async {
+    _require(PluginPermission.pickFile, 'mosaic.pickFile');
+    final file = _picked[id];
+    if (file == null) throw _Refused(_l10n.shell_pluginFileGone);
+    final bytes = await _bytes(
+      file,
+      maxTextBytes,
+      _l10n.shell_pluginTextTooBig,
+    );
+    if (looksBinary(bytes)) throw _Refused(_l10n.shell_pluginNotText);
+    return decodeTextBytes(bytes);
+  }
+
+  Future<Object?> _pickImage() async {
+    _require(PluginPermission.pickFile, 'mosaic.images');
+    if ((await images.list()).length >= PluginImages.maxCount) {
+      throw _Refused(_l10n.shell_pluginTooManyImages(PluginImages.maxCount));
+    }
+    final file = await _pick('mosaic.images', image: true);
+    if (file == null) return null;
+    final bytes = await _bytes(
+      file,
+      maxImageBytes,
+      _l10n.shell_pluginImageTooBig,
+    );
+    // 选的时候插件可能已经关掉了：别留下没人要的图片
+    if (!isRunning) return null;
+    try {
+      return await images.add(bytes);
+    } on FormatException {
+      throw _Refused(_l10n.shell_pluginNotImage);
+    }
+  }
+
+  /// 先看大小再读；系统没说大小时，读完再看一次
+  Future<Uint8List> _bytes(
+    PickedPluginFile file,
+    int max,
+    String tooBig,
+  ) async {
+    if ((file.length ?? 0) > max) throw _Refused(tooBig);
+    final bytes = await file.read();
+    if (bytes.length > max) throw _Refused(tooBig);
+    return bytes;
+  }
+
+  Future<void> _fetch(Object? id, String url) async {
+    void settle(bool ok, String value) => _settle(id, ok, value);
     // 先让出去：脚本那边的 Promise 还没建好
     await null;
     if (!_allowed(PluginPermission.network, 'mosaic.fetch')) {
@@ -373,4 +537,11 @@ class PluginInstance {
       settle(false, e is HttpException ? e.message : '$e');
     }
   }
+}
+
+/// 不给做，[message] 交给脚本
+class _Refused implements Exception {
+  const _Refused(this.message);
+
+  final String message;
 }

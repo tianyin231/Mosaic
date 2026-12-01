@@ -1,6 +1,6 @@
 # 写一个 Mosaic 插件
 
-> **接口版本 2。** 这里是脚本插件的正式接口说明。标了「第 2 版」的要在 `plugin.json` 里写 `"api": 2`。
+> **接口版本 3。** 这里是脚本插件的正式接口说明。标了「第 2 版」「第 3 版」的，要在 `plugin.json` 里把 `api` 写成那个数。
 > 装插件：设置 →「管理插件」→「导入压缩包」，电脑上还可以「导入文件夹」。
 > 背景和取舍见 [ADR-0014](../decisions/0014-plugins.md)、[ADR-0015](../decisions/0015-plugin-host.md)。
 
@@ -106,7 +106,7 @@ mosaic.onCommand("reset", () => { count = 0; save(); mosaic.toast("计数器已�
 render();   // 第一次要自己画一遍，不然界面里的 data.count 是空的
 ```
 
-更多例子在 `examples/`：`notes`（便签：输入框、列表、存储）、`pomodoro`（番茄钟：定时器、环形进度、网格、复制）。
+更多例子在 `examples/`：`notes`（便签：输入框、列表、存储）、`pomodoro`（番茄钟：定时器、环形进度、网格、复制）、`wordcount`（字数统计：选文件、读文件）、`photos`（相框：选图片、本地图片）。
 
 数据怎么流动：`main.js` 用 `setState` 给数据 → 界面用 `data.xxx` 显示 → 点按钮触发 `event` → `main.js` 的 `mosaic.on` 处理，再 `setState`。
 
@@ -121,7 +121,7 @@ render();   // 第一次要自己画一遍，不然界面里的 data.count 是�
 
 ## 接口版本
 
-`plugin.json` 的 `api` 写**这个插件需要的接口版本**（现在有 `1`、`2`）。
+`plugin.json` 的 `api` 写**这个插件需要的接口版本**（现在是 `1` 到 `3`）。
 
 - **只加不改**：以后加新组件、新接口、新权限时，接口版本加 1；已经有的名字、参数、含义不变，老插件不用改就能继续用
 - 插件要的版本比 App 支持的高：不能导入，提示「需要更新 Mosaic」
@@ -132,3 +132,4 @@ render();   // 第一次要自己画一遍，不然界面里的 data.count 是�
 |---|---|
 | 1 | 第一版（P4-1） |
 | 2 | 定时器（`timer`）、复制（`clipboardWrite`）；组件 `ProgressBar`、`ProgressRing`、`Grid`，`Label` 的 `tabular`（P4-4a） |
+| 3 | 选文件、读文本、存图片（`pickFile`）；组件 `LocalImage`（P4-4b） |

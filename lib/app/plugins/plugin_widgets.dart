@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:rfw/rfw.dart';
 
+import 'package:mosaic/app/plugins/plugin_files.dart';
 import 'package:mosaic/app/plugins/plugin_icons.dart';
 import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/design/components/adaptive_grid.dart';
@@ -32,170 +35,181 @@ const Map<String, int> pluginWidgetSince = {
   'ProgressBar': 2,
   'ProgressRing': 2,
   'Grid': 2,
+  'LocalImage': 3,
 };
 
 /// 插件能用的 Mosaic 组件（`import mosaic;`）。样子全部来自设计 token，所以插件和内置模块一个风格。
 /// 清单和参数在 docs/plugins/ui.md，**名字和参数定下来就不改**
-LocalWidgetLibrary pluginMosaicWidgets() => LocalWidgetLibrary(
-  <String, LocalWidgetBuilder>{
-    // 插件的页面：标题 + 能滚动的内容，左右边距、避开 Dock 都处理好了
-    'PageFrame': (context, source) {
-      final t = context.tokens;
-      final inset = AppLayout.pageInset(t.formFactor);
-      return SafeArea(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.all(inset),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(source.v<String>(['title']) ?? '', style: t.text.largeTitle),
-              const SizedBox(height: AppSpacing.lg),
-              source.child(['child']),
-            ],
-          ),
+///
+/// [imageFile] 按图片 id 找这个插件自己的图片（[PluginImages.file]）
+LocalWidgetLibrary pluginMosaicWidgets({
+  File? Function(String id)? imageFile,
+}) => LocalWidgetLibrary(<String, LocalWidgetBuilder>{
+  // 插件的页面：标题 + 能滚动的内容，左右边距、避开 Dock 都处理好了
+  'PageFrame': (context, source) {
+    final t = context.tokens;
+    final inset = AppLayout.pageInset(t.formFactor);
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(inset),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(source.v<String>(['title']) ?? '', style: t.text.largeTitle),
+            const SizedBox(height: AppSpacing.lg),
+            source.child(['child']),
+          ],
         ),
-      );
-    },
-    'Card': (context, source) {
-      final t = context.tokens;
-      return AppSurface(
-        radius: t.radii.lg,
-        color: t.colors.card,
-        strokeColor: t.colors.cardStroke,
-        shadows: t.shadows.card,
-        padding: EdgeInsets.all(t.density.cardPadding),
-        child: source.child(['child']),
-      );
-    },
-    // 文字：style 是 largeTitle / title / headline / body / callout / caption；
-    // tone 是 primary / secondary / tertiary / accent。text 可以是文字、数字
-    'Label': (context, source) {
-      final t = context.tokens;
-      final base = switch (source.v<String>(['style'])) {
-        'largeTitle' => t.text.largeTitle,
-        'title' => t.text.title,
-        'headline' => t.text.headline,
-        'callout' => t.text.callout,
-        'caption' => t.text.caption,
-        _ => t.text.body,
-      };
-      final color = switch (source.v<String>(['tone'])) {
-        'secondary' => t.colors.textSecondary,
-        'tertiary' => t.colors.textTertiary,
-        'accent' => t.colors.accentInk,
-        _ => t.colors.textPrimary,
-      };
-      final maxLines = source.v<int>(['maxLines']);
-      return Text(
-        _text(source, ['text']),
-        style: base.copyWith(
-          color: color,
-          // 数字等宽：倒计时跳动时不会左右晃（第 2 版）
-          fontFeatures: source.v<bool>(['tabular']) ?? false
-              ? AppTypography.tabularFigures
-              : null,
-        ),
-        maxLines: maxLines,
-        overflow: maxLines == null ? null : TextOverflow.ellipsis,
-        textAlign: switch (source.v<String>(['align'])) {
-          'center' => TextAlign.center,
-          'end' => TextAlign.end,
-          _ => null,
-        },
-      );
-    },
-    'Button': (context, source) => AppButton(
-      label: _text(source, ['label']),
-      icon: _icon(source.v<String>(['icon'])),
-      variant: source.v<bool>(['primary']) ?? false
-          ? AppButtonVariant.primary
-          : AppButtonVariant.secondary,
-      onPressed: source.voidHandler(['onPressed']),
-    ),
-    'IconButton': (context, source) => AppIconButton(
-      icon: _icon(source.v<String>(['icon'])) ?? AppIcons.question,
-      tooltip: source.v<String>(['tooltip']) ?? '',
-      onPressed: source.voidHandler(['onPressed']),
-    ),
-    'ListTile': (context, source) => AppListTile(
-      title: _text(source, ['title']),
-      subtitle: source.v<String>(['subtitle']),
-      icon: _icon(source.v<String>(['icon'])),
-      selected: source.v<bool>(['selected']) ?? false,
-      onTap: source.voidHandler(['onTap']),
-    ),
-    // onChanged 的参数里多一个 value（开关的新状态）
-    'Switch': (context, source) => AppSwitch(
-      value: source.v<bool>(['value']) ?? false,
-      onChanged: source.handler<ValueChanged<bool>>(
-        ['onChanged'],
-        (trigger) =>
-            (v) => trigger(<String, Object?>{'value': v}),
       ),
-    ),
-    // onChanged / onSubmitted 的参数里多一个 value（输入的文字）
-    'TextField': (context, source) => _PluginTextField(
-      initial: source.v<String>(['value']) ?? '',
-      placeholder: source.v<String>(['placeholder']),
-      onChanged: source.handler<ValueChanged<String>>(
-        ['onChanged'],
-        (trigger) =>
-            (v) => trigger(<String, Object?>{'value': v}),
-      ),
-      onSubmitted: source.handler<ValueChanged<String>>(
-        ['onSubmitted'],
-        (trigger) =>
-            (v) => trigger(<String, Object?>{'value': v}),
-      ),
-    ),
-    'Icon': (context, source) {
-      final t = context.tokens;
-      return Icon(
-        _icon(source.v<String>(['name'])) ?? AppIcons.question,
-        size:
-            source.v<double>(['size']) ??
-            (t.formFactor == FormFactor.mobile
-                ? AppIconSizes.mobileNav
-                : AppIconSizes.toolbar),
-        color: switch (source.v<String>(['tone'])) {
-          'accent' => t.colors.accent,
-          'secondary' => t.colors.textSecondary,
-          _ => t.colors.textPrimary,
-        },
-      );
-    },
-    // 进度条：value 是 0–1（第 2 版）
-    'ProgressBar': (context, source) => AppProgressBar(
-      value: _number(source, ['value']) ?? 0,
-      semanticLabel: source.v<String>(['label']),
-    ),
-    // 环形进度：中间可以放 child（第 2 版）
-    'ProgressRing': (context, source) => AppProgressRing(
-      value: _number(source, ['value']) ?? 0,
-      size: _number(source, ['size']) ?? ControlSizes.progressRing,
-      semanticLabel: source.v<String>(['label']),
-      child: source.optionalChild(['child']),
-    ),
-    // 自动分列的网格：每格至少 minItemWidth 宽，一行里等高（第 2 版）
-    'Grid': (context, source) => AdaptiveGrid(
-      minItemWidth: _number(source, ['minItemWidth']) ?? _gridItemWidth,
-      gap: _spacing(source.v<String>(['gap'])),
-      children: source.childList(['children']),
-    ),
-    // 间距：size 是 xs / sm / md / lg / xl（和设计 token 一样），横竖都撑开
-    'Gap': (context, source) {
-      final s = _spacing(source.v<String>(['size']));
-      return SizedBox(width: s, height: s);
-    },
-    'Divider': (context, source) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      child: SizedBox(
-        height: 1,
-        child: ColoredBox(color: context.tokens.colors.separator),
-      ),
-    ),
+    );
   },
-);
+  'Card': (context, source) {
+    final t = context.tokens;
+    return AppSurface(
+      radius: t.radii.lg,
+      color: t.colors.card,
+      strokeColor: t.colors.cardStroke,
+      shadows: t.shadows.card,
+      padding: EdgeInsets.all(t.density.cardPadding),
+      child: source.child(['child']),
+    );
+  },
+  // 文字：style 是 largeTitle / title / headline / body / callout / caption；
+  // tone 是 primary / secondary / tertiary / accent。text 可以是文字、数字
+  'Label': (context, source) {
+    final t = context.tokens;
+    final base = switch (source.v<String>(['style'])) {
+      'largeTitle' => t.text.largeTitle,
+      'title' => t.text.title,
+      'headline' => t.text.headline,
+      'callout' => t.text.callout,
+      'caption' => t.text.caption,
+      _ => t.text.body,
+    };
+    final color = switch (source.v<String>(['tone'])) {
+      'secondary' => t.colors.textSecondary,
+      'tertiary' => t.colors.textTertiary,
+      'accent' => t.colors.accentInk,
+      _ => t.colors.textPrimary,
+    };
+    final maxLines = source.v<int>(['maxLines']);
+    return Text(
+      _text(source, ['text']),
+      style: base.copyWith(
+        color: color,
+        // 数字等宽：倒计时跳动时不会左右晃（第 2 版）
+        fontFeatures: source.v<bool>(['tabular']) ?? false
+            ? AppTypography.tabularFigures
+            : null,
+      ),
+      maxLines: maxLines,
+      overflow: maxLines == null ? null : TextOverflow.ellipsis,
+      textAlign: switch (source.v<String>(['align'])) {
+        'center' => TextAlign.center,
+        'end' => TextAlign.end,
+        _ => null,
+      },
+    );
+  },
+  'Button': (context, source) => AppButton(
+    label: _text(source, ['label']),
+    icon: _icon(source.v<String>(['icon'])),
+    variant: source.v<bool>(['primary']) ?? false
+        ? AppButtonVariant.primary
+        : AppButtonVariant.secondary,
+    onPressed: source.voidHandler(['onPressed']),
+  ),
+  'IconButton': (context, source) => AppIconButton(
+    icon: _icon(source.v<String>(['icon'])) ?? AppIcons.question,
+    tooltip: source.v<String>(['tooltip']) ?? '',
+    onPressed: source.voidHandler(['onPressed']),
+  ),
+  'ListTile': (context, source) => AppListTile(
+    title: _text(source, ['title']),
+    subtitle: source.v<String>(['subtitle']),
+    icon: _icon(source.v<String>(['icon'])),
+    selected: source.v<bool>(['selected']) ?? false,
+    onTap: source.voidHandler(['onTap']),
+  ),
+  // onChanged 的参数里多一个 value（开关的新状态）
+  'Switch': (context, source) => AppSwitch(
+    value: source.v<bool>(['value']) ?? false,
+    onChanged: source.handler<ValueChanged<bool>>(
+      ['onChanged'],
+      (trigger) =>
+          (v) => trigger(<String, Object?>{'value': v}),
+    ),
+  ),
+  // onChanged / onSubmitted 的参数里多一个 value（输入的文字）
+  'TextField': (context, source) => _PluginTextField(
+    initial: source.v<String>(['value']) ?? '',
+    placeholder: source.v<String>(['placeholder']),
+    onChanged: source.handler<ValueChanged<String>>(
+      ['onChanged'],
+      (trigger) =>
+          (v) => trigger(<String, Object?>{'value': v}),
+    ),
+    onSubmitted: source.handler<ValueChanged<String>>(
+      ['onSubmitted'],
+      (trigger) =>
+          (v) => trigger(<String, Object?>{'value': v}),
+    ),
+  ),
+  'Icon': (context, source) {
+    final t = context.tokens;
+    return Icon(
+      _icon(source.v<String>(['name'])) ?? AppIcons.question,
+      size:
+          source.v<double>(['size']) ??
+          (t.formFactor == FormFactor.mobile
+              ? AppIconSizes.mobileNav
+              : AppIconSizes.toolbar),
+      color: switch (source.v<String>(['tone'])) {
+        'accent' => t.colors.accent,
+        'secondary' => t.colors.textSecondary,
+        _ => t.colors.textPrimary,
+      },
+    );
+  },
+  // 进度条：value 是 0–1（第 2 版）
+  'ProgressBar': (context, source) => AppProgressBar(
+    value: _number(source, ['value']) ?? 0,
+    semanticLabel: source.v<String>(['label']),
+  ),
+  // 环形进度：中间可以放 child（第 2 版）
+  'ProgressRing': (context, source) => AppProgressRing(
+    value: _number(source, ['value']) ?? 0,
+    size: _number(source, ['size']) ?? ControlSizes.progressRing,
+    semanticLabel: source.v<String>(['label']),
+    child: source.optionalChild(['child']),
+  ),
+  // 自动分列的网格：每格至少 minItemWidth 宽，一行里等高（第 2 版）
+  'Grid': (context, source) => AdaptiveGrid(
+    minItemWidth: _number(source, ['minItemWidth']) ?? _gridItemWidth,
+    gap: _spacing(source.v<String>(['gap'])),
+    children: source.childList(['children']),
+  ),
+  // 用户选给这个插件的图片（第 3 版）：image 是 mosaic.images.pick() 给的 id
+  'LocalImage': (context, source) => _LocalImage(
+    file: imageFile?.call(source.v<String>(['image']) ?? ''),
+    fit: source.v<String>(['fit']) == 'contain' ? BoxFit.contain : BoxFit.cover,
+    width: _number(source, ['width']),
+    height: _number(source, ['height']),
+    label: source.v<String>(['label']),
+  ),
+  // 间距：size 是 xs / sm / md / lg / xl（和设计 token 一样），横竖都撑开
+  'Gap': (context, source) {
+    final s = _spacing(source.v<String>(['size']));
+    return SizedBox(width: s, height: s);
+  },
+  'Divider': (context, source) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+    child: SizedBox(
+      height: 1,
+      child: ColoredBox(color: context.tokens.colors.separator),
+    ),
+  ),
+});
 
 /// 网格每格默认至少多宽
 const double _gridItemWidth = 140;
@@ -233,6 +247,66 @@ String? _scalar(DataSource source, List<Object> key) {
 }
 
 IconData? _icon(String? name) => pluginIcons[name];
+
+/// 插件的图片：按显示的大小解码；没有、打不开时是一个图标
+class _LocalImage extends StatelessWidget {
+  const _LocalImage({
+    required this.file,
+    required this.fit,
+    this.width,
+    this.height,
+    this.label,
+  });
+
+  final File? file;
+  final BoxFit fit;
+  final double? width;
+  final double? height;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final file = this.file;
+    final placeholder = SizedBox(
+      width: width,
+      height: height ?? ControlSizes.progressRing,
+      child: Center(
+        child: Icon(
+          AppIcons.image,
+          size: AppSpacing.xxl,
+          color: t.colors.textTertiary,
+        ),
+      ),
+    );
+    return AppSurface(
+      radius: t.radii.md,
+      color: t.colors.fill,
+      clipContent: true,
+      child: file == null
+          ? placeholder
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final shown = width ?? constraints.maxWidth;
+                return Image.file(
+                  file,
+                  width: width,
+                  height: height,
+                  fit: fit,
+                  // 铺满一个矮的框时，图片可能比框宽：宽度按框的宽度解码，够清楚又省内存
+                  cacheWidth: shown.isFinite
+                      ? (shown * MediaQuery.devicePixelRatioOf(context)).ceil()
+                      : PluginImages.maxSide,
+                  gaplessPlayback: true,
+                  semanticLabel: label,
+                  excludeFromSemantics: label == null,
+                  errorBuilder: (_, _, _) => placeholder,
+                );
+              },
+            ),
+    );
+  }
+}
 
 /// 插件的输入框：自己管 controller（rfw 每次重建只给初始文字）
 class _PluginTextField extends StatefulWidget {

@@ -1,18 +1,36 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mosaic/app/plugins/engine/jsf_engine.dart';
+import 'package:mosaic/app/plugins/plugin_files.dart';
 import 'package:mosaic/app/plugins/plugin_instance.dart';
 import 'package:mosaic/core/log/log.dart';
 import 'package:mosaic/core/services/settings/key_value_store.dart';
 import 'package:mosaic/core/services/settings/settings.dart';
 
+import '../../helpers/images.dart';
 import '../../helpers/js_engine.dart';
 import '../../helpers/plugins.dart';
 
+/// 图片的宽高
+Future<(int, int)> sizeOf(Uint8List bytes) async {
+  final codec = await ui.instantiateImageCodec(bytes);
+  final frame = await codec.getNextFrame();
+  final size = (frame.image.width, frame.image.height);
+  frame.image.dispose();
+  codec.dispose();
+  return size;
+}
+
 /// 一个插件实例的接口和权限（docs/plugins/api.md、permissions.md）
 void main() {
+  // 解码图片要用
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('插件实例', _tests, skip: skipWithoutJsEngine);
 }
 
@@ -22,6 +40,11 @@ void _tests() {
   late List<Uri> fetched;
   late List<String> copied;
   late DateTime now;
+  late Directory dir;
+
+  /// 选择框：下一次给什么；记下怎么问的
+  late Future<PickedPluginFile?> Function() pick;
+  late List<(String title, bool image, List<String> types)> asked;
 
   setUp(() {
     store = MemoryKeyValueStore();
@@ -29,6 +52,10 @@ void _tests() {
     fetched = [];
     copied = [];
     now = DateTime(2026);
+    asked = [];
+    pick = () async => null;
+    dir = Directory.systemTemp.createTempSync('mosaic_images_');
+    addTearDown(() => dir.deleteSync(recursive: true));
   });
 
   PluginInstance start(
@@ -53,8 +80,13 @@ void _tests() {
         },
         toast: toasts.add,
         copy: copied.add,
+        pickFile: ({required title, required image, types = const []}) {
+          asked.add((title, image, types));
+          return pick();
+        },
         now: () => now,
       ),
+      images: PluginImages(Directory('${dir.path}/images')),
       settings: SettingsService(store).scope('notes'),
       log: appLogger('test'),
     )..start(ui: p.files['ui.rfwtxt'], script: js);
@@ -336,7 +368,7 @@ void _tests() {
       expect(copied, isEmpty);
       expect(problems(i).single, contains('点了之后'));
       i.dispatch('arm', {});
-      now = now.add(PluginInstance.copyWindow + const Duration(seconds: 1));
+      now = now.add(PluginInstance.tapWindow + const Duration(seconds: 1));
       await Future<void>.delayed(const Duration(milliseconds: 250));
       expect(copied, isEmpty);
     });
@@ -369,6 +401,238 @@ void _tests() {
         api: 2,
       );
       expect(toasts, ['undefined,undefined,undefined']);
+    });
+  });
+
+  PickedPluginFile fileOf(
+    List<int> bytes, {
+    String name = 'a.txt',
+    int? size,
+  }) => PickedPluginFile(
+    name: name,
+    length: size ?? bytes.length,
+    read: () async => Uint8List.fromList(bytes),
+  );
+
+  PluginInstance files(String js, {List<String>? permissions}) =>
+      start(js, permissions: permissions ?? ['pickFile'], api: 3);
+
+  group('选文件', () {
+    const js =
+        'mosaic.on("open", async (a) => {\n'
+        '  try {\n'
+        '    const f = await mosaic.pickFile({ types: a.types });\n'
+        '    if (!f) return mosaic.toast("取消");\n'
+        '    mosaic.toast(Object.keys(f).sort().join() + "|" + f.name + "|" + f.size);\n'
+        '    mosaic.toast(await f.text());\n'
+        '  } catch (e) { mosaic.toast("失败：" + e.message); }\n'
+        '});';
+
+    test('选了才给，只有名字、大小、内容，没有路径', () async {
+      pick = () async => fileOf(utf8.encode('你好\n"引号"'), name: '笔记.txt');
+      files(js).dispatch('open', {
+        'types': ['txt', '.MD', '../x', 'a b', ''],
+      });
+      await turn();
+      expect(toasts, ['name,size,text|笔记.txt|15', '你好\n"引号"']);
+      expect(asked.single.$1, contains('插件 notes'));
+      expect(asked.single.$2, isFalse);
+      // 写得不对的扩展名不要
+      expect(asked.single.$3, ['txt', 'md']);
+    });
+
+    test('取消；GBK 的也能读', () async {
+      final i = files(js)..dispatch('open', {});
+      await turn();
+      expect(toasts, ['取消']);
+      pick = () async => fileOf([0xd6, 0xd0, 0xce, 0xc4]);
+      i.dispatch('open', {});
+      await turn();
+      expect(toasts.last, '中文');
+    });
+
+    test('太大不读、二进制不给', () async {
+      var reads = 0;
+      pick = () async => PickedPluginFile(
+        name: 'big.txt',
+        length: PluginInstance.maxTextBytes + 1,
+        read: () async {
+          reads++;
+          return Uint8List(0);
+        },
+      );
+      final i = files(js)..dispatch('open', {});
+      await turn();
+      expect(toasts.last, contains('太大'));
+      expect(reads, 0);
+
+      // 系统没说大小：读完再看一次
+      pick = () async => PickedPluginFile(
+        name: 'big.txt',
+        length: null,
+        read: () async => Uint8List(PluginInstance.maxTextBytes + 1),
+      );
+      i.dispatch('open', {});
+      await turn();
+      expect(toasts.last, contains('太大'));
+
+      pick = () async => fileOf([1, 0, 2]);
+      i.dispatch('open', {});
+      await turn();
+      expect(toasts.last, contains('不是文本'));
+    });
+
+    test('没有权限、没点过：不弹选择框', () async {
+      final i = files(js, permissions: [])..dispatch('open', {});
+      await turn();
+      expect(problems(i).single, contains('「pickFile」'));
+      expect(toasts.single, contains('「pickFile」'));
+
+      final j = files(
+        'mosaic.pickFile().catch((e) => mosaic.toast(e.message));',
+      );
+      await turn();
+      expect(problems(j).single, contains('点了之后'));
+      expect(asked, isEmpty);
+    });
+
+    test('一次只有一个选择框', () async {
+      final gate = Completer<PickedPluginFile?>();
+      pick = () => gate.future;
+      files(js)
+        ..dispatch('open', {})
+        ..dispatch('open', {});
+      await turn();
+      expect(asked, hasLength(1));
+      expect(toasts.single, contains('已经有一个'));
+      gate.complete(null);
+      await turn();
+      expect(toasts.last, '取消');
+    });
+
+    test('猜编号读不到没选过的', () async {
+      files(
+        'mosaic.on("x", async () => {\n'
+        '  for (const n of [0, 1, 2, "1", -1]) {\n'
+        '    const f = await mosaic.pickFile(); \n'
+        '    mosaic.toast(String(f));\n'
+        '  }\n'
+        '});',
+      ).dispatch('x', {});
+      await turn();
+      // 取消时拿不到任何句柄，也没有按编号读的接口
+      expect(toasts.toSet(), {'null'});
+    });
+
+    test('读的时候出错：不崩，只说失败', () async {
+      pick = () async => PickedPluginFile(
+        name: 'a',
+        length: 1,
+        read: () async => throw const FileSystemException('/秘密/路径'),
+      );
+      files(js).dispatch('open', {});
+      await turn();
+      expect(toasts.last, contains('失败'));
+      expect(toasts.last, isNot(contains('秘密')));
+    });
+
+    test('接口版本低：没有这些', () {
+      start(
+        'mosaic.toast(typeof mosaic.pickFile + typeof mosaic.images);',
+        api: 2,
+      );
+      expect(toasts, ['undefinedundefined']);
+    });
+  });
+
+  group('图片', () {
+    const js =
+        'mosaic.on("pick", async () => {\n'
+        '  try { mosaic.toast("得到 " + typeof (await mosaic.images.pick())); }\n'
+        '  catch (e) { mosaic.toast("失败：" + e.message); }\n'
+        '});\n'
+        'mosaic.on("list", async () => mosaic.toast("有 " + (await mosaic.images.list()).length));\n'
+        'mosaic.on("remove", async (a) => { await mosaic.images.remove(a.id); mosaic.toast("删了"); });';
+
+    Future<void> settled() =>
+        Future<void>.delayed(const Duration(milliseconds: 250));
+
+    test('存缩小的副本，只给 id', () async {
+      pick = () async => fileOf(await makePng(3000, 1500), name: '照片.png');
+      final i = files(js)..dispatch('pick', {});
+      // 大图缩小要一会儿
+      for (var n = 0; n < 50 && toasts.isEmpty; n++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      expect(toasts, ['得到 string']);
+      expect(asked.single.$2, isTrue);
+      final ids = await i.images.list();
+      final saved = await i.images.file(ids.single)!.readAsBytes();
+      expect(await sizeOf(saved), (PluginImages.maxSide, 600));
+      i.dispatch('list', {});
+      await settled();
+      i.dispatch('remove', {'id': ids.single});
+      await settled();
+      expect(toasts.skip(1), ['有 1', '删了']);
+      expect(await i.images.list(), isEmpty);
+    });
+
+    test('不是图片、太大、没有权限', () async {
+      pick = () async => fileOf(utf8.encode('不是图片'));
+      final i = files(js)..dispatch('pick', {});
+      await settled();
+      expect(toasts.last, contains('打不开'));
+      pick = () async => fileOf([1], size: PluginInstance.maxImageBytes + 1);
+      i.dispatch('pick', {});
+      await settled();
+      expect(toasts.last, contains('太大'));
+      expect(await i.images.list(), isEmpty);
+      // 不留下写到一半的
+      final left = Directory('${dir.path}/images');
+      expect(
+        left.existsSync() ? left.listSync() : const <FileSystemEntity>[],
+        isEmpty,
+      );
+
+      files(js, permissions: []).dispatch('pick', {});
+      await settled();
+      expect(toasts.last, contains('「pickFile」'));
+      expect(asked, hasLength(2));
+    });
+
+    test('选的时候插件关掉了：不留下图片', () async {
+      final gate = Completer<PickedPluginFile?>();
+      pick = () => gate.future;
+      final i = files(js)..dispatch('pick', {});
+      await turn();
+      i.dispose();
+      gate.complete(fileOf(await makePng(10, 10)));
+      await settled();
+      expect(await i.images.list(), isEmpty);
+    });
+
+    test('id 拼不出别处的路径：读不到、删不掉', () async {
+      final secret = File('${dir.path}/secret.png')..writeAsBytesSync([1]);
+      final i = files(js);
+      for (final id in [
+        '../secret',
+        r'..\secret',
+        '/etc/passwd',
+        '',
+        '.',
+        'a' * 36 + '/../../secret',
+      ]) {
+        expect(i.images.file(id), isNull, reason: id);
+        i.dispatch('remove', {'id': id});
+      }
+      await settled();
+      expect(secret.existsSync(), isTrue);
+      expect(await i.images.list(), isEmpty);
+    });
+
+    test('脚本拿不到图片内容', () async {
+      files('mosaic.toast(Object.keys(mosaic.images).sort().join());');
+      expect(toasts, ['list,pick,remove']);
     });
   });
 
@@ -425,6 +689,7 @@ void _tests() {
         manifest: p.manifest,
         services: i.services,
         settings: i.settings,
+        images: i.images,
         log: i.log,
       );
       addTearDown(broken.dispose);

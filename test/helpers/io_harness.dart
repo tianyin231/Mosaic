@@ -22,3 +22,23 @@ Future<void> settleManyIo(WidgetTester tester, {int rounds = 80}) async {
   }
   await tester.pumpAndSettle();
 }
+
+/// 等到界面上出现 [finder]，最多 [timeout]（真的时间）。步数、快慢说不准的事用它：
+/// 既放行真的读写，也推进假时钟（脚本插件的 Promise 靠定时器一步步走）。到时间还没有就失败。
+Future<void> waitFor(
+  WidgetTester tester,
+  Finder finder, {
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final sw = Stopwatch()..start();
+  while (finder.evaluate().isEmpty) {
+    if (sw.elapsed > timeout) {
+      throw TestFailure('等了 ${timeout.inSeconds} 秒也没有出现：$finder');
+    }
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+  await tester.pumpAndSettle();
+}

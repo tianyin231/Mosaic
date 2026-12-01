@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:mosaic/app/plugins/engine/js_engine.dart';
 import 'package:mosaic/app/plugins/plugin_fetch.dart';
+import 'package:mosaic/app/plugins/plugin_files.dart';
 import 'package:mosaic/app/plugins/plugin_instance.dart';
 import 'package:mosaic/app/plugins/plugin_manifest.dart';
 import 'package:mosaic/app/plugins/plugin_module.dart';
@@ -64,6 +65,7 @@ class InstalledPluginsController extends Notifier<List<PluginModule>> {
       fetch: ref.read(pluginFetcherProvider),
       toast: ref.read(pluginToastProvider),
       copy: ref.read(pluginCopyProvider),
+      pickFile: ref.read(pluginFilePickerProvider),
     );
     final taken = {for (final m in ref.read(nativeModulesProvider)) m.id};
     final modules = <PluginModule>[];

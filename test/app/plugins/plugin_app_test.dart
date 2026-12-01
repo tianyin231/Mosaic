@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
@@ -11,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mosaic/app/app.dart';
 import 'package:mosaic/app/commands/command_palette.dart';
 import 'package:mosaic/app/plugins/installed_plugins.dart';
+import 'package:mosaic/app/plugins/plugin_files.dart';
 import 'package:mosaic/app/plugins/plugin_manifest.dart';
 import 'package:mosaic/app/plugins/plugin_package.dart';
 import 'package:mosaic/app/plugins/plugin_store.dart';
@@ -26,6 +28,7 @@ import 'package:mosaic/modules/settings/settings_module.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_module.dart';
+import '../../helpers/images.dart';
 import '../../helpers/io_harness.dart';
 import '../../helpers/js_engine.dart';
 import '../../helpers/plugins.dart';
@@ -262,6 +265,87 @@ void main() {
     variant: desktop,
     skip: skipWithoutJsEngine != null,
   );
+
+  group('选文件的例子', () {
+    Future<PluginPackage> example(WidgetTester tester, String name) async =>
+        (await tester.runAsync(
+          () => PluginPackage.fromDirectory(
+            Directory('docs/plugins/examples/$name'),
+            pluginL10n,
+          ),
+        ))!;
+
+    testWidgets('相框：添加、首页显示、点一下换、删掉；手机上也能排下', (tester) async {
+      final photo = (await tester.runAsync(() => makePng(600, 300)))!;
+      final c = await pumpApp(
+        tester,
+        installed: [await example(tester, 'photos')],
+        overrides: [
+          pluginFilePickerProvider.overrideWithValue(
+            ({required title, required image, types = const []}) async =>
+                PickedPluginFile(
+                  name: '照片.png',
+                  length: photo.length,
+                  read: () async => photo,
+                ),
+          ),
+        ],
+      );
+      expect(find.text('还没有照片，打开「相框」添加'), findsOneWidget);
+      await go(tester, c, '/photos');
+      expect(find.text('删掉选中的'), findsNothing);
+      for (var n = 1; n <= 2; n++) {
+        await tester.tap(find.text('添加照片'));
+        await waitFor(tester, find.text('$n 张，点一张放到首页'));
+      }
+      expect(find.byType(Image), findsNWidgets(2));
+      expect(find.text('在首页'), findsOneWidget);
+      final first = settings.get('photos.data.current');
+
+      await go(tester, c, '/home');
+      expect(find.byType(Image), findsOneWidget);
+      await tester.tap(find.byType(Image));
+      await settleManyIo(tester);
+      expect(settings.get('photos.data.current'), isNot(first));
+
+      await go(tester, c, '/photos');
+      tester.view.physicalSize =
+          const Size(360, 640) * tester.view.devicePixelRatio;
+      await settleManyIo(tester);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('删掉选中的'));
+      await waitFor(tester, find.text('1 张，点一张放到首页'));
+      expect(find.text('插件出错了'), findsNothing);
+    }, variant: desktop);
+
+    testWidgets('字数统计：选文件、数、取消', (tester) async {
+      PickedPluginFile? next;
+      final c = await pumpApp(
+        tester,
+        installed: [await example(tester, 'wordcount')],
+        overrides: [
+          pluginFilePickerProvider.overrideWithValue(
+            ({required title, required image, types = const []}) async => next,
+          ),
+        ],
+      );
+      await go(tester, c, '/wordcount');
+      await tester.tap(find.text('选一个文件'));
+      await settleManyIo(tester);
+      expect(find.text('还没选文件'), findsOneWidget);
+      final text = utf8.encode('你好 hello\n再见');
+      next = PickedPluginFile(
+        name: '笔记.md',
+        length: text.length,
+        read: () async => text,
+      );
+      await tester.tap(find.text('选一个文件'));
+      await waitFor(tester, find.text('笔记.md'));
+      expect(find.text('4'), findsOneWidget); // 汉字
+      expect(find.text('11'), findsOneWidget); // 全部字符
+      expect(find.text('插件出错了'), findsNothing);
+    }, variant: desktop);
+  }, skip: skipWithoutJsEngine);
 
   group('几个插件', () {
     testWidgets('切来切去页面都留着，侧栏选中的是对的', (tester) async {

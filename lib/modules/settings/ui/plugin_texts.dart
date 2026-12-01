@@ -44,6 +44,10 @@ PluginText pluginPermissionText(
       label: l10n.settings_permissionClipboardWrite,
       description: l10n.settings_permissionClipboardWriteDescription,
     ),
+    PluginPermission.pickFile => (
+      label: l10n.settings_permissionPickFile,
+      description: l10n.settings_permissionPickFileDescription,
+    ),
   };
 }
 

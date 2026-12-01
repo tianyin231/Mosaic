@@ -43,6 +43,7 @@ widget Header = Row(children: [ Label(text: "可以拆成自己的小组件") ])
 | `ProgressBar` | **第 2 版。** `value`（0–1）、`label`（读屏读的名字）。横着占满，放在 `Row` 里要包 `Expanded` |
 | `ProgressRing` | **第 2 版。** `value`（0–1）、`size`（外圈直径，默认 160）、`label`、`child`（放在中间） |
 | `Grid` | **第 2 版。** `minItemWidth`（每格至少多宽，默认 140）、`gap`（同 `Gap` 的 `size`）、`children`。自动分列、一行等高；不滚动，适合几十个以内 |
+| `LocalImage` | **第 3 版。** 用户选给这个插件的图片。`image`（`mosaic.images.pick()` 给的 id）、`fit`（`cover` 铺满，默认 / `contain` 完整显示）、`width`、`height`、`label`（读屏读的名字，没有就不读）。圆角；没有这张图时显示图标。要能点，外面包 `GestureDetector` |
 
 `TextField` 自己记着正在输入的文字，`value` 变了才会换掉。要在提交后清空：`onChanged` 时记下文字并 `setState`，提交后设成 `""`。
 
@@ -57,7 +58,7 @@ rfw 2.0.0 自带的排版组件，参数名和 Flutter 的一样，枚举写成�
 
 **去掉的三个：**
 
-- `Image`、`Container`：能自己去网上拿图片，会绕过联网权限
+- `Image`、`Container`：能自己去网上拿图片，会绕过联网权限。本地图片用 `LocalImage`
 - `Icon`：和 mosaic 的 `Icon` 重名。rfw 按 import 的先后找组件，不去掉的话 `import core;` 写在前面时用到的是 core 的那个，`name` 参数不起作用
 
 注意：`PageFrame` 已经能滚动，里面不要再放会撑满的 `ListView` / `Expanded`（竖直方向），列表用 `...for` 展开。

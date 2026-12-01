@@ -1,0 +1,11 @@
+{
+  "api": 3,
+  "id": "wordcount",
+  "name": "字数统计",
+  "version": "0.1.0",
+  "author": "Mosaic",
+  "description": "选一个文本文件，数字数。演示：选文件、读文件、复制",
+  "icon": "file",
+  "permissions": ["pickFile", "clipboardWrite"],
+  "page": true
+}

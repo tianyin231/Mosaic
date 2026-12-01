@@ -63,6 +63,18 @@ void main() {
       '自己套了自己',
     );
 
+    test('每个新组件都写了从第几版有，而且真的有', () {
+      for (final MapEntry(key: name, value: since)
+          in pluginWidgetSince.entries) {
+        expect(pluginMosaicWidgets().widgets, contains(name));
+        expect(since, inInclusiveRange(2, PluginManifest.supportedApi));
+      }
+    });
+    rejects(
+      '接口版本 1 用第 3 版的组件 LocalImage',
+      'import mosaic; widget Page = LocalImage();',
+      '「LocalImage」要用第 3 版接口',
+    );
     for (final name in ['ProgressBar', 'ProgressRing', 'Grid']) {
       rejects(
         '接口版本 1 用第 2 版的组件 $name',

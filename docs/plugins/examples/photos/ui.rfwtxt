@@ -1,0 +1,40 @@
+import core;
+import mosaic;
+
+widget HomeWidget = switch data.empty {
+  true: Label(text: "还没有照片，打开「相框」添加", tone: "secondary"),
+  default: GestureDetector(
+    onTap: event "next" {},
+    child: LocalImage(image: data.current, height: 200.0, label: "相框里的照片"),
+  ),
+};
+
+widget Page = PageFrame(
+  title: "相框",
+  child: Column(
+    crossAxisAlignment: "stretch",
+    children: [
+      Wrap(spacing: 8.0, runSpacing: 8.0, children: [
+        Button(label: "添加照片", icon: "plus", primary: true, onPressed: event "add" {}),
+        ...for item in data.removable:
+          Button(label: "删掉选中的", icon: "trash", onPressed: event "remove" {}),
+      ]),
+      Gap(size: "sm"),
+      Label(text: data.hint, style: "caption", tone: "secondary"),
+      Gap(size: "lg"),
+      Grid(minItemWidth: 140.0, gap: "md", children: [
+        ...for photo in data.photos:
+          GestureDetector(
+            onTap: event "select" { id: photo.id },
+            child: Column(
+              crossAxisAlignment: "stretch",
+              children: [
+                LocalImage(image: photo.id, height: 120.0),
+                Label(text: photo.mark, style: "caption", tone: "accent", align: "center"),
+              ],
+            ),
+          ),
+      ]),
+    ],
+  ),
+);

@@ -13,6 +13,8 @@
 | `mosaic.log(…)` | — | 写日志 |
 | `setTimeout` / `setInterval` / `clearTimeout` / `clearInterval` | `timer` | **第 2 版。** 定时器 |
 | `mosaic.copy(文字)` | `clipboardWrite` | **第 2 版。** 复制 |
+| `mosaic.pickFile(选项)` | `pickFile` | **第 3 版。** 让用户选一个文本文件 |
+| `mosaic.images.pick()` / `.list()` / `.remove(id)` | `pickFile` | **第 3 版。** 让用户选图片，存起来显示 |
 
 ## mosaic.setState(对象)
 
@@ -72,6 +74,34 @@ try {
 
 把文字放进剪贴板，成功返回 `true`。**要在用户点了之后 5 秒以内**（点按钮、执行命令都算），所以可以先 `await mosaic.fetch(…)` 再复制；在后台、定时器里自己复制不行。最多 10 万字。不会自动提示，要的话自己 `toast`。
 
+## mosaic.pickFile(选项)（第 3 版）
+
+```js
+mosaic.on("open", async () => {
+  try {
+    const file = await mosaic.pickFile({ types: ["txt", "md"] });   // types 可以不写
+    if (!file) return;                  // 用户取消了
+    const text = await file.text();     // file.name 名字、file.size 字节数
+  } catch (e) {
+    mosaic.toast(e.message);
+  }
+});
+```
+
+弹系统的选择框，用户选了才给。要在用户点了之后 5 秒内调用，一次只能有一个选择框。`text()` 最大 5 MB，自动认 UTF-8 / UTF-16 / GBK，二进制文件抛 `Error`。
+`file` 只在插件这次运行时有效，**要留的内容自己存进 `storage`**；最多记着最近选的 20 个。
+
+## mosaic.images（第 3 版）
+
+```js
+const id = await mosaic.images.pick();      // 用户选一张；取消是 null
+const ids = await mosaic.images.list();     // 存着的全部 id，先选的在前
+await mosaic.images.remove(id);
+```
+
+选的图片缩小（最长边 1200）存一份副本，原图不动、以后删了也还能显示。界面里用 `LocalImage(image: id)`。
+脚本**只有 id，拿不到图片内容**。最多 60 张，一张最大 30 MB。插件卸载时选「连数据一起删」会一起删掉。
+
 ## 出错
 
 - `on` / `onCommand` 的函数抛出的错误、`async` 函数里没接住的错误，都会显示在插件界面下面
@@ -90,4 +120,4 @@ try {
 
 ## 还没有的
 
-读文件、本地图片（P4-4b）、播放控制、通知（P4-4c）以后开放，那时接口版本再加 1。
+播放控制、通知（P4-4c）以后开放，那时接口版本再加 1。写文件暂时不做。
