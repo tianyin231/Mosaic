@@ -135,7 +135,7 @@ class MusicModule extends AppModule implements MusicLibraryOwner {
   /// 迷你播放条（P2-9）：电脑浮在内容区底部，手机和 Dock 合在一起。
   /// 上次关 App 时队列里有歌，就在启动后提前初始化，让播放条早点出来
   @override
-  ShellAccessory get shellAccessory => ShellAccessory(
+  late final ShellAccessory shellAccessory = ShellAccessory(
     visible: musicBarVisibleProvider,
     build: (context, slot) => MusicPlayerBar(slot: slot),
     initEarly: (context) =>

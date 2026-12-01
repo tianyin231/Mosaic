@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/app/app.dart';
+import 'package:mosaic/app/plugins/installed_plugins.dart';
 import 'package:mosaic/app/router.dart';
 import 'package:mosaic/app/shell/dock.dart';
 import 'package:mosaic/app/shell/side_nav.dart';
@@ -32,6 +33,7 @@ import 'package:mosaic/modules/settings/settings_module.dart';
 import '../../../helpers/app_harness.dart';
 import '../../../helpers/fake_media.dart';
 import '../../../helpers/io_harness.dart';
+import '../../../helpers/plugins.dart';
 import '../music_test_helpers.dart';
 
 class _Granted implements AudioAccessService {
@@ -382,6 +384,25 @@ void main() {
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   group('迷你播放条在外壳里（P2-9）', () {
+    testWidgets('放歌时装一个脚本插件：接着放，播放条不重建', (tester) async {
+      final container = await pumpLibrary(tester);
+      await tester.tap(find.text('c'));
+      await tester.pump(kDoubleTapMinTime);
+      await tester.tap(find.text('c'));
+      await settleIo(tester);
+      final bar = tester.element(find.byType(MusicPlayerBar));
+      final calls = engine.calls.length;
+
+      unawaited(
+        container.read(pluginInstallerProvider).install(testPlugin('notes')),
+      );
+      await settleManyIo(tester);
+      expect(container.read(installedPluginsProvider), hasLength(1));
+      expect(tester.element(find.byType(MusicPlayerBar)), same(bar));
+      expect(inBar('c'), findsOneWidget);
+      expect(engine.calls.length, calls);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
     testWidgets('电脑：去了别的模块播放条还在；队列从右边滑出，侧栏不被盖住', (tester) async {
       final container = await pumpLibrary(tester);
       await tester.tap(find.text('c'));
