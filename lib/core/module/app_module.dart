@@ -96,7 +96,8 @@ abstract class AppModule {
   /// （判断办法：`AppLayout.navStyleFor(MediaQuery.sizeOf(context).width) != NavStyle.sidebar`）
   List<NavChild> navChildren(BuildContext context) => const [];
 
-  /// 外壳挂件（见 [ShellAccessory]）：放在所有页面上面的东西，比如音乐的迷你播放条。默认没有
+  /// 外壳挂件（见 [ShellAccessory]）：放在所有页面上面的东西，比如音乐的迷你播放条。默认没有。
+  /// **每次要返回同一个对象**：外壳用它判断「还是不是同一个挂件」，换了对象会重建并重新播放出现动画
   ShellAccessory? get shellAccessory => null;
 
   /// 命令面板里的命令（见 [AppCommand]），默认没有。只在模块打开着时出现；带快捷键的在整个 App 里都能用。

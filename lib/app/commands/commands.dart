@@ -24,9 +24,7 @@ List<AppCommand> collectCommands(BuildContext context, WidgetRef ref) {
         icon: m.icon,
         keywords: [m.id],
         shortcut: m.openShortcut,
-        run: (context) => context.go(
-          m.routes.whereType<GoRoute>().firstOrNull?.path ?? '/${m.id}',
-        ),
+        run: (context) => context.go(entryPathOf(m)),
       ),
     AppCommand(
       id: 'shell.toggleDark',

@@ -61,6 +61,7 @@
 - widget 测试用的是假时钟：**真的读写文件**（模块 init、读数据目录）不会自己完成，要用 `tester.runAsync` 放行，每一步读写放行一轮（用 `test/helpers/io_harness.dart` 的 `settleIo`）
 - **不要在 `tester.runAsync` 里 `await` 会用到「测试开始时就创建好的 Future」的代码**（比如 `PlaybackStore` 的保存队列）：那个 Future 属于假时钟，它后面的步骤要等 pump 才会执行，而 runAsync 里没人 pump，会一直卡住（测试看起来像死循环）。改成在外面 `unawaited(...)` 发起，再交替 `runAsync(短暂等待)` 和 `pump()`（例子：`test/modules/music/ui/playback_ui_test.dart` 的 `letIoRun`）
 - 用到播放器或系统媒体控制的测试：覆盖 `mediaPlayerFactoryProvider` 和 `mediaSessionProvider`，用 `test/helpers/fake_media.dart` 里不出声的 `FakeMediaPlayer` / `FakeMediaSession`（AI 端没有 libmpv）
+- 用到脚本插件引擎的测试：`skip: skipWithoutJsEngine`（`test/helpers/js_engine.dart`；AI 端由 check.sh 准备好库，Windows 上直接跑 `flutter test` 时没有库、自动跳过）。装插件有几十步文件读写，用 `settleManyIo`
 - 测试文件的位置和 `lib/` 对应：`lib/modules/music/domain/lrc_parser.dart` → `test/modules/music/domain/lrc_parser_test.dart`
 
 ## 7. 平台差异

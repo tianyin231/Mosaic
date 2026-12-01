@@ -247,6 +247,54 @@
       }
     }
   },
+  "shell_pluginHung": "插件卡住了，已经停下来",
+  "shell_pluginOutOfMemory": "插件用的内存太多，已经停下来",
+  "shell_pluginRestart": "重新启动",
+  "shell_pluginProblems": "插件出错了",
+  "shell_pluginNeedsPermission": "{what} 要先在 plugin.json 的 permissions 里声明「{permission}」",
+  "@shell_pluginNeedsPermission": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "permission": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginUnhandledEvent": "界面触发了「{name}」，但 main.js 里没有对应的 mosaic.on",
+  "@shell_pluginUnhandledEvent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginUnhandledCommand": "命令「{name}」在 main.js 里没有对应的 mosaic.onCommand",
+  "@shell_pluginUnhandledCommand": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginBadState": "mosaic.setState 的参数要是一个对象",
+  "shell_pluginNullInState": "mosaic.setState 的「{key}」里有 null 或 undefined，换成空文字、0 或空列表",
+  "@shell_pluginNullInState": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginBadUrl": "地址不对：{url}",
+  "@shell_pluginBadUrl": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
   "home_title": "首页",
   "home_description": "问候语和各个插件的小组件",
   "home_quickLaunch": "快捷入口",

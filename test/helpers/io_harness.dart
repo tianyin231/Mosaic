@@ -11,3 +11,14 @@ Future<void> settleIo(WidgetTester tester, {int rounds = 10}) async {
     await tester.pumpAndSettle();
   }
 }
+
+/// 一连串很多步的读写（装插件、读插件文件）：每一步都快，但步数多，所以等得短、轮数多。
+Future<void> settleManyIo(WidgetTester tester, {int rounds = 80}) async {
+  for (var i = 0; i < rounds; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 2)),
+    );
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}

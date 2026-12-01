@@ -46,19 +46,29 @@ class AppShell extends ConsumerWidget {
   /// 当前地址（侧栏的子入口靠它判断哪一项选中）
   final String location;
 
-  void _select(ShellDestination d) => navigationShell.goBranch(
-    d.branchIndex,
-    // 再点一次当前模块：回到这个模块的第一页
-    initialLocation: d.branchIndex == navigationShell.currentIndex,
-  );
+  void _select(BuildContext context, ShellDestination d) {
+    final path = d.scriptPath;
+    if (path != null) {
+      context.go(path);
+      return;
+    }
+    navigationShell.goBranch(
+      d.branchIndex,
+      // 再点一次当前模块：回到这个模块的第一页
+      initialLocation: d.branchIndex == navigationShell.currentIndex,
+    );
+  }
+
+  bool _isCurrent(ShellDestination d) =>
+      d.branchIndex == navigationShell.currentIndex &&
+      (d.scriptPath == null || d.scriptPath == location);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
     final destinations = shellDestinations(context, ref);
-    final current = destinations
-        .where((d) => d.branchIndex == navigationShell.currentIndex)
-        .firstOrNull;
+    final current = destinations.where(_isCurrent).firstOrNull;
+    void select(ShellDestination d) => _select(context, d);
     final accessory = ref.watch(activeShellAccessoryProvider);
 
     // 最底层是「窗口」（DESIGN.md 7.1）：有背景图就画背景图；窗口能透出桌面（云母、亚克力、透明）时
@@ -72,7 +82,7 @@ class AppShell extends ConsumerWidget {
             final dock = _DockLayout(
               destinations: destinations,
               current: current,
-              onSelect: _select,
+              onSelect: select,
               accessory: accessory,
               child: navigationShell,
             );
@@ -97,7 +107,7 @@ class AppShell extends ConsumerWidget {
                 Sidebar(
                   destinations: destinations,
                   current: current,
-                  onSelect: _select,
+                  onSelect: select,
                   location: location,
                   onSelectChild: (child) => context.go(child.location),
                 )
@@ -105,7 +115,7 @@ class AppShell extends ConsumerWidget {
                 NavRail(
                   destinations: destinations,
                   current: current,
-                  onSelect: _select,
+                  onSelect: select,
                 ),
               SizedBox(width: 1, child: ColoredBox(color: t.colors.separator)),
               Expanded(

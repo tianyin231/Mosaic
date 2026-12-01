@@ -16,7 +16,7 @@ app/       外壳：负责组装一切，是唯一知道「都有哪些模块」
 一个文件夹（`plugin.json` + `ui.rfwtxt` + `main.js`），放在 `<应用数据目录>/plugins/<id>/`，运行时由 App 解释执行
 （界面：rfw + 我们的组件库；逻辑：QuickJS，只能通过 `mosaic` 接口调用 App，接口检查权限）。
 脚本插件被包装成普通模块（`PluginModule`），和原生插件走同一套挂载点（第 4 节），在 App 里是同一个体系。
-接口文档（插件格式、组件、JS 接口、权限、接口版本）在 `docs/plugins/`；验证版代码在 tag `archive/spike-plugins`，P4-2 整理进主线。
+接口文档（插件格式、组件、JS 接口、权限、接口版本）在 `docs/plugins/`，宿主的代码在 `lib/app/plugins/`（第 6 节末尾、ADR-0015）。
 
 ## 2. 目录结构
 
@@ -26,6 +26,7 @@ lib/
   app/
     app.dart                根组件：主题、路由、全局快捷键
     commands/               命令面板（command_palette）、汇总命令（commands）、全局快捷键（global_shortcuts）
+    plugins/                脚本插件的宿主（P4-2）：说明和界面的检查、存放、JS 引擎 engine/、运行实例、包装成模块、装 / 换 / 卸
     router.dart             把各个模块的路由组装进 go_router
     module_list.dart        内置模块清单（唯一 import 各个模块的地方）
     shell/                  外壳：app_shell（按宽度选布局）、side_nav（侧栏）、dock、branch_switcher（模块切换动画）、module_gate、
@@ -195,10 +196,18 @@ class ModuleContext {
 - 用 go_router，路由由模块清单生成（`app/router.dart` 的 `routerProvider`）
 - 每个模块的路由外面包一层 ShellRoute + `ModuleGate`：先初始化模块再显示页面；初始化失败显示「重试」
 - 打开 `/`、被关掉的模块、不认识的地址都重定向到导航里的第一个模块（一般是首页；`redirect` + 开关变化时 `refreshListenable` 触发重新检查）
-- 外壳用 `StatefulShellRoute`：每个有页面的模块（包括首页）各是一个分支（`shellBranchIdsProvider` 决定顺序，**包括被关掉的模块**，这样分支编号不会变），切走再切回来页面状态不丢
+- 外壳用 `StatefulShellRoute`：每个有页面的模块（包括首页）各是一个分支（原生插件，`shellBranchIdsProvider` 决定顺序，**包括被关掉的模块**，这样分支编号不会变），切走再切回来页面状态不丢
+- **脚本插件共用最后一个分支**（`scriptBranchId`，路由 `/:pluginId`）：分支数量在运行中不能变，变了要重建整个路由、丢掉所有页面的状态（ADR-0015）。分支里 `PluginPages` 给每个打开过的插件留一页；导航点脚本插件用 `context.go`，不用 `goBranch`
 - 分支第一次被打开时才创建（所以模块也是那时才初始化）；被关掉的模块，它的分支页面直接销毁
 - 导航入口（`navModulesProvider` / `shellDestinations`）= 固定在最上面的（首页）+ 打开着的模块（按用户顺序）+ 固定在最下面的（设置）；再点一次当前模块回到它的第一页
 - 路由前缀统一是 `/<模块id>`，比如 `/music/album/:albumId`
+
+**脚本插件的宿主（P4-2，`lib/app/plugins/`）：**
+
+- 注册表会变：`moduleRegistryProvider` = `nativeModulesProvider`（编译进来的）+ `installedPluginsProvider`（装好的）。**路由、模块运行时不能 watch 它**（会重建，音乐会停、页面状态会丢），用到时再 `read`
+- `installedPluginsProvider` 只管「现在有哪些」；装、换、卸、重启在 `pluginInstallerProvider`（要用模块运行时，放一起会循环依赖）
+- 一次装插件：检查（`PluginPackage.parse`）→ 写文件（先临时文件夹再换）→ 释放旧的 → 换掉模块对象 → `invalidate(moduleReadyProvider(id))`
+- `PluginInstance`：rfw 的 `Runtime` + `JsEngine`。脚本只能通过 `_onMessage` 一个口子调用 App，权限都在那里检查。出错记在 `PluginStatus`，界面（`PluginView`）显示
 - 用哪种导航按**窗口宽度**决定（断点见 DESIGN.md），不按平台决定
 
 ## 7. 数据存储

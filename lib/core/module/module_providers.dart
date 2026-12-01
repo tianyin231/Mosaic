@@ -31,7 +31,7 @@ final enabledModulesProvider = Provider<List<AppModule>>((ref) {
 /// 模块运行时：懒初始化；模块被关掉时自动释放；App 退出时全部释放。
 final moduleRuntimeProvider = Provider<ModuleRuntime>((ref) {
   final runtime = ModuleRuntime(
-    registry: ref.watch(moduleRegistryProvider),
+    registry: () => ref.read(moduleRegistryProvider),
     contextFor: (id) => ref.read(moduleContextProvider(id)),
   );
   ref.listen(moduleLayoutProvider, (previous, next) {

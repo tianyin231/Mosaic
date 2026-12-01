@@ -37,8 +37,19 @@ class PluginStore {
 
   String _path(String name) => '${root.path}${Platform.pathSeparator}$name';
 
-  /// 读出所有装好的插件，按 id 排。读不出来的跳过并记日志，不影响别的
+  /// 读出所有装好的插件，按 id 排。读不出来的跳过并记日志，不影响别的。
+  ///
+  /// 启动时调用，**不抛异常**：插件文件夹有问题时当作没有插件，App 照常启动
   Future<List<InstalledPlugin>> loadAll(AppLocalizations l10n) async {
+    try {
+      return await _loadAll(l10n);
+    } on Object catch (e, s) {
+      _log.severe('插件文件夹读不出来', e, s);
+      return const [];
+    }
+  }
+
+  Future<List<InstalledPlugin>> _loadAll(AppLocalizations l10n) async {
     if (!await root.exists()) return const [];
     await _cleanUp();
     final out = <InstalledPlugin>[];

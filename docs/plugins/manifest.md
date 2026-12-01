@@ -29,8 +29,9 @@
 - `id` 格式不对、和原生插件重名，或者是保留字（`shell`、`app`、`core`、`design`、`common`、`l10n`）
 - `api` 比 App 支持的高
 - `permissions` 里有不认识的权限
-- `page` 是 `true` 但 `ui.rfwtxt` 里没有 `Page`；写了 `homeWidget` 但没有 `HomeWidget`
-- `ui.rfwtxt` 语法不对（带上行号）
+- `page` 是 `true` 但 `ui.rfwtxt` 里没有 `Page`；写了 `homeWidget` 但没有 `HomeWidget`；这两样都要有 `ui.rfwtxt`
+- `ui.rfwtxt` 语法不对（带上行号）、用了没有的组件、组件自己套自己、import 了 `core` 和 `mosaic` 以外的
+- `version` 不是 `数字.数字.数字`；命令 `id` 重复；`homeWidget.size` 不是 `small` / `wide`
 
 不认识的字段直接忽略。同一个 `id` 已经装了：当作更新，数据保留（P4-3）。
 

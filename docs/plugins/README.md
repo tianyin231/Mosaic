@@ -1,7 +1,8 @@
 # 写一个 Mosaic 插件
 
-> **接口版本 1。** 这里是脚本插件的正式接口说明（P4-1 定的）。App 里的实现从 P4-2 开始做，
-> **现在的 App 还不能导入插件**。背景和取舍见 [ADR-0014](../decisions/0014-plugins.md)。
+> **接口版本 1。** 这里是脚本插件的正式接口说明（P4-1 定的，P4-2 做进了 App）。
+> 现在只能在调试版的开发页面装：设置 →「关于」→「插件实验室」；正式的导入在 P4-3。
+> 背景和取舍见 [ADR-0014](../decisions/0014-plugins.md)、[ADR-0015](../decisions/0015-plugin-host.md)。
 
 Mosaic 里一切皆插件，分两种，在 App 里是同一个体系（同样的挂载点、同一个插件管理页）：
 
@@ -19,7 +20,7 @@ Mosaic 里一切皆插件，分两种，在 App 里是同一个体系（同样�
 ```
 counter/
   plugin.json   说明：名字、图标、权限、放在哪里（页面 / 首页小组件 / 命令）—— 见 manifest.md
-  ui.rfwtxt     界面：用 rfw 文本格式描述，组件是 Mosaic 自己的，样子和 App 一致 —— 见 ui.md
+  ui.rfwtxt     界面：用 rfw 文本格式描述，组件是 Mosaic 自己的，样子和 App 一致 —— 见 ui.md（只有命令、没有界面的插件可以没有）
   main.js       逻辑：普通的 JavaScript（QuickJS 运行），可以没有 —— 见 api.md
 ```
 
@@ -106,7 +107,8 @@ render();   // 第一次要自己画一遍，不然界面里的 data.count 是�
 - 插件**第一次真正用到时**才加载（打开它的页面、首页要显示它的小组件、执行它的命令），和原生插件一样
 - 加载后一直在，切走再回来变量还在；**插件被关掉、App 退出后变量就没了**，要留的东西存进 `mosaic.storage`
 - 一个插件一个独立的 JS 环境，插件之间互相看不到
-- 没有 `window`、`document`、`fetch`、`XMLHttpRequest`、`require`，也不能 `import` 别的文件；能用的就是 JavaScript 语言本身加 [api.md](api.md) 里的 `mosaic`
+- 没有 `window`、`document`、`fetch`、`XMLHttpRequest`、`setTimeout`、`URL`、`require`，也不能 `import` 别的文件；能用的就是 JavaScript 语言本身加 [api.md](api.md) 里的 `mosaic` 和 `console.log`
+- 装、换新版本、卸载都**马上生效，不用重启**；换新版本时脚本重新跑，存的数据保留
 - 脚本或界面出错时，错误显示在插件界面下面（红字），App 和别的插件不受影响
 
 ## 接口版本

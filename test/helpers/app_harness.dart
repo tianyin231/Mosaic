@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:mosaic/app/plugins/installed_plugins.dart';
+import 'package:mosaic/app/plugins/plugin_store.dart';
 import 'package:mosaic/app/shell/branch_switcher.dart';
 import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/core/module/module_registry.dart';
@@ -15,17 +17,23 @@ import 'package:mosaic/modules/home/home_module.dart';
 
 /// 测试用的启动配置：内存里的设置、临时数据目录、给定的模块清单（默认只有首页）。
 ///
+/// 要测脚本插件：[plugins] 是启动时就装好的；装、卸用 `installedPluginsProvider`（存在临时目录里）。
 /// 临时目录在测试结束后自动删除。
 List<Override> testAppOverrides({
   List<AppModule> modules = const [HomeModule()],
   KeyValueStore? store,
+  List<InstalledPlugin> plugins = const [],
 }) {
   final root = Directory.systemTemp.createTempSync('mosaic_test_');
   addTearDown(() => root.deleteSync(recursive: true));
+  final paths = AppPaths(root);
   return [
     keyValueStoreProvider.overrideWithValue(store ?? MemoryKeyValueStore()),
-    appPathsProvider.overrideWithValue(AppPaths(root)),
-    moduleRegistryProvider.overrideWithValue(ModuleRegistry(modules)),
+    appPathsProvider.overrideWithValue(paths),
+    nativeModulesProvider.overrideWithValue(modules),
+    pluginStoreProvider.overrideWithValue(PluginStore(paths.pluginsDir)),
+    initialPluginsProvider.overrideWithValue(plugins),
+    moduleRegistryProvider.overrideWith(buildModuleRegistry),
   ];
 }
 

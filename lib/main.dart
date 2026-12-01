@@ -5,7 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mosaic/app/app.dart';
 import 'package:mosaic/app/dev/gallery_page.dart';
 import 'package:mosaic/app/dev/media_lab_page.dart';
+import 'package:mosaic/app/dev/plugin_lab_page.dart';
 import 'package:mosaic/app/module_list.dart';
+import 'package:mosaic/app/plugins/installed_plugins.dart';
+import 'package:mosaic/app/plugins/plugin_store.dart';
 import 'package:mosaic/core/dev/dev_tools.dart';
 import 'package:mosaic/core/log/log.dart';
 import 'package:mosaic/core/module/module_registry.dart';
@@ -27,15 +30,17 @@ Future<void> main() async {
   setupLogging();
   registerFontLicenses();
 
-  // 启动前准备好：设置（一次性读进内存）、数据目录、模块清单
+  // 启动前准备好：设置（一次性读进内存）、数据目录、装好的脚本插件（只读说明，界面和脚本用到时再读）
   final store = await SharedPrefsKeyValueStore.open();
   final paths = await AppPaths.resolve();
-  final registry = ModuleRegistry(builtInModules());
+  final pluginStore = PluginStore(paths.pluginsDir);
+  final l10n = lookupAppLocalizations(appSupportedLocales.first);
+  // 不等它：和下面的窗口、媒体一起准备
+  final loadingPlugins = pluginStore.loadAll(l10n);
 
   // 播放引擎和系统媒体控制（ADR-0009）：不等系统那边准备好，播放器内核用到时才加载
   final media = MediaBackend.start(
-    notificationChannelName: lookupAppLocalizations(appSupportedLocales.first)
-        .shell_mediaChannelName,
+    notificationChannelName: l10n.shell_mediaChannelName,
   );
 
   // 电脑上：隐藏系统标题栏、恢复上次的窗口位置和大小，然后显示窗口
@@ -46,12 +51,16 @@ Future<void> main() async {
     );
   }
 
+  final plugins = await loadingPlugins;
   runApp(
     ProviderScope(
       overrides: [
         keyValueStoreProvider.overrideWithValue(store),
         appPathsProvider.overrideWithValue(paths),
-        moduleRegistryProvider.overrideWithValue(registry),
+        nativeModulesProvider.overrideWithValue(builtInModules()),
+        pluginStoreProvider.overrideWithValue(pluginStore),
+        initialPluginsProvider.overrideWithValue(plugins),
+        moduleRegistryProvider.overrideWith(buildModuleRegistry),
         desktopWindowProvider.overrideWithValue(window),
         mediaPlayerFactoryProvider.overrideWithValue(media.createPlayer),
         mediaSessionProvider.overrideWithValue(media.session),
@@ -61,6 +70,7 @@ Future<void> main() async {
           devToolsProvider.overrideWithValue([
             DevTool(label: '组件预览', builder: (_) => const GalleryPage()),
             DevTool(label: '媒体引擎', builder: (_) => const MediaLabPage()),
+            DevTool(label: '插件实验室', builder: (_) => const PluginLabPage()),
           ]),
       ],
       child: const MosaicApp(),

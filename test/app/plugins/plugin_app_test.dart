@@ -1,0 +1,411 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:mosaic/app/app.dart';
+import 'package:mosaic/app/commands/command_palette.dart';
+import 'package:mosaic/app/plugins/installed_plugins.dart';
+import 'package:mosaic/app/plugins/plugin_manifest.dart';
+import 'package:mosaic/app/plugins/plugin_package.dart';
+import 'package:mosaic/app/plugins/plugin_store.dart';
+import 'package:mosaic/app/plugins/plugin_view.dart';
+import 'package:mosaic/app/router.dart';
+import 'package:mosaic/app/shell/side_nav.dart';
+import 'package:mosaic/core/module/module_layout.dart';
+import 'package:mosaic/core/module/module_registry.dart';
+import 'package:mosaic/core/services/settings/key_value_store.dart';
+import 'package:mosaic/modules/home/home_module.dart';
+import 'package:mosaic/modules/settings/settings_module.dart';
+
+import '../../helpers/app_harness.dart';
+import '../../helpers/fake_module.dart';
+import '../../helpers/io_harness.dart';
+import '../../helpers/js_engine.dart';
+import '../../helpers/plugins.dart';
+
+/// 有输入框的原生页面：看装插件以后页面状态还在不在
+class _TextModule extends FakeModule {
+  _TextModule() : super('music');
+
+  @override
+  List<RouteBase> get routes => [
+    GoRoute(
+      path: '/music',
+      builder: (_, _) => const Material(child: TextField()),
+    ),
+  ];
+}
+
+/// 计数器：页面、小组件、命令、存储都用上
+PluginPackage _counter({
+  String version = '0.1.0',
+  String title = '计数',
+  String id = 'counter',
+}) => testPlugin(
+  id,
+  manifest: {
+    'name': title,
+    'version': version,
+    'permissions': ['storage'],
+    'homeWidget': {'title': '$title小组件'},
+    'commands': [
+      {'id': 'reset', 'title': '$title清零'},
+    ],
+  },
+  ui:
+      'import core; import mosaic;\n'
+      'widget Page = PageFrame(title: "$title的页面", child: Column(children: [\n'
+      '  Label(text: ["$id=", data.n]),\n'
+      '  Button(label: "$id加一", onPressed: event "add" {}),\n'
+      '  Button(label: "$id卡死", onPressed: event "loop" {}),\n'
+      ']));\n'
+      'widget HomeWidget = Label(text: ["小组件$id=", data.n]);',
+  js:
+      'let n = mosaic.storage.get("n") ?? 0;\n'
+      'const show = () => { mosaic.storage.set("n", n); mosaic.setState({ n }); };\n'
+      'mosaic.on("add", () => { n++; show(); });\n'
+      'mosaic.on("loop", () => { while (true) {} });\n'
+      'mosaic.onCommand("reset", () => { n = 0; show(); mosaic.toast("$title清零了"); });\n'
+      'show();',
+);
+
+void main() {
+  late _TextModule music;
+  late MemoryKeyValueStore settings;
+
+  setUp(() {
+    music = _TextModule();
+    settings = MemoryKeyValueStore();
+  });
+
+  Future<ProviderContainer> pumpApp(
+    WidgetTester tester, {
+    List<PluginPackage> installed = const [],
+    List<Override> overrides = const [],
+  }) async {
+    tester.view.physicalSize =
+        const Size(1280, 900) * tester.view.devicePixelRatio;
+    addTearDown(tester.view.resetPhysicalSize);
+    var plugins = const <InstalledPlugin>[];
+    if (installed.isNotEmpty) {
+      final dir = Directory.systemTemp.createTempSync('mosaic_installed_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final store = PluginStore(dir);
+      await tester.runAsync(() async {
+        for (final p in installed) {
+          await store.install(p);
+        }
+        plugins = await store.loadAll(pluginL10n);
+      });
+    }
+    final c = ProviderContainer(
+      overrides: [
+        ...testAppOverrides(
+          modules: [const HomeModule(), music, const SettingsModule()],
+          store: settings,
+          plugins: plugins,
+        ),
+        ...overrides,
+      ],
+    );
+    addTearDown(c.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: c, child: const MosaicApp()),
+    );
+    await settleManyIo(tester);
+    return c;
+  }
+
+  PluginInstaller installer(ProviderContainer c) =>
+      c.read(pluginInstallerProvider);
+
+  Future<void> install(
+    WidgetTester tester,
+    ProviderContainer c,
+    PluginPackage p,
+  ) async {
+    unawaited(installer(c).install(p));
+    await settleManyIo(tester);
+  }
+
+  Finder inSidebar(String text) =>
+      find.descendant(of: find.byType(Sidebar), matching: find.text(text));
+
+  Future<void> go(WidgetTester tester, ProviderContainer c, String path) async {
+    c.read(routerProvider).go(path);
+    await settleManyIo(tester);
+  }
+
+  String path(ProviderContainer c) =>
+      c.read(routerProvider).routerDelegate.currentConfiguration.uri.path;
+
+  final desktop = TargetPlatformVariant.only(TargetPlatform.windows);
+
+  group('装好马上能用', () {
+    testWidgets('侧栏、首页小组件、页面、命令都有；路由和原生模块不受影响', (tester) async {
+      final c = await pumpApp(tester);
+      final router = c.read(routerProvider);
+      await go(tester, c, '/music');
+      await tester.enterText(find.byType(EditableText).first, '没写完的字');
+      expect(music.initCount, 1);
+
+      await install(tester, c, _counter());
+      expect(inSidebar('计数'), findsOneWidget);
+      // 还在原来的页面上，写了一半的字还在，模块没有重来
+      expect(find.text('没写完的字'), findsOneWidget);
+      expect(c.read(routerProvider), same(router));
+      expect((music.initCount, music.disposeCount), (1, 0));
+
+      await tester.tap(inSidebar('计数'));
+      await settleManyIo(tester);
+      expect(path(c), '/counter');
+      expect(find.text('counter=0'), findsOneWidget);
+      await tester.tap(find.text('counter加一'));
+      await tester.pumpAndSettle();
+      expect(find.text('counter=1'), findsOneWidget);
+
+      await go(tester, c, '/home');
+      expect(find.text('小组件counter=1'), findsOneWidget);
+
+      await go(tester, c, '/music');
+      expect(find.text('没写完的字'), findsOneWidget);
+    }, variant: desktop);
+
+    testWidgets('命令面板里执行命令，弹轻提示', (tester) async {
+      final c = await pumpApp(tester);
+      await install(tester, c, _counter());
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(CommandPalette),
+          matching: find.byType(EditableText),
+        ),
+        '计数清零',
+      );
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('计数清零了'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+    }, variant: desktop);
+
+    testWidgets('启动时就装好的也一样', (tester) async {
+      final c = await pumpApp(tester, installed: [_counter()]);
+      expect(inSidebar('计数'), findsOneWidget);
+      expect(find.text('小组件counter=0'), findsOneWidget);
+      await go(tester, c, '/counter');
+      expect(find.text('计数的页面'), findsOneWidget);
+    }, variant: desktop);
+  }, skip: skipWithoutJsEngine);
+
+  group('几个插件', () {
+    testWidgets('切来切去页面都留着，侧栏选中的是对的', (tester) async {
+      final c = await pumpApp(
+        tester,
+        installed: [
+          _counter(),
+          _counter(id: 'other', title: '另一个'),
+        ],
+      );
+      await go(tester, c, '/counter');
+      await tester.tap(find.text('counter加一'));
+      await tester.pumpAndSettle();
+      final element = tester.element(find.text('counter=1'));
+
+      await tester.tap(inSidebar('另一个'));
+      await settleManyIo(tester);
+      expect(find.text('other=0'), findsOneWidget);
+      expect(find.text('counter=1'), findsNothing);
+      // 留着，只是不显示
+      expect(find.text('counter=1', skipOffstage: false), findsOneWidget);
+
+      await tester.tap(inSidebar('计数'));
+      await settleManyIo(tester);
+      expect(tester.element(find.text('counter=1')), same(element));
+      expect(path(c), '/counter');
+
+      // 去原生模块再回来也一样
+      await go(tester, c, '/music');
+      await go(tester, c, '/counter');
+      expect(tester.element(find.text('counter=1')), same(element));
+    }, variant: desktop);
+
+    testWidgets('关掉正在看的插件：回首页，页面销毁；存的数据还在', (tester) async {
+      final c = await pumpApp(tester, installed: [_counter()]);
+      await go(tester, c, '/counter');
+      await tester.tap(find.text('counter加一'));
+      await tester.pumpAndSettle();
+      await c.read(moduleLayoutProvider.notifier).setEnabled('counter', false);
+      await settleManyIo(tester);
+      expect(path(c), '/home');
+      expect(inSidebar('计数'), findsNothing);
+      expect(find.byType(PluginView, skipOffstage: false), findsNothing);
+
+      await c.read(moduleLayoutProvider.notifier).setEnabled('counter', true);
+      await settleManyIo(tester);
+      await go(tester, c, '/counter');
+      expect(find.text('counter=1'), findsOneWidget);
+    }, variant: desktop);
+  }, skip: skipWithoutJsEngine);
+
+  group('换版本和卸载', () {
+    testWidgets('正在看的插件换了新版本：马上是新的，数据还在', (tester) async {
+      final c = await pumpApp(tester);
+      await install(tester, c, _counter());
+      await go(tester, c, '/counter');
+      await tester.tap(find.text('counter加一'));
+      await tester.pumpAndSettle();
+
+      await install(tester, c, _counter(version: '0.2.0', title: '新计数'));
+      expect(path(c), '/counter');
+      expect(find.text('新计数的页面'), findsOneWidget);
+      expect(find.text('计数的页面', skipOffstage: false), findsNothing);
+      expect(find.text('counter=1'), findsOneWidget);
+      expect(inSidebar('新计数'), findsOneWidget);
+      expect(
+        c.read(moduleRegistryProvider).byId('counter')!.pluginInfo.version,
+        '0.2.0',
+      );
+    }, variant: desktop);
+
+    testWidgets('卸载正在看的插件：回首页，哪里都没有了，原生模块不受影响', (tester) async {
+      final c = await pumpApp(tester);
+      await install(tester, c, _counter());
+      await go(tester, c, '/music');
+      await go(tester, c, '/counter');
+      unawaited(installer(c).uninstall('counter'));
+      await settleManyIo(tester);
+      expect(path(c), '/home');
+      expect(inSidebar('计数'), findsNothing);
+      expect(find.byType(PluginView, skipOffstage: false), findsNothing);
+      expect((music.initCount, music.disposeCount), (1, 0));
+      final store = c.read(pluginStoreProvider);
+      expect(await tester.runAsync(() => store.loadAll(pluginL10n)), isEmpty);
+
+      // 再装回来
+      await install(tester, c, _counter());
+      await go(tester, c, '/counter');
+      expect(find.text('counter=0'), findsOneWidget);
+    }, variant: desktop);
+
+    testWidgets('隐藏着的、排过序的：装卸插件不影响原来的安排', (tester) async {
+      final c = await pumpApp(tester);
+      await c.read(moduleLayoutProvider.notifier).setHidden('music', true);
+      await install(tester, c, _counter());
+      expect(c.read(moduleLayoutProvider).hidden, {'music'});
+      expect(c.read(moduleLayoutProvider).order.last, 'counter');
+      unawaited(installer(c).uninstall('counter'));
+      await settleManyIo(tester);
+      expect(c.read(moduleLayoutProvider).hidden, {'music'});
+    }, variant: desktop);
+  }, skip: skipWithoutJsEngine);
+
+  group('重名', () {
+    testWidgets('和原生插件重名：不装，说清楚', (tester) async {
+      final c = await pumpApp(tester);
+      Object? error;
+      unawaited(
+        installer(c)
+            .install(testPlugin('music'))
+            .then((_) {}, onError: (Object e) => error = e),
+      );
+      await settleManyIo(tester);
+      expect(error, isA<PluginFormatException>());
+      expect('$error', contains('music'));
+      expect(c.read(installedPluginsProvider), isEmpty);
+      // 出错以后还能装别的
+      await install(tester, c, testPlugin('other'));
+      expect(c.read(installedPluginsProvider), hasLength(1));
+    }, variant: desktop);
+
+    testWidgets('装好的插件后来和原生插件重名：跳过它，App 照常启动', (tester) async {
+      final c = await pumpApp(
+        tester,
+        installed: [testPlugin('music'), testPlugin('notes')],
+      );
+      expect(
+        [for (final m in c.read(installedPluginsProvider)) m.id],
+        ['notes'],
+      );
+      expect(c.read(moduleRegistryProvider).byId('music'), same(music));
+    }, variant: desktop);
+  });
+
+  group('卡死', () {
+    testWidgets('页面上说明，别的照常；点「重新启动」恢复', (tester) async {
+      final c = await pumpApp(tester, installed: [_counter()]);
+      await go(tester, c, '/counter');
+      await tester.tap(find.text('counter加一'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('counter卡死'));
+      await tester.pumpAndSettle();
+      expect(find.text(pluginL10n.shell_pluginHung), findsOneWidget);
+      // 停下来了，点什么都没反应，也不会再卡
+      await tester.tap(find.text('counter加一'));
+      await tester.pumpAndSettle();
+      expect(find.text('counter=1'), findsOneWidget);
+
+      await go(tester, c, '/music');
+      expect(find.byType(TextField), findsOneWidget);
+      await go(tester, c, '/counter');
+      await tester.tap(find.text(pluginL10n.shell_pluginRestart));
+      await settleManyIo(tester);
+      expect(find.text(pluginL10n.shell_pluginHung), findsNothing);
+      await tester.tap(find.text('counter加一'));
+      await tester.pumpAndSettle();
+      expect(find.text('counter=2'), findsOneWidget);
+    }, variant: desktop);
+
+    testWidgets('脚本写错：错误显示出来，App 不崩', (tester) async {
+      await pumpApp(
+        tester,
+        installed: [
+          testPlugin(
+            'broken',
+            manifest: {
+              'homeWidget': {'title': '写错了'},
+            },
+            js: 'notDefined();',
+          ),
+        ],
+      );
+      expect(find.text(pluginL10n.shell_pluginProblems), findsOneWidget);
+      expect(find.textContaining('notDefined'), findsOneWidget);
+      expect(find.text('插件的小组件'), findsOneWidget);
+    }, variant: desktop);
+  }, skip: skipWithoutJsEngine);
+
+  testWidgets('手机：装好后 Dock 里有，打开能用', (tester) async {
+    final c = await pumpApp(tester, installed: [_counter()]);
+    tester.view.physicalSize =
+        const Size(390, 844) * tester.view.devicePixelRatio;
+    await settleManyIo(tester);
+    await go(tester, c, '/counter');
+    await tester.tap(find.text('counter加一'));
+    await tester.pumpAndSettle();
+    expect(find.text('counter=1'), findsOneWidget);
+    // Dock 放不下时在「更多」里，所以只看地址
+    expect(path(c), '/counter');
+  }, skip: skipWithoutJsEngine != null);
+
+  testWidgets('不认识的地址回首页', (tester) async {
+    final c = await pumpApp(tester);
+    await go(tester, c, '/nothere');
+    expect(path(c), '/home');
+    await go(tester, c, '/nothere/deep');
+    expect(path(c), '/home');
+  });
+}

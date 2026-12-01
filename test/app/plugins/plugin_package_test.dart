@@ -132,6 +132,16 @@ void main() {
 
     test('还没有插件', () async => expect(await ids(), isEmpty));
 
+    test('插件文件夹有问题：当作没有插件，不抛异常', () async {
+      File(store.root.path).writeAsStringSync('是个文件，不是文件夹');
+      expect(await ids(), isEmpty);
+      // 上次剩下的还原不了（同名的是个文件）
+      File(store.root.path).deleteSync();
+      Directory('${store.root.path}/.old-a').createSync(recursive: true);
+      File('${store.root.path}/a').writeAsStringSync('');
+      expect(await ids(), isEmpty);
+    });
+
     test('装、换、卸', () async {
       await store.install(testPlugin('b', js: 'let a = 1;'));
       await store.install(testPlugin('a'));
