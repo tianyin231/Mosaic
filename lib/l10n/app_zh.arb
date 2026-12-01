@@ -324,6 +324,35 @@
   "shell_pluginUnreadable": "文件读不出来",
   "shell_pluginFolderUnreadable": "这个文件夹读不出来，请检查权限",
   "shell_pluginWriteFailed": "写不进去，请检查磁盘空间和权限",
+  "shell_pluginNeedsApi": "「{what}」要用第 {api} 版接口，把 plugin.json 的 api 改成 {api}",
+  "@shell_pluginNeedsApi": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "api": {
+        "type": "int"
+      }
+    }
+  },
+  "shell_pluginBusy": "插件的定时任务太忙，已经停下来",
+  "shell_pluginTooManyTimers": "同时最多 {max} 个定时器",
+  "@shell_pluginTooManyTimers": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "shell_pluginCopyNeedsTap": "mosaic.copy 要在用户点了之后才能用",
+  "shell_pluginCopyTooLong": "要复制的文字太长（最多 {max} 个字）",
+  "@shell_pluginCopyTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "home_title": "首页",
   "home_description": "问候语和各个插件的小组件",
   "home_quickLaunch": "快捷入口",
@@ -1026,6 +1055,10 @@
   "settings_permissionStorageDescription": "读写它自己的数据，看不到别的插件的",
   "settings_permissionNetwork": "联网",
   "settings_permissionNetworkDescription": "从网上读取内容",
+  "settings_permissionTimer": "定时运行",
+  "settings_permissionTimerDescription": "Mosaic 开着的时候，到时间自动做事",
+  "settings_permissionClipboardWrite": "写剪贴板",
+  "settings_permissionClipboardWriteDescription": "你点了之后帮你复制文字；看不到你复制过什么",
   "settings_pluginFeatures": "提供的功能",
   "@settings_pluginFeatures": {
     "description": "插件详情的分组"

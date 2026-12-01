@@ -7,6 +7,8 @@
 |---|---|---|
 | `storage` | `mosaic.storage` | 只能读写**这个插件自己**的数据，看不到别的插件、别的模块的 |
 | `network` | `mosaic.fetch` | 读取任意 http / https 地址的内容（只有 GET） |
+| `timer` | `setTimeout`、`setInterval` | **第 2 版。** Mosaic 开着的时候到时间自动运行 |
+| `clipboardWrite` | `mosaic.copy` | **第 2 版。** 用户点了之后 5 秒内能写剪贴板。**只能写** |
 
 不用声明就能用的：`setState`、`on`、`onCommand`、`toast`、`log`。
 
@@ -17,6 +19,7 @@
 
 - 2FA（验证器）的任何数据和操作，声明什么权限都不行（AGENTS 铁律 2、7）
 - 别的插件、别的模块的数据和设置
+- **读剪贴板**：用户可能刚复制过密码、验证码。写也只能在用户点了之后，不然插件可以在后台偷偷换掉复制的内容（比如换成别人的收款地址）
 - 绕过权限联网：rfw 自带的 `Image`、`Container`（能自己去网上拿图片）不给插件用；QuickJS 自带的 fetch / XMLHttpRequest 不打开
 
 ## 怎么实现的（给改 App 的人看）

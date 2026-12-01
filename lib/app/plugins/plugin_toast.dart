@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -16,3 +19,9 @@ final pluginToastProvider = Provider<void Function(String message)>((ref) {
     if (context != null) AppToast.show(context, message);
   };
 });
+
+/// 插件的 `mosaic.copy`
+final pluginCopyProvider = Provider<void Function(String text)>(
+  (ref) =>
+      (text) => unawaited(Clipboard.setData(ClipboardData(text: text))),
+);

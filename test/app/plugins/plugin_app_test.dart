@@ -20,6 +20,7 @@ import 'package:mosaic/app/shell/side_nav.dart';
 import 'package:mosaic/core/module/module_layout.dart';
 import 'package:mosaic/core/module/module_registry.dart';
 import 'package:mosaic/core/services/settings/key_value_store.dart';
+import 'package:mosaic/design/components/progress.dart';
 import 'package:mosaic/modules/home/home_module.dart';
 import 'package:mosaic/modules/settings/settings_module.dart';
 
@@ -227,6 +228,40 @@ void main() {
       expect(find.text('计数的页面'), findsOneWidget);
     }, variant: desktop);
   }, skip: skipWithoutJsEngine);
+
+  testWidgets(
+    '番茄钟（例子）：走起来、暂停、记住',
+    (tester) async {
+      final pomodoro = await tester.runAsync(
+        () => PluginPackage.fromDirectory(
+          Directory('docs/plugins/examples/pomodoro'),
+          pluginL10n,
+        ),
+      );
+      final c = await pumpApp(tester, installed: [pomodoro!]);
+      expect(find.text('25:00'), findsOneWidget);
+      await go(tester, c, '/pomodoro');
+      expect(find.text('25:00'), findsOneWidget);
+      expect(find.byType(AppProgressRing), findsOneWidget);
+      expect(find.text('今天完成'), findsOneWidget);
+      await tester.tap(find.text('开始'));
+      await tester.pumpAndSettle();
+      // 脚本里看的是真的时间，定时器是测试的假时钟：两边都要走
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 1200)),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      expect(find.text('25:00'), findsNothing);
+      expect(find.text('24:59'), findsOneWidget);
+      await tester.tap(find.text('暂停'));
+      await tester.pumpAndSettle();
+      expect(settings.get('pomodoro.data.state'), contains('"mode":"focus"'));
+      expect(find.text('插件出错了'), findsNothing);
+    },
+    variant: desktop,
+    skip: skipWithoutJsEngine != null,
+  );
 
   group('几个插件', () {
     testWidgets('切来切去页面都留着，侧栏选中的是对的', (tester) async {

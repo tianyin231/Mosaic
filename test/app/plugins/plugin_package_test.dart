@@ -63,6 +63,19 @@ void main() {
       '自己套了自己',
     );
 
+    for (final name in ['ProgressBar', 'ProgressRing', 'Grid']) {
+      rejects(
+        '接口版本 1 用第 2 版的组件 $name',
+        'import core; import mosaic; widget Page = $name();',
+        '「$name」要用第 2 版接口',
+      );
+      test('接口版本 2 可以用 $name；自己定义了同名的也可以', () {
+        final ui = 'import core; import mosaic; widget Page = $name();';
+        testPlugin('a', manifest: {'api': 2}, ui: ui);
+        testPlugin('a', ui: '$ui widget $name = Row();');
+      });
+    }
+
     test('可以拆成自己的小组件', () {
       testPlugin(
         'a',

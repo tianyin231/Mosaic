@@ -34,12 +34,14 @@ RemoteWidgetLibrary parsePluginUi(
   }
 
   final known = <String>{};
+  var usesMosaic = false;
   for (final import in library.imports) {
     switch (import.name) {
       case PluginLibraries.core:
         known.addAll(pluginCoreWidgets().widgets.keys);
       case PluginLibraries.mosaic:
         known.addAll(pluginMosaicWidgets().widgets.keys);
+        usesMosaic = true;
       default:
         throw PluginFormatException(
           l10n.shell_pluginUiUnknownImport(import.name.parts.join('.')),
@@ -52,8 +54,14 @@ RemoteWidgetLibrary parsePluginUi(
   };
   for (final MapEntry(key: name, value: used) in uses.entries) {
     for (final w in used) {
-      if (!uses.containsKey(w) && !known.contains(w)) {
+      if (uses.containsKey(w)) continue;
+      if (!known.contains(w)) {
         throw PluginFormatException(l10n.shell_pluginUiUnknownWidget(name, w));
+      }
+      // 写的接口版本低、却用了新组件：装到老的 App 上会出错，现在就说清楚
+      final since = usesMosaic ? pluginWidgetSince[w] ?? 1 : 1;
+      if (since > manifest.api) {
+        throw PluginFormatException(l10n.shell_pluginNeedsApi(w, since));
       }
     }
     if (_reaches(uses, name, name, {})) {

@@ -1,0 +1,57 @@
+import core;
+import mosaic;
+
+widget HomeWidget = Column(
+  crossAxisAlignment: "start",
+  children: [
+    Label(text: data.time, style: "largeTitle", tabular: true),
+    Label(text: data.mode, style: "caption", tone: "secondary"),
+    Gap(size: "sm"),
+    ProgressBar(value: data.progress, label: "这一段的进度"),
+    Gap(size: "md"),
+    Button(label: data.action, primary: true, onPressed: event "toggle" {}),
+  ],
+);
+
+widget Page = PageFrame(
+  title: "番茄钟",
+  child: Column(
+    crossAxisAlignment: "stretch",
+    children: [
+      Center(child: ProgressRing(
+        value: data.progress,
+        size: 220.0,
+        label: "这一段的进度",
+        child: Column(
+          mainAxisSize: "min",
+          children: [
+            Label(text: data.time, style: "largeTitle", tabular: true),
+            Label(text: data.mode, style: "callout", tone: "secondary"),
+          ],
+        ),
+      )),
+      Gap(size: "xl"),
+      Center(child: Wrap(spacing: 8.0, runSpacing: 8.0, children: [
+        Button(label: data.action, primary: true, onPressed: event "toggle" {}),
+        Button(label: "重来", icon: "arrowClockwise", onPressed: event "reset" {}),
+        Button(label: "跳过", onPressed: event "skip" {}),
+      ])),
+      Gap(size: "xl"),
+      Grid(minItemWidth: 140.0, gap: "md", children: [
+        Stat(value: data.done, label: "今天完成"),
+        Stat(value: data.minutes, label: "专注分钟"),
+        Stat(value: data.total, label: "一共完成"),
+      ]),
+      Gap(size: "md"),
+      Button(label: "复制今天的记录", icon: "copy", onPressed: event "copy" {}),
+    ],
+  ),
+);
+
+widget Stat = Card(child: Column(
+  crossAxisAlignment: "start",
+  children: [
+    Label(text: args.value, style: "title", tabular: true),
+    Label(text: args.label, style: "caption", tone: "secondary"),
+  ],
+));

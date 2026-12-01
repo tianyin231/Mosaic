@@ -57,6 +57,7 @@ void main() {
       'assets/plugins/quote',
       'assets/plugins/weather',
       'docs/plugins/examples/notes',
+      'docs/plugins/examples/pomodoro',
     ]) {
       final p = await PluginPackage.fromDirectory(Directory(dir), pluginL10n);
       expect(dir, endsWith('/${p.manifest.id}'));

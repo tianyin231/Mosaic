@@ -21,6 +21,7 @@ class PluginFormatException implements Exception {
 @immutable
 class PluginManifest {
   const PluginManifest({
+    required this.api,
     required this.id,
     required this.name,
     required this.version,
@@ -34,7 +35,10 @@ class PluginManifest {
   });
 
   /// App 支持到第几版接口（docs/plugins/README.md「接口版本」）
-  static const int supportedApi = 1;
+  static const int supportedApi = 2;
+
+  /// 这个插件用的接口版本：只能用这一版有的东西
+  final int api;
 
   final String id;
   final String name;
@@ -107,6 +111,7 @@ class PluginManifest {
       }
     }
     return PluginManifest(
+      api: api,
       id: id,
       name: name,
       version: version,
@@ -115,10 +120,7 @@ class PluginManifest {
       icon: r.text('icon'),
       permissions: {
         for (final p in r.list<String>('permissions'))
-          PluginPermission.values.asNameMap()[p] ??
-              (throw PluginFormatException(
-                l10n.shell_pluginUnknownPermission(p),
-              )),
+          _permission(p, api, l10n),
       },
       page: r.optional<bool>('page') ?? false,
       homeWidget: homeWidget == null
@@ -130,6 +132,17 @@ class PluginManifest {
       commands: commands,
     );
   }
+}
+
+PluginPermission _permission(String name, int api, AppLocalizations l10n) {
+  final p = PluginPermission.values.asNameMap()[name];
+  if (p == null) {
+    throw PluginFormatException(l10n.shell_pluginUnknownPermission(name));
+  }
+  if (p.since > api) {
+    throw PluginFormatException(l10n.shell_pluginNeedsApi(name, p.since));
+  }
+  return p;
 }
 
 @immutable

@@ -112,6 +112,20 @@ void main() {
     rejects('不认识的权限', {
       'permissions': ['storage', 'camera'],
     }, '不认识的权限「camera」');
+    for (final name in ['timer', 'clipboardWrite']) {
+      rejects('接口版本 1 要第 2 版的权限 $name', {
+        'permissions': [name],
+      }, '第 2 版接口');
+    }
+    test('接口版本 2 可以要', () {
+      final m = parse({
+        ...base(),
+        'api': 2,
+        'permissions': ['timer', 'clipboardWrite', 'storage'],
+      });
+      expect(m.api, 2);
+      expect(m.permissions, hasLength(3));
+    });
     rejects('权限不是列表', {'permissions': 'storage'}, '「permissions」');
     rejects('小组件大小不对', {
       'homeWidget': {'size': 'huge'},

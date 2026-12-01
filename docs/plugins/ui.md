@@ -31,7 +31,7 @@ widget Header = Row(children: [ Label(text: "可以拆成自己的小组件") ])
 |---|---|
 | `PageFrame` | `title`、`child`。页面的外框：标题、边距、滚动、避开 Dock |
 | `Card` | `child`。卡片 |
-| `Label` | `text`（文字、数字、真假，或者它们的列表，会拼起来）、`style`（`largeTitle` / `title` / `headline` / `body` / `callout` / `caption`，默认 `body`）、`tone`（`primary` / `secondary` / `tertiary` / `accent`，默认 `primary`）、`maxLines`（整数）、`align`（`center` / `end`） |
+| `Label` | `text`（文字、数字、真假，或者它们的列表，会拼起来）、`style`（`largeTitle` / `title` / `headline` / `body` / `callout` / `caption`，默认 `body`）、`tone`（`primary` / `secondary` / `tertiary` / `accent`，默认 `primary`）、`maxLines`（整数）、`align`（`center` / `end`）、`tabular`（`true` 时数字等宽，倒计时不会左右晃） |
 | `Button` | `label`、`icon`、`primary`（`true` 是强调色，一个界面最多一个）、`onPressed`。没有 `onPressed` 是禁用状态 |
 | `IconButton` | `icon`、`tooltip`（必填，读屏要用）、`onPressed` |
 | `ListTile` | `title`、`subtitle`、`icon`、`selected`、`onTap` |
@@ -40,6 +40,9 @@ widget Header = Row(children: [ Label(text: "可以拆成自己的小组件") ])
 | `Icon` | `name`、`size`（小数）、`tone`（`primary` / `accent` / `secondary`） |
 | `Gap` | `size`（`xs` / `sm` / `md` / `lg` / `xl`，默认 `md`）。间距，横竖都撑开 |
 | `Divider` | 分割线 |
+| `ProgressBar` | **第 2 版。** `value`（0–1）、`label`（读屏读的名字）。横着占满，放在 `Row` 里要包 `Expanded` |
+| `ProgressRing` | **第 2 版。** `value`（0–1）、`size`（外圈直径，默认 160）、`label`、`child`（放在中间） |
+| `Grid` | **第 2 版。** `minItemWidth`（每格至少多宽，默认 140）、`gap`（同 `Gap` 的 `size`）、`children`。自动分列、一行等高；不滚动，适合几十个以内 |
 
 `TextField` 自己记着正在输入的文字，`value` 变了才会换掉。要在提交后清空：`onChanged` 时记下文字并 `setState`，提交后设成 `""`。
 

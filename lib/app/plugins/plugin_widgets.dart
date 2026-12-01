@@ -3,15 +3,19 @@ import 'package:rfw/rfw.dart';
 
 import 'package:mosaic/app/plugins/plugin_icons.dart';
 import 'package:mosaic/core/platform/form_factor.dart';
+import 'package:mosaic/design/components/adaptive_grid.dart';
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/list_tile.dart';
+import 'package:mosaic/design/components/progress.dart';
 import 'package:mosaic/design/components/surface.dart';
 import 'package:mosaic/design/components/switch.dart';
 import 'package:mosaic/design/components/text_field.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
+import 'package:mosaic/design/tokens/controls.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
+import 'package:mosaic/design/tokens/typography.dart';
 
 /// rfw 自带的基础排版组件（`import core;`），去掉三个（docs/plugins/ui.md）：
 /// - `Image`、`Container`：能自己去网上拿图片，会绕过联网权限
@@ -22,6 +26,13 @@ LocalWidgetLibrary pluginCoreWidgets() => LocalWidgetLibrary(
     ..remove('Container')
     ..remove('Icon'),
 );
+
+/// 第 1 版以后加的组件：从第几版接口开始有
+const Map<String, int> pluginWidgetSince = {
+  'ProgressBar': 2,
+  'ProgressRing': 2,
+  'Grid': 2,
+};
 
 /// 插件能用的 Mosaic 组件（`import mosaic;`）。样子全部来自设计 token，所以插件和内置模块一个风格。
 /// 清单和参数在 docs/plugins/ui.md，**名字和参数定下来就不改**
@@ -77,7 +88,13 @@ LocalWidgetLibrary pluginMosaicWidgets() => LocalWidgetLibrary(
       final maxLines = source.v<int>(['maxLines']);
       return Text(
         _text(source, ['text']),
-        style: base.copyWith(color: color),
+        style: base.copyWith(
+          color: color,
+          // 数字等宽：倒计时跳动时不会左右晃（第 2 版）
+          fontFeatures: source.v<bool>(['tabular']) ?? false
+              ? AppTypography.tabularFigures
+              : null,
+        ),
         maxLines: maxLines,
         overflow: maxLines == null ? null : TextOverflow.ellipsis,
         textAlign: switch (source.v<String>(['align'])) {
@@ -147,15 +164,27 @@ LocalWidgetLibrary pluginMosaicWidgets() => LocalWidgetLibrary(
         },
       );
     },
+    // 进度条：value 是 0–1（第 2 版）
+    'ProgressBar': (context, source) => AppProgressBar(
+      value: _number(source, ['value']) ?? 0,
+      semanticLabel: source.v<String>(['label']),
+    ),
+    // 环形进度：中间可以放 child（第 2 版）
+    'ProgressRing': (context, source) => AppProgressRing(
+      value: _number(source, ['value']) ?? 0,
+      size: _number(source, ['size']) ?? ControlSizes.progressRing,
+      semanticLabel: source.v<String>(['label']),
+      child: source.optionalChild(['child']),
+    ),
+    // 自动分列的网格：每格至少 minItemWidth 宽，一行里等高（第 2 版）
+    'Grid': (context, source) => AdaptiveGrid(
+      minItemWidth: _number(source, ['minItemWidth']) ?? _gridItemWidth,
+      gap: _spacing(source.v<String>(['gap'])),
+      children: source.childList(['children']),
+    ),
     // 间距：size 是 xs / sm / md / lg / xl（和设计 token 一样），横竖都撑开
     'Gap': (context, source) {
-      final s = switch (source.v<String>(['size'])) {
-        'xs' => AppSpacing.xs,
-        'sm' => AppSpacing.sm,
-        'lg' => AppSpacing.lg,
-        'xl' => AppSpacing.xl,
-        _ => AppSpacing.md,
-      };
+      final s = _spacing(source.v<String>(['size']));
       return SizedBox(width: s, height: s);
     },
     'Divider': (context, source) => Padding(
@@ -167,6 +196,21 @@ LocalWidgetLibrary pluginMosaicWidgets() => LocalWidgetLibrary(
     ),
   },
 );
+
+/// 网格每格默认至少多宽
+const double _gridItemWidth = 140;
+
+double _spacing(String? size) => switch (size) {
+  'xs' => AppSpacing.xs,
+  'sm' => AppSpacing.sm,
+  'lg' => AppSpacing.lg,
+  'xl' => AppSpacing.xl,
+  _ => AppSpacing.md,
+};
+
+/// 数字参数：整数、小数都行（JS 里 1.0 就是 1）
+double? _number(DataSource source, List<Object> key) =>
+    source.v<double>(key) ?? source.v<int>(key)?.toDouble();
 
 /// 文字参数可以是文字、数字、布尔值，或者它们的列表（拼起来）。
 /// rfw 的 `v<T>` 只认 String / int / double / bool 四种，挨个试

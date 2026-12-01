@@ -36,6 +36,14 @@ PluginText pluginPermissionText(
       label: l10n.settings_permissionNetwork,
       description: l10n.settings_permissionNetworkDescription,
     ),
+    PluginPermission.timer => (
+      label: l10n.settings_permissionTimer,
+      description: l10n.settings_permissionTimerDescription,
+    ),
+    PluginPermission.clipboardWrite => (
+      label: l10n.settings_permissionClipboardWrite,
+      description: l10n.settings_permissionClipboardWriteDescription,
+    ),
   };
 }
 

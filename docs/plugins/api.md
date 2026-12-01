@@ -11,6 +11,8 @@
 | `mosaic.fetch(地址)` | `network` | 读取网上的内容 |
 | `mosaic.toast(文字)` | — | 轻提示 |
 | `mosaic.log(…)` | — | 写日志 |
+| `setTimeout` / `setInterval` / `clearTimeout` / `clearInterval` | `timer` | **第 2 版。** 定时器 |
+| `mosaic.copy(文字)` | `clipboardWrite` | **第 2 版。** 复制 |
 
 ## mosaic.setState(对象)
 
@@ -57,6 +59,19 @@ try {
 
 `toast` 在屏幕下方显示一句话，过一会儿自己消失。`log` 写进 App 日志（名字是 `plugin.<id>`），参数用空格连起来。日志里不要写隐私内容。
 
+## 定时器（第 2 版）
+
+和浏览器里一样：`setTimeout(fn, 毫秒, …参数)`、`setInterval(fn, 毫秒, …参数)`，返回编号，用 `clearTimeout` / `clearInterval` 取消。第一个参数要是函数，不能是文字。
+
+- 同时最多 32 个；`setInterval` 最短 100 毫秒，`setTimeout` 最短 10 毫秒，最长 24 小时
+- **只在 Mosaic 开着时走**：手机切到后台、电脑睡眠时会停。要准的话存「什么时候到」，用 `Date.now()` 算还剩多少（看番茄钟的例子），不要数次数
+- 插件被关掉、停下来以后全部取消。插件没加载时（App 刚启动、还没打开过它）也不会走
+- 10 秒里定时任务一共跑了 5 秒以上：插件停下来（界面会被拖得一顿一顿的）
+
+## mosaic.copy(文字)（第 2 版）
+
+把文字放进剪贴板，成功返回 `true`。**要在用户点了之后 5 秒以内**（点按钮、执行命令都算），所以可以先 `await mosaic.fetch(…)` 再复制；在后台、定时器里自己复制不行。最多 10 万字。不会自动提示，要的话自己 `toast`。
+
 ## 出错
 
 - `on` / `onCommand` 的函数抛出的错误、`async` 函数里没接住的错误，都会显示在插件界面下面
@@ -75,4 +90,4 @@ try {
 
 ## 还没有的
 
-定时器（`setTimeout` / `setInterval`）、通知、剪贴板、读文件、播放控制在 P4-4 开放，那时接口版本加 1。
+读文件、本地图片（P4-4b）、播放控制、通知（P4-4c）以后开放，那时接口版本再加 1。

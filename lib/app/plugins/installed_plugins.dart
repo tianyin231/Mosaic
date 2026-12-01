@@ -63,6 +63,7 @@ class InstalledPluginsController extends Notifier<List<PluginModule>> {
       createEngine: ref.read(jsEngineFactoryProvider),
       fetch: ref.read(pluginFetcherProvider),
       toast: ref.read(pluginToastProvider),
+      copy: ref.read(pluginCopyProvider),
     );
     final taken = {for (final m in ref.read(nativeModulesProvider)) m.id};
     final modules = <PluginModule>[];

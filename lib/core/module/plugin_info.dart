@@ -18,10 +18,21 @@ enum PluginKind {
 /// 原生插件不用声明：它们跟着 App 一起编译、一起更新，和 App 本身一样可信
 enum PluginPermission {
   /// 本插件自己的存储（存在设置里，键是 `<插件 id>.data.*`）
-  storage,
+  storage(1),
 
   /// 联网（`mosaic.fetch`）
-  network,
+  network(1),
+
+  /// 定时运行（`setTimeout`、`setInterval`）
+  timer(2),
+
+  /// 写剪贴板（`mosaic.copy`）。**只能写，读不到**：用户可能复制过密码、验证码
+  clipboardWrite(2);
+
+  const PluginPermission(this.since);
+
+  /// 从第几版接口开始有（docs/plugins/README.md「接口版本」）
+  final int since;
 }
 
 /// 插件说明：插件管理页里「这是个什么插件」。

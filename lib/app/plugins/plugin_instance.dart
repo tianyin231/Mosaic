@@ -25,12 +25,20 @@ class PluginServices {
     required this.createEngine,
     required this.fetch,
     required this.toast,
+    required this.copy,
+    this.now = DateTime.now,
   });
 
   final AppLocalizations l10n;
   final JsEngineFactory createEngine;
   final PluginFetcher fetch;
   final void Function(String message) toast;
+
+  /// 写剪贴板
+  final void Function(String text) copy;
+
+  /// 现在的时间（测试里换成固定的）
+  final DateTime Function() now;
 }
 
 /// 插件现在怎么样：出过的错、有没有停下来
@@ -77,6 +85,27 @@ class PluginInstance {
 
   static const int _maxProblems = 20;
 
+  /// 定时器：最多几个、单次最短多久、重复的最短多久
+  static const int maxTimers = 32;
+  static const Duration minDelay = Duration(milliseconds: 10);
+  static const Duration minInterval = Duration(milliseconds: 100);
+
+  /// 定时任务在 [_busyWindow] 里一共跑了 [_busyLimit] 以上：界面会一顿一顿的，停下来
+  static const Duration _busyWindow = Duration(seconds: 10);
+  static const Duration _busyLimit = Duration(seconds: 5);
+
+  /// 用户点了之后多久以内可以写剪贴板（留出联网拿到结果的时间）
+  static const Duration copyWindow = Duration(seconds: 5);
+  static const int maxCopyLength = 100000;
+
+  final Map<int, Timer> _timers = {};
+
+  /// 最近的定时任务：什么时候跑的、跑了多久
+  final List<(DateTime, Duration)> _timerRuns = [];
+
+  /// 用户上次在这个插件里操作（点按钮、执行命令）的时间
+  DateTime? _lastUserAction;
+
   JsEngine? _engine;
   bool _disposed = false;
 
@@ -103,12 +132,13 @@ class PluginInstance {
       onFailure: _onFailure,
       onConsole: log.info,
     );
-    _run(pluginPrelude, source: 'mosaic');
+    _run(pluginPrelude(api: manifest.api), source: 'mosaic');
     if (script != null) _run(script, source: PluginPackage.scriptFile);
   }
 
   /// 界面上触发了事件（按钮的 `event "名字" { 参数 }`）
   void dispatch(String name, DynamicMap args) {
+    _lastUserAction = services.now();
     // 参数转两次 JSON：里面那层由脚本自己 parse，不会被当成代码
     final json = jsonEncode(args, toEncodable: (_) => null);
     _run(
@@ -118,12 +148,15 @@ class PluginInstance {
   }
 
   /// 命令面板里的命令
-  void runCommand(String id) =>
-      _run('__mosaic.command(${jsonEncode(id)})', source: 'command $id');
+  void runCommand(String id) {
+    _lastUserAction = services.now();
+    _run('__mosaic.command(${jsonEncode(id)})', source: 'command $id');
+  }
 
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    _cancelTimers();
     _engine?.dispose();
     _engine = null;
     rfw.dispose();
@@ -172,6 +205,7 @@ class PluginInstance {
       problems: status.value.problems,
       stopped: reason,
     );
+    _cancelTimers();
     // 可能正在引擎的回调里，等这一轮结束再释放
     final engine = _engine;
     _engine = null;
@@ -212,8 +246,78 @@ class PluginInstance {
         unawaited(settings.setString('data.${m['key']}', '${m['value']}'));
       case 'fetch':
         unawaited(_fetch(m['id'], '${m['url']}'));
+      case 'copy':
+        return _copy('${m['text']}') ? 'ok' : null;
+      case 'timerStart':
+        return _startTimer(m['id'], m['delay'], repeat: m['repeat'] == true)
+            ? 'ok'
+            : null;
+      case 'timerStop':
+        _timers.remove(m['id'])?.cancel();
     }
     return null;
+  }
+
+  bool _copy(String text) {
+    if (!_allowed(PluginPermission.clipboardWrite, 'mosaic.copy')) return false;
+    final last = _lastUserAction;
+    // 不然插件可以在后台偷偷换掉用户复制的内容（比如换成别人的收款地址）
+    if (last == null || services.now().difference(last) > copyWindow) {
+      _problem(_l10n.shell_pluginCopyNeedsTap);
+      return false;
+    }
+    if (text.length > maxCopyLength) {
+      _problem(_l10n.shell_pluginCopyTooLong(maxCopyLength));
+      return false;
+    }
+    services.copy(text);
+    return true;
+  }
+
+  bool _startTimer(Object? id, Object? delay, {required bool repeat}) {
+    if (id is! int || delay is! int) return false;
+    final name = repeat ? 'setInterval' : 'setTimeout';
+    if (!_allowed(PluginPermission.timer, name)) return false;
+    if (_timers.length >= maxTimers) {
+      _problem(_l10n.shell_pluginTooManyTimers(maxTimers));
+      return false;
+    }
+    final wanted = Duration(milliseconds: delay);
+    final shortest = repeat ? minInterval : minDelay;
+    final wait = wanted < shortest ? shortest : wanted;
+    _timers[id] = repeat
+        ? Timer.periodic(wait, (_) => _fireTimer(id))
+        : Timer(wait, () {
+            _timers.remove(id);
+            _fireTimer(id);
+          });
+    return true;
+  }
+
+  void _fireTimer(int id) {
+    if (!isRunning) return;
+    final sw = Stopwatch()..start();
+    _run('__mosaic.timer($id)', source: 'timer');
+    _checkBusy(sw.elapsed);
+  }
+
+  /// 每次都不到一秒、不会被打断，但一直跑：也会把界面拖得一顿一顿的
+  void _checkBusy(Duration spent) {
+    final now = services.now();
+    _timerRuns
+      ..add((now, spent))
+      ..removeWhere((r) => now.difference(r.$1) > _busyWindow);
+    final total = _timerRuns.fold(Duration.zero, (sum, r) => sum + r.$2);
+    if (total <= _busyLimit || !isRunning) return;
+    log.warning('定时任务 10 秒里跑了 ${total.inMilliseconds} 毫秒，已经停下');
+    _stop(_l10n.shell_pluginBusy);
+  }
+
+  void _cancelTimers() {
+    for (final t in _timers.values) {
+      t.cancel();
+    }
+    _timers.clear();
   }
 
   void _setState(Object? patch) {

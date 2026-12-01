@@ -20,11 +20,15 @@ void _tests() {
   late MemoryKeyValueStore store;
   late List<String> toasts;
   late List<Uri> fetched;
+  late List<String> copied;
+  late DateTime now;
 
   setUp(() {
     store = MemoryKeyValueStore();
     toasts = [];
     fetched = [];
+    copied = [];
+    now = DateTime(2026);
   });
 
   PluginInstance start(
@@ -32,10 +36,12 @@ void _tests() {
     List<String> permissions = const [],
     Future<String> Function(Uri uri)? fetch,
     String? ui,
+    int api = 1,
   }) {
+    final manifest = {'api': api, 'permissions': permissions};
     final p = ui == null
-        ? testPlugin('notes', manifest: {'permissions': permissions})
-        : testPlugin('notes', manifest: {'permissions': permissions}, ui: ui);
+        ? testPlugin('notes', manifest: manifest)
+        : testPlugin('notes', manifest: manifest, ui: ui);
     final instance = PluginInstance(
       manifest: p.manifest,
       services: PluginServices(
@@ -46,6 +52,8 @@ void _tests() {
           return fetch?.call(uri) ?? Future.value('内容');
         },
         toast: toasts.add,
+        copy: copied.add,
+        now: () => now,
       ),
       settings: SettingsService(store).scope('notes'),
       log: appLogger('test'),
@@ -201,6 +209,166 @@ void _tests() {
       i.dispose();
       await turn();
       expect(toasts.length, lessThanOrEqualTo(1));
+    });
+  });
+
+  group('定时器', () {
+    PluginInstance timers(String js) =>
+        start(js, permissions: ['timer'], api: 2);
+
+    test('到时间跑一次，带参数；可以取消', () async {
+      final i = timers(
+        'setTimeout((a, b) => mosaic.toast(a + b), 20, "甲", "乙");\n'
+        'const id = setTimeout(() => mosaic.toast("不该跑"), 20);\n'
+        'clearTimeout(id); clearTimeout(id); clearTimeout(12345);',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      expect(toasts, ['甲乙']);
+      expect(problems(i), isEmpty);
+    });
+
+    test('重复的：自己停', () async {
+      timers(
+        'let n = 0;\n'
+        'const id = setInterval(() => {\n'
+        '  mosaic.toast(String(++n)); if (n === 2) clearInterval(id);\n'
+        '}, 100);',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 520));
+      expect(toasts, ['1', '2']);
+    });
+
+    test('重复的最短 0.1 秒', () async {
+      timers('setInterval(() => mosaic.toast("x"), 1);');
+      await Future<void>.delayed(const Duration(milliseconds: 360));
+      expect(toasts.length, inInclusiveRange(1, 4));
+    });
+
+    test('没有权限、接口版本是 1：不能用', () async {
+      final i = start('setTimeout(() => mosaic.toast("x"), 10);', api: 2);
+      await turn();
+      expect(toasts, isEmpty);
+      expect(problems(i).single, contains('「timer」'));
+
+      final old = start(
+        'mosaic.toast(typeof setTimeout + typeof mosaic.copy);',
+      );
+      expect(toasts, ['undefinedundefined']);
+      expect(problems(old), isEmpty);
+    });
+
+    test('太多了：多的不跑，说清楚', () async {
+      final i = timers(
+        'for (let n = 0; n < 40; n++) setTimeout(() => mosaic.toast("x"), 20);',
+      );
+      expect(problems(i), hasLength(8));
+      expect(problems(i).first, contains('32'));
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(toasts, hasLength(32));
+    });
+
+    test('关掉、卡住以后不再跑', () async {
+      final i = timers('setInterval(() => mosaic.toast("x"), 100);');
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      i.dispose();
+      final n = toasts.length;
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      expect(toasts.length, n);
+
+      toasts.clear();
+      final j = timers(
+        'setInterval(() => mosaic.toast("x"), 100);\n'
+        'setTimeout(() => { while (true) {} }, 20);',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      expect(j.status.value.stopped, pluginL10n.shell_pluginHung);
+      final m = toasts.length;
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      expect(toasts.length, m);
+    });
+
+    test('写错了：错误显示，别的定时器照跑', () async {
+      final i = timers(
+        'setTimeout(() => notDefined(), 10);\n'
+        'setTimeout(() => mosaic.toast("好"), 60);\n'
+        'try { setTimeout("代码", 10); } catch (e) { mosaic.toast("要函数"); }',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(toasts, ['要函数', '好']);
+      expect(problems(i).single, contains('notDefined'));
+    });
+
+    test('一直很忙：停下来', () async {
+      // 每次跑 0.4 秒左右（不到 1 秒，不会被打断），一直重复
+      final i = timers(
+        'setInterval(() => { const t = Date.now(); while (Date.now() - t < 400) {} }, 100);',
+      );
+      final sw = Stopwatch()..start();
+      while (i.isRunning && sw.elapsed < const Duration(seconds: 15)) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      expect(i.status.value.stopped, pluginL10n.shell_pluginBusy);
+    }, timeout: const Timeout(Duration(seconds: 30)));
+  });
+
+  group('复制', () {
+    const js =
+        'mosaic.on("copy", (a) => mosaic.toast(String(mosaic.copy(a.text))));';
+
+    test('点了之后能写', () {
+      start(
+        js,
+        permissions: ['clipboardWrite'],
+        api: 2,
+      ).dispatch('copy', {'text': '内容'});
+      expect(copied, ['内容']);
+      expect(toasts, ['true']);
+    });
+
+    test('没点过、点了很久：不能写（不能在后台偷偷换掉剪贴板）', () async {
+      final i = start(
+        'mosaic.copy("一启动就写");\n'
+        'let later; mosaic.on("arm", () => {}); mosaic.on("x", () => {});\n'
+        'setInterval(() => mosaic.copy("后台写"), 100);',
+        permissions: ['clipboardWrite', 'timer'],
+        api: 2,
+      );
+      expect(copied, isEmpty);
+      expect(problems(i).single, contains('点了之后'));
+      i.dispatch('arm', {});
+      now = now.add(PluginInstance.copyWindow + const Duration(seconds: 1));
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      expect(copied, isEmpty);
+    });
+
+    test('点了之后等一会儿（联网拿到结果）还能写', () async {
+      start(
+        'mosaic.on("go", async () => mosaic.copy(await mosaic.fetch("https://a.b")));',
+        permissions: ['clipboardWrite', 'network'],
+        api: 2,
+      ).dispatch('go', {});
+      now = now.add(const Duration(seconds: 2));
+      await turn();
+      expect(copied, ['内容']);
+    });
+
+    test('没有权限、太长', () {
+      final i = start(js, api: 2)..dispatch('copy', {'text': 'x'});
+      expect(problems(i).single, contains('「clipboardWrite」'));
+      final j = start(js, permissions: ['clipboardWrite'], api: 2)
+        ..dispatch('copy', {'text': 'x' * 100001});
+      expect(problems(j).single, contains('太长'));
+      expect(copied, isEmpty);
+      expect(toasts, ['false', 'false']);
+    });
+
+    test('读不到剪贴板', () {
+      start(
+        'mosaic.toast([typeof mosaic.paste, typeof mosaic.clipboard, typeof navigator].join());',
+        permissions: ['clipboardWrite'],
+        api: 2,
+      );
+      expect(toasts, ['undefined,undefined,undefined']);
     });
   });
 

@@ -1,0 +1,15 @@
+{
+  "api": 2,
+  "id": "pomodoro",
+  "name": "番茄钟",
+  "version": "0.1.0",
+  "author": "Mosaic",
+  "description": "专注 25 分钟，休息 5 分钟。演示：定时器、环形进度、网格、复制",
+  "icon": "clock",
+  "permissions": ["storage", "timer", "clipboardWrite"],
+  "page": true,
+  "homeWidget": { "title": "番茄钟", "size": "small" },
+  "commands": [
+    { "id": "toggle", "title": "番茄钟：开始 / 暂停", "keywords": ["pomodoro", "专注", "番茄"] }
+  ]
+}

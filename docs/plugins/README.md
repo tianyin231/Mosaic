@@ -1,6 +1,6 @@
 # 写一个 Mosaic 插件
 
-> **接口版本 1。** 这里是脚本插件的正式接口说明（P4-1 定的，P4-2 做进了 App）。
+> **接口版本 2。** 这里是脚本插件的正式接口说明。标了「第 2 版」的要在 `plugin.json` 里写 `"api": 2`。
 > 装插件：设置 →「管理插件」→「导入压缩包」，电脑上还可以「导入文件夹」。
 > 背景和取舍见 [ADR-0014](../decisions/0014-plugins.md)、[ADR-0015](../decisions/0015-plugin-host.md)。
 
@@ -106,6 +106,8 @@ mosaic.onCommand("reset", () => { count = 0; save(); mosaic.toast("计数器已�
 render();   // 第一次要自己画一遍，不然界面里的 data.count 是空的
 ```
 
+更多例子在 `examples/`：`notes`（便签：输入框、列表、存储）、`pomodoro`（番茄钟：定时器、环形进度、网格、复制）。
+
 数据怎么流动：`main.js` 用 `setState` 给数据 → 界面用 `data.xxx` 显示 → 点按钮触发 `event` → `main.js` 的 `mosaic.on` 处理，再 `setState`。
 
 ## 什么时候运行
@@ -113,13 +115,13 @@ render();   // 第一次要自己画一遍，不然界面里的 data.count 是�
 - 插件**第一次真正用到时**才加载（打开它的页面、首页要显示它的小组件、执行它的命令），和原生插件一样
 - 加载后一直在，切走再回来变量还在；**插件被关掉、App 退出后变量就没了**，要留的东西存进 `mosaic.storage`
 - 一个插件一个独立的 JS 环境，插件之间互相看不到
-- 没有 `window`、`document`、`fetch`、`XMLHttpRequest`、`setTimeout`、`URL`、`require`，也不能 `import` 别的文件；能用的就是 JavaScript 语言本身加 [api.md](api.md) 里的 `mosaic` 和 `console.log`
+- 没有 `window`、`document`、`fetch`、`XMLHttpRequest`、`URL`、`require`（定时器要 `"api": 2`），也不能 `import` 别的文件；能用的就是 JavaScript 语言本身加 [api.md](api.md) 里的 `mosaic` 和 `console.log`
 - 装、换新版本、卸载都**马上生效，不用重启**；换新版本时脚本重新跑，存的数据保留
 - 脚本或界面出错时，错误显示在插件界面下面（红字），App 和别的插件不受影响
 
 ## 接口版本
 
-`plugin.json` 的 `api` 写**这个插件需要的接口版本**（现在只有 `1`）。
+`plugin.json` 的 `api` 写**这个插件需要的接口版本**（现在有 `1`、`2`）。
 
 - **只加不改**：以后加新组件、新接口、新权限时，接口版本加 1；已经有的名字、参数、含义不变，老插件不用改就能继续用
 - 插件要的版本比 App 支持的高：不能导入，提示「需要更新 Mosaic」
@@ -129,3 +131,4 @@ render();   // 第一次要自己画一遍，不然界面里的 data.count 是�
 | 版本 | 变化 |
 |---|---|
 | 1 | 第一版（P4-1） |
+| 2 | 定时器（`timer`）、复制（`clipboardWrite`）；组件 `ProgressBar`、`ProgressRing`、`Grid`，`Label` 的 `tabular`（P4-4a） |

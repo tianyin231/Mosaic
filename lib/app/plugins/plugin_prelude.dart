@@ -2,7 +2,10 @@
 ///
 /// 这里只是个壳，**权限在 Dart 那边检查**（`PluginInstance`），改它绕不过去。
 /// `__mosaic` 是 App 调插件用的入口；`__mosaicSend` 拿走以后就从全局删掉。
-const String pluginPrelude = r'''
+String pluginPrelude({required int api}) =>
+    _prelude.replaceFirst('__API__', '$api');
+
+const String _prelude = r'''
 (function () {
   const raw = globalThis.__mosaicSend;
   delete globalThis.__mosaicSend;
@@ -12,6 +15,7 @@ const String pluginPrelude = r'''
   const commands = Object.create(null);
   const pending = new Map();
   let sequence = 0;
+  const api = __API__;
 
   const report = (e) =>
     send({ op: 'error', text: String(e) + (e && e.stack ? '\n' + e.stack : '') });
@@ -50,7 +54,37 @@ const String pluginPrelude = r'''
       });
     },
   };
+  const timers = new Map();
+  if (api >= 2) {
+    mosaic.copy = (text) => send({ op: 'copy', text: String(text) }) === 'ok';
+
+    const maxDelay = 24 * 60 * 60 * 1000;
+    const start = (fn, ms, repeat, args) => {
+      if (typeof fn !== 'function') throw new TypeError('定时器的第一个参数要是函数');
+      const id = ++sequence;
+      const delay = Math.min(Math.max(Math.round(Number(ms)) || 0, 0), maxDelay);
+      timers.set(id, { fn, args, repeat });
+      if (send({ op: 'timerStart', id, delay, repeat }) === 'ok') return id;
+      timers.delete(id);
+      return 0;
+    };
+    const clear = (id) => {
+      if (timers.delete(id)) send({ op: 'timerStop', id });
+    };
+    const define = (name, value) =>
+      Object.defineProperty(globalThis, name, { value, writable: true, configurable: true });
+    define('setTimeout', (fn, ms, ...args) => start(fn, ms, false, args));
+    define('setInterval', (fn, ms, ...args) => start(fn, ms, true, args));
+    define('clearTimeout', clear);
+    define('clearInterval', clear);
+  }
   const entry = {
+    timer(id) {
+      const t = timers.get(id);
+      if (!t) return;
+      if (!t.repeat) timers.delete(id);
+      call(() => t.fn(...t.args));
+    },
     event(name, json) {
       const fn = handlers[name];
       if (fn) call(fn, parse(json)); else send({ op: 'unhandled', kind: 'event', name });
