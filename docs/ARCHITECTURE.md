@@ -271,6 +271,7 @@ class ModuleContext {
 | ~~flutter_acrylic~~ | 窗口材质：没人维护，改为自己写（ADR-0006） | P1 | 不用 |
 | rfw | 脚本插件的界面（ADR-0014） | P4 | 已用 |
 | jsf | 脚本插件的逻辑：QuickJS（ADR-0015；版本写死，Windows 用包里预编译的 dll） | P4 | 已用 |
+| archive | 导入 zip 插件（ADR-0016；不用 `ZipDecoder`，只读目录） | P4 | 已用 |
 | ~~flutter_js~~ | 脚本插件的逻辑：Windows 上拦不住死循环（ADR-0015） | P4 | 不用 |
 | hotkey_manager | 系统级全局快捷键（App 在后台也能用；现在的快捷键只在 App 窗口里有效） | 想法池 | 候选 |
 | drift、drift_flutter、drift_dev、build_runner | 数据库（ADR-0004、ADR-0010；生成的 `*.g.dart` 提交进仓库） | P2 | 已用 |

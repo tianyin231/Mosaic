@@ -28,6 +28,7 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  archive: ^4.7.1
   audio_metadata_reader: ^1.8.1
   audio_service: ^0.18.19
   audio_service_win: ^0.0.6
