@@ -438,7 +438,7 @@ void main() {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
       await tester.pumpAndSettle();
       expect(dockLabel('首页'), findsNothing);
-      await tester.tap(find.bySemanticsLabel('模块导航').last);
+      await tester.tap(find.bySemanticsLabel('插件导航').last);
       await tester.pumpAndSettle();
       expect(dockLabel('首页'), findsOneWidget);
     });

@@ -36,7 +36,7 @@
   "@shell_commandsGroup": {
     "description": "命令面板里命令那一组的标题"
   },
-  "shell_searchHint": "搜索模块、命令或内容",
+  "shell_searchHint": "搜索插件、命令或内容",
   "shell_noResults": "没有找到「{query}」",
   "@shell_noResults": {
     "placeholders": {
@@ -74,7 +74,7 @@
   "shell_windowMinimize": "最小化",
   "shell_windowMaximize": "最大化",
   "shell_windowRestore": "还原",
-  "shell_moduleNav": "模块导航",
+  "shell_moduleNav": "插件导航",
   "@shell_moduleNav": {
     "description": "Dock 的读屏文字"
   },
@@ -82,7 +82,7 @@
   "@shell_more": {
     "description": "Dock 里放不下的模块"
   },
-  "shell_modulesHeader": "模块",
+  "shell_modulesHeader": "插件",
   "@shell_modulesHeader": {
     "description": "侧栏里模块列表的标题"
   },
@@ -94,7 +94,7 @@
       }
     }
   },
-  "shell_thisModule": "这个模块",
+  "shell_thisModule": "这个插件",
   "@shell_thisModule": {
     "description": "模块名拿不到时的说法"
   },
@@ -160,7 +160,7 @@
     }
   },
   "home_emptyTitle": "首页还没有小组件",
-  "home_emptyMessage": "打开的模块会把小组件放在这里",
+  "home_emptyMessage": "打开的插件会把小组件放在这里",
   "home_widgetLoading": "加载中…",
   "home_widgetLoadFailed": "没能加载",
   "home_widgetCrashed": "这个小组件出错了",
