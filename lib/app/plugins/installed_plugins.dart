@@ -16,6 +16,7 @@ import 'package:mosaic/core/module/module_layout.dart';
 import 'package:mosaic/core/module/module_providers.dart';
 import 'package:mosaic/core/module/module_registry.dart';
 import 'package:mosaic/core/module/module_runtime.dart';
+import 'package:mosaic/core/module/plugin_logs.dart';
 import 'package:mosaic/core/module/plugin_manager.dart';
 import 'package:mosaic/core/services/app_paths.dart';
 import 'package:mosaic/core/services/media/media_player.dart';
@@ -73,6 +74,7 @@ class InstalledPluginsController extends Notifier<List<PluginModule>> {
       playback: ref.read(playbackCoordinatorProvider),
       // 用到时才读：测试里没有覆盖它时，不放声音就不会出错
       createPlayer: () => ref.read(mediaPlayerFactoryProvider)(),
+      logs: ref.read(pluginLogBookProvider),
     );
     final taken = {for (final m in ref.read(nativeModulesProvider)) m.id};
     final modules = <PluginModule>[];
@@ -149,6 +151,11 @@ class PluginInstaller {
   PluginNotifications get _notifications =>
       _ref.read(pluginNotificationsProvider);
 
+  PluginLogBook get _logs => _ref.read(pluginLogBookProvider);
+
+  AppLocalizations get _l10n =>
+      lookupAppLocalizations(appSupportedLocales.first);
+
   /// 装一个插件；同一个 id 已经装了就换成新的，存的数据保留，原来关着的还是关着。
   /// 新装的一定是开着的。和原生插件重名时抛 [PluginFormatException]
   Future<void> install(PluginPackage package) => _enqueue(() async {
@@ -170,6 +177,12 @@ class PluginInstaller {
       await _ref.read(moduleLayoutProvider.notifier).setEnabled(id, true);
     }
     _log.info('装好了插件 $id ${package.manifest.version}');
+    // 调试日志里分出「这是新装上的」，改了文件再导入时看得出从哪里开始
+    _logs.add(
+      id,
+      PluginLogLevel.info,
+      _l10n.shell_pluginLogInstalled(package.manifest.version),
+    );
   });
 
   /// 和原生插件重名时抛 [PluginFormatException]
@@ -195,6 +208,7 @@ class PluginInstaller {
         // 排好的通知不能在卸载以后还弹出来
         await _notifications.cancelAll(id);
         await _ref.read(pluginStoreProvider).uninstall(id);
+        _logs.clear(id);
         if (deleteData) await _deleteData(id);
         _log.info('卸载了插件 $id${deleteData ? '，数据也删了' : ''}');
       });
@@ -223,6 +237,7 @@ class PluginInstaller {
   Future<void> restart(String id) => _enqueue(() async {
     await _runtime.disposeModule(id);
     _ref.invalidate(moduleReadyProvider(id));
+    _logs.add(id, PluginLogLevel.info, _l10n.shell_pluginLogRestarted);
   });
 
   Future<void> _enqueue(Future<void> Function() action) {

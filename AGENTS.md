@@ -116,6 +116,7 @@ bash tools/dev/check.sh              # 格式检查 + flutter analyze + flutter 
 bash tools/dev/check.sh test/xxx     # 只跑指定的测试
 bash tools/dev/pub.sh add <包名>     # 增删依赖：在镜像目录里跑，再把 pubspec.yaml / pubspec.lock 拷回项目
 bash tools/dev/gen.sh                # drift 代码生成（改了表结构后）：生成的文件要提交（ADR-0010）
+python3 tools/dev/plugin_docs/gen_all_in_one.py   # 改了 docs/plugins/ 下的文档或模板后，重新合成 all-in-one.md（有测试检查）
 dart format lib test                 # 格式化可以直接在项目文件夹里跑
 ```
 
@@ -157,7 +158,7 @@ dart format .                      # 格式化代码
 | `docs/DESIGN.md` | 设计系统：颜色、字体、间距、圆角、材质、动效、断点 |
 | `docs/decisions/` | 技术决定记录（ADR），说明「为什么这么选」 |
 | `docs/modules/` | 每个模块的需求和设计说明（模板：`_TEMPLATE.md`） |
-| `docs/plugins/` | 脚本插件的接口文档：插件格式、组件、JS 接口、权限、接口版本 |
+| `docs/plugins/` | 脚本插件的接口文档：插件格式、组件、JS 接口、权限、接口版本；模板 `template/`、给 AI 的说明 `for-ai.md`（合成的 `all-in-one.md`） |
 | `docs/SETUP.md` | 开发环境搭建步骤（Windows / Linux / Mac） |
 | `docs/RELEASE.md` | 打包和安装：Windows 安装包、安卓签名和 APK、版本号 |
 

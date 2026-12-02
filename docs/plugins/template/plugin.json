@@ -1,0 +1,15 @@
+{
+  "api": 1,
+  "id": "myplugin",
+  "name": "我的插件",
+  "version": "0.1.0",
+  "author": "你的名字",
+  "description": "一个小清单：写一条、点一下打勾。照着改成你自己的",
+  "icon": "check",
+  "permissions": ["storage"],
+  "page": true,
+  "homeWidget": { "title": "我的插件", "size": "small" },
+  "commands": [
+    { "id": "clearDone", "title": "我的插件：清掉做完的", "keywords": ["todo", "清单"] }
+  ]
+}

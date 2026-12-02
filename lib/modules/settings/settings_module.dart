@@ -8,6 +8,7 @@ import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/settings/ui/pages/licenses_page.dart';
 import 'package:mosaic/modules/settings/ui/pages/plugin_detail_page.dart';
+import 'package:mosaic/modules/settings/ui/pages/plugin_logs_page.dart';
 import 'package:mosaic/modules/settings/ui/pages/plugins_page.dart';
 import 'package:mosaic/modules/settings/ui/pages/settings_page.dart';
 
@@ -62,6 +63,14 @@ class SettingsModule extends AppModule {
               path: ':pluginId',
               builder: (context, state) =>
                   PluginDetailPage(pluginId: state.pathParameters['pluginId']!),
+              routes: [
+                GoRoute(
+                  path: 'logs',
+                  builder: (context, state) => PluginLogsPage(
+                    pluginId: state.pathParameters['pluginId']!,
+                  ),
+                ),
+              ],
             ),
           ],
         ),

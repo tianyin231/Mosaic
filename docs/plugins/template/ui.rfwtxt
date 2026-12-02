@@ -1,0 +1,52 @@
+// 界面（docs/plugins/ui.md）。App 会画两个名字固定的组件：
+//   Page        插件的页面（plugin.json 里 "page": true）
+//   HomeWidget  首页小组件的内容（外面的卡片和标题由 App 画）
+// data.xxx 是 main.js 里 mosaic.setState 给的数据；event "名字" 交给 main.js 的 mosaic.on("名字", …)
+import core;
+import mosaic;
+
+widget HomeWidget = Column(
+  crossAxisAlignment: "start",
+  children: [
+    Label(text: data.left, style: "largeTitle"),
+    Label(text: "件没做完", tone: "secondary"),
+  ],
+);
+
+widget Page = PageFrame(
+  title: "我的插件",
+  child: Column(
+    crossAxisAlignment: "stretch",
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: TextField(
+              placeholder: "写一条，回车添加",
+              value: data.draft,
+              onChanged: event "type" {},
+              onSubmitted: event "add" {},
+            ),
+          ),
+          Gap(size: "sm"),
+          Button(label: "添加", icon: "plus", primary: true, onPressed: event "add" {}),
+        ],
+      ),
+      Gap(size: "md"),
+      Label(text: data.summary, style: "caption", tone: "secondary"),
+      Gap(size: "sm"),
+      // 列表：一项一个 Item（自己定义的小组件，在下面）
+      ...for item in data.items:
+        Item(item: item),
+    ],
+  ),
+);
+
+// 自己的小组件：参数用 args.xxx 取
+widget Item = ListTile(
+  title: args.item.text,
+  // 分情况：做完的打勾
+  icon: switch args.item.done { true: "check", default: "minus" },
+  selected: args.item.done,
+  onTap: event "toggle" { id: args.item.id },
+);

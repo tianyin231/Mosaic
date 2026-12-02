@@ -2,23 +2,28 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:mosaic/core/app_info.dart';
 import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/core/module/module_layout.dart';
 import 'package:mosaic/core/module/module_registry.dart';
+import 'package:mosaic/core/module/plugin_logs.dart';
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/empty_state.dart';
 import 'package:mosaic/design/components/settings_rows.dart';
 import 'package:mosaic/design/components/switch.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
+import 'package:mosaic/design/tokens/layout.dart';
+import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/settings/ui/plugin_actions.dart';
 import 'package:mosaic/modules/settings/ui/plugin_texts.dart';
 import 'package:mosaic/modules/settings/ui/widgets/settings_sub_page.dart';
 
-/// 插件详情：开关、信息（类型、版本、作者）、权限（脚本插件）、提供的功能、隐藏 / 恢复（原生）或卸载（脚本）。
+/// 插件详情：开关、信息（类型、版本、作者）、权限（脚本插件）、提供的功能、调试日志（脚本插件）、
+/// 隐藏 / 恢复（原生）或卸载（脚本）。
 ///
 /// 只读取插件的说明，**不会初始化插件**。
 class PluginDetailPage extends ConsumerWidget {
@@ -51,6 +56,8 @@ class PluginDetailPage extends ConsumerWidget {
         if (module.pluginInfo.kind == PluginKind.script)
           _PermissionsGroup(permissions: module.pluginInfo.permissions),
         _FeaturesGroup(module: module),
+        if (module.pluginInfo.kind == PluginKind.script)
+          _DebugGroup(pluginId: module.id),
         // 原生插件跟着 App 编译、删不掉，只能隐藏；脚本插件是真的卸载
         if (module.pluginInfo.kind == PluginKind.script)
           _UninstallGroup(module: module)
@@ -156,6 +163,48 @@ class _UninstallGroup extends ConsumerWidget {
             label: l10n.settings_pluginUninstall,
             variant: AppButtonVariant.destructive,
             onPressed: () => unawaited(uninstallPlugin(context, ref, module)),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 调试日志（P4-5a）：有几条，点进去看
+class _DebugGroup extends ConsumerWidget {
+  const _DebugGroup({required this.pluginId});
+
+  final String pluginId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final t = context.tokens;
+    final book = ref.watch(pluginLogBookProvider);
+    return SettingsGroup(
+      title: l10n.settings_pluginDebug,
+      children: [
+        ListenableBuilder(
+          listenable: book,
+          builder: (context, _) => SettingsRow(
+            label: l10n.settings_pluginLogs,
+            description: l10n.settings_pluginLogsDescription,
+            onTap: () => context.push('/settings/plugins/$pluginId/logs'),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.settings_pluginLogsCount(book.entries(pluginId).length),
+                  style: t.text.callout.copyWith(color: t.colors.textSecondary),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Icon(
+                  AppIcons.caretRight,
+                  size: AppIconSizes.list,
+                  color: t.colors.textTertiary,
+                ),
+              ],
+            ),
           ),
         ),
       ],

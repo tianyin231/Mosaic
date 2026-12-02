@@ -250,6 +250,23 @@
   "shell_pluginHung": "插件卡住了，已经停下来",
   "shell_pluginOutOfMemory": "插件用的内存太多，已经停下来",
   "shell_pluginRestart": "重新启动",
+  "shell_pluginLogInstalled": "装上了 {version}",
+  "@shell_pluginLogInstalled": {
+    "description": "调试日志里的一条：插件刚装上（或者换了新版本）",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginLogRestarted": "重新启动了",
+  "@shell_pluginLogRestarted": {
+    "description": "调试日志里的一条：用户点了「重新启动」"
+  },
+  "shell_pluginViewLogs": "看日志",
+  "@shell_pluginViewLogs": {
+    "description": "插件出错时下面的按钮：打开这个插件的调试日志"
+  },
   "shell_pluginProblems": "插件出错了",
   "shell_pluginNeedsPermission": "{what} 要先在 plugin.json 的 permissions 里声明「{permission}」",
   "@shell_pluginNeedsPermission": {
@@ -1298,6 +1315,25 @@
   "settings_pluginHowToUpdate": "更新",
   "settings_pluginHowToUpdateDescription": "导入新版本就行，存的数据保留",
   "settings_pluginUninstallRow": "卸载这个插件",
+  "settings_pluginDebug": "调试",
+  "settings_pluginLogs": "调试日志",
+  "settings_pluginLogsDescription": "插件 console.log 写的东西和出过的错。只记这次打开 App 以来的，关掉就没了",
+  "settings_pluginLogsCount": "{count} 条",
+  "@settings_pluginLogsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settings_pluginLogsEmpty": "还没有日志",
+  "settings_pluginLogsEmptyMessage": "在 main.js 里用 console.log(…) 写的东西、插件出的错，都会出现在这里",
+  "settings_pluginLogsCopy": "复制全部",
+  "settings_pluginLogsCopied": "日志已复制",
+  "settings_pluginLogsClear": "清空",
+  "settings_pluginLogLevelInfo": "信息",
+  "settings_pluginLogLevelWarning": "注意",
+  "settings_pluginLogLevelError": "错误",
   "settings_pluginUninstall": "卸载",
   "settings_pluginUninstallTitle": "卸载「{plugin}」？",
   "@settings_pluginUninstallTitle": {

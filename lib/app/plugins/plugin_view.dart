@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:rfw/rfw.dart';
 
 import 'package:mosaic/app/plugins/installed_plugins.dart';
@@ -17,7 +18,7 @@ import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/l10n/l10n.dart';
 
 /// 画插件 `ui.rfwtxt` 里的一个组件（`Page` 或 `HomeWidget`）。
-/// 插件出错、停下来时，在下面说明，停下来的可以重新启动
+/// 插件出错、停下来时，在下面说明，停下来的可以重新启动；可以打开调试日志（设置模块的页面）
 class PluginView extends ConsumerWidget {
   const PluginView({
     super.key,
@@ -66,7 +67,11 @@ class PluginView extends ConsumerWidget {
                     padding: EdgeInsets.all(
                       AppLayout.pageInset(context.tokens.formFactor),
                     ),
-                    child: _Trouble(status: status, onRestart: _restart(ref)),
+                    child: _Trouble(
+                      status: status,
+                      onRestart: _restart(ref),
+                      onLogs: () => _openLogs(context),
+                    ),
                   ),
                 ),
             ],
@@ -79,7 +84,11 @@ class PluginView extends ConsumerWidget {
             view,
             if (trouble) ...[
               const SizedBox(height: AppSpacing.sm),
-              _Trouble(status: status, onRestart: _restart(ref)),
+              _Trouble(
+                status: status,
+                onRestart: _restart(ref),
+                onLogs: () => _openLogs(context),
+              ),
             ],
           ],
         );
@@ -89,14 +98,23 @@ class PluginView extends ConsumerWidget {
 
   VoidCallback _restart(WidgetRef ref) =>
       () => unawaited(ref.read(pluginInstallerProvider).restart(module.id));
+
+  /// 调试日志在设置里（插件管理 → 这个插件 → 调试日志）
+  void _openLogs(BuildContext context) =>
+      context.go('/settings/plugins/${module.id}/logs');
 }
 
 /// 出错的说明：停下来的原因（或者「插件出错了」）+ 最近几条错误 + 「重新启动」
 class _Trouble extends StatelessWidget {
-  const _Trouble({required this.status, required this.onRestart});
+  const _Trouble({
+    required this.status,
+    required this.onRestart,
+    required this.onLogs,
+  });
 
   final PluginStatus status;
   final VoidCallback onRestart;
+  final VoidCallback onLogs;
 
   static const int _shown = 3;
   static const int _maxLines = 8;
@@ -130,12 +148,19 @@ class _Trouble extends StatelessWidget {
                   ),
                 ),
               ),
-              if (status.stopped != null)
+              AppButton(
+                label: l10n.shell_pluginViewLogs,
+                variant: AppButtonVariant.plain,
+                onPressed: onLogs,
+              ),
+              if (status.stopped != null) ...[
+                const SizedBox(width: AppSpacing.xs),
                 AppButton(
                   label: l10n.shell_pluginRestart,
                   icon: AppIcons.arrowClockwise,
                   onPressed: onRestart,
                 ),
+              ],
             ],
           ),
           if (recent.isNotEmpty) ...[

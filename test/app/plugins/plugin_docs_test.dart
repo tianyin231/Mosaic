@@ -69,6 +69,47 @@ void main() {
     }
   });
 
+  test('插件模板能导入，用到的都是第 1 版就有的', () async {
+    final p = await PluginPackage.fromDirectory(
+      Directory('docs/plugins/template'),
+      pluginL10n,
+    );
+    expect(p.manifest.id, 'myplugin');
+    expect(p.manifest.api, 1);
+  });
+
+  // 规则和 tools/dev/plugin_docs/gen_all_in_one.py 一样，改了两边一起改
+  test('合成的 all-in-one.md 是最新的（不是的话运行 gen_all_in_one.py）', () {
+    String read(String name) =>
+        doc(name).replaceAll('\r\n', '\n').replaceFirst(RegExp(r'\n+$'), '');
+    const docs = [
+      'for-ai.md',
+      'README.md',
+      'manifest.md',
+      'ui.md',
+      'api.md',
+      'permissions.md',
+    ];
+    const template = [
+      ('plugin.json', 'json'),
+      ('ui.rfwtxt', ''),
+      ('main.js', 'js'),
+    ];
+    final templatePart = [
+      '# 模板：template/',
+      for (final (name, lang) in template)
+        '## $name\n\n```$lang\n${read('template/$name')}\n```',
+    ].join('\n\n');
+    final expected =
+        '${['<!-- 合成的文件，不要手改。改了 docs/plugins/ 下的文档或模板以后运行：'
+            'python3 tools/dev/plugin_docs/gen_all_in_one.py -->', for (final d in docs) read(d), templatePart].join('\n\n---\n\n')}\n';
+    expect(
+      doc('all-in-one.md').replaceAll('\r\n', '\n'),
+      expected,
+      reason: '改了 docs/plugins/ 下的文档：运行 python3 tools/dev/plugin_docs/gen_all_in_one.py',
+    );
+  });
+
   test('图标表一致', () {
     expect(
       quoted(between(doc('ui.md'), '## 图标', 'plugin.json')),

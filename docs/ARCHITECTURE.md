@@ -209,6 +209,7 @@ class ModuleContext {
 - 插件管理页（模块）不能 import `app/`，通过 `PluginManager`（core/module/plugin_manager.dart）用：`inspect` 只读和检查、不写任何东西 → 用户确认 → `install`；`uninstall(id, deleteData:)` 只能卸脚本插件；读不出来的在 `brokenPluginsProvider`（P4-3，ADR-0016）
 - 一次装插件：检查（`PluginPackage.parse`）→ 写文件（先临时文件夹再换）→ 释放旧的 → 换掉模块对象 → `invalidate(moduleReadyProvider(id))`
 - `PluginInstance`：rfw 的 `Runtime` + `JsEngine`。脚本只能通过 `_onMessage` 一个口子调用 App，权限都在那里检查。出错记在 `PluginStatus`，界面（`PluginView`）显示
+- 调试日志（P4-5a）：`PluginLogBook`（`core/module/plugin_logs.dart`，`pluginLogBookProvider`）每个插件在内存里留最近 300 条，插件管理页（设置模块的 `PluginLogsPage`）读。`PluginModule` 给实例一个**独立的** Logger（`PluginLogSink`）：同时转给 App 日志和 `PluginLogBook`，所以正式版（App 日志只收警告以上）也记得到 `console.log`。`console` 在 prelude 里换成同步发消息的版本（引擎自带的晚一步才到，先后会乱）
 - 用哪种导航按**窗口宽度**决定（断点见 DESIGN.md），不按平台决定
 
 ## 7. 数据存储

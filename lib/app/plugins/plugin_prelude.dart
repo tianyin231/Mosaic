@@ -36,6 +36,19 @@ const String _prelude = r'''
       report(e);
     }
   };
+  // 日志里一个参数怎么显示：对象、列表变成 JSON（不然只有 [object Object]），出错带上堆栈
+  const show = (v) => {
+    if (typeof v === 'string') return v;
+    if (v instanceof Error) return String(v) + (v.stack ? '\n' + v.stack : '');
+    if (typeof v === 'object' && v !== null) {
+      try { return stringify(v); } catch (e) { return String(v); }
+    }
+    return String(v);
+  };
+  // 和别的调用一样同步送过去：日志的先后和真正发生的先后一致
+  const logAt = (level) => (...args) => {
+    send({ op: 'log', level, text: args.map(show).join(' ') });
+  };
   const needFunction = (fn, where) => {
     if (typeof fn !== 'function') throw new TypeError(where + ' 的第二个参数要是函数');
   };
@@ -45,7 +58,7 @@ const String _prelude = r'''
     on(name, fn) { needFunction(fn, 'mosaic.on'); handlers[name] = fn; },
     onCommand(id, fn) { needFunction(fn, 'mosaic.onCommand'); commands[id] = fn; },
     toast(text) { send({ op: 'toast', text: String(text) }); },
-    log(...args) { send({ op: 'log', text: args.map(String).join(' ') }); },
+    log: logAt('info'),
     storage: Object.freeze({
       get(key) {
         const r = send({ op: 'storageGet', key: String(key) });
@@ -175,6 +188,14 @@ const String _prelude = r'''
       if (p) { if (ok) p.resolve(value); else p.reject(new Error(value)); }
     },
   };
+  // 换掉引擎自带的 console：它的输出晚一步才到，会排到后面的日志后面去
+  globalThis.console = Object.freeze({
+    log: logAt('info'),
+    info: logAt('info'),
+    debug: logAt('info'),
+    warn: logAt('warn'),
+    error: logAt('error'),
+  });
   Object.defineProperty(globalThis, 'mosaic', { value: Object.freeze(mosaic) });
   Object.defineProperty(globalThis, '__mosaic', { value: Object.freeze(entry) });
 })();

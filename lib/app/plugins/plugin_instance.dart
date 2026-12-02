@@ -17,6 +17,7 @@ import 'package:mosaic/app/plugins/plugin_prelude.dart';
 import 'package:mosaic/app/plugins/plugin_ui.dart';
 import 'package:mosaic/app/plugins/plugin_widgets.dart';
 import 'package:mosaic/core/module/plugin_info.dart';
+import 'package:mosaic/core/module/plugin_logs.dart';
 import 'package:mosaic/core/services/media/media_player.dart';
 import 'package:mosaic/core/services/media/playback_coordinator.dart';
 import 'package:mosaic/core/services/notifications/system_notifications.dart';
@@ -37,6 +38,7 @@ class PluginServices {
     required this.notifications,
     required this.playback,
     required this.createPlayer,
+    required this.logs,
     this.now = DateTime.now,
   });
 
@@ -59,6 +61,9 @@ class PluginServices {
 
   /// 创建播放引擎（第一次放声音时才用）
   final MediaPlayerFactory createPlayer;
+
+  /// 调试日志（P4-5a）：`console.log`、出过的错，插件管理页里看
+  final PluginLogBook logs;
 
   /// 现在的时间（测试里换成固定的）
   final DateTime Function() now;
@@ -103,6 +108,8 @@ class PluginInstance {
 
   /// 用户选给它的音频（P4-4c-2）
   final PluginSounds sounds;
+
+  /// 插件的日志：`console.log` 是 info，出错、停下是 severe（调试日志面板里是「错误」）
   final Logger log;
 
   final Runtime rfw = Runtime();
@@ -235,16 +242,14 @@ class PluginInstance {
       case JsFailureKind.script:
         _problem(e.message);
       case JsFailureKind.hung:
-        log.warning('卡住了，已经停下：${e.message}');
-        _stop(_l10n.shell_pluginHung);
+        _stop(_l10n.shell_pluginHung, detail: e.message);
       case JsFailureKind.memory:
-        log.warning('内存用超了，已经停下：${e.message}');
-        _stop(_l10n.shell_pluginOutOfMemory);
+        _stop(_l10n.shell_pluginOutOfMemory, detail: e.message);
     }
   }
 
   void _problem(String message) {
-    log.warning(message);
+    log.severe(message);
     if (_disposed) return;
     final all = [...status.value.problems, message];
     status.value = PluginStatus(
@@ -255,9 +260,11 @@ class PluginInstance {
     );
   }
 
-  /// 停下来：脚本不再跑，界面留着最后的样子，等用户「重新启动」
-  void _stop(String reason) {
+  /// 停下来：脚本不再跑，界面留着最后的样子，等用户「重新启动」。
+  /// [detail] 只进日志（比如卡在哪一行），界面上只说 [reason]
+  void _stop(String reason, {String? detail}) {
     if (_disposed) return;
+    log.severe(detail == null || detail.isEmpty ? reason : '$reason：$detail');
     status.value = PluginStatus(
       problems: status.value.problems,
       stopped: reason,
@@ -288,7 +295,16 @@ class PluginInstance {
       case 'toast':
         services.toast('${m['text']}');
       case 'log':
-        log.info('${m['text']}');
+        // console.warn / console.error 在调试日志里是「注意」「错误」，但不算插件出错（界面下面不显示）
+        final text = '${m['text']}';
+        switch (m['level']) {
+          case 'warn':
+            log.warning(text);
+          case 'error':
+            log.severe(text);
+          default:
+            log.info(text);
+        }
       case 'error':
         _problem('${m['text']}'.trim());
       case 'unhandled':
@@ -451,8 +467,10 @@ class PluginInstance {
       ..removeWhere((r) => now.difference(r.$1) > _busyWindow);
     final total = _timerRuns.fold(Duration.zero, (sum, r) => sum + r.$2);
     if (total <= _busyLimit || !isRunning) return;
-    log.warning('定时任务 10 秒里跑了 ${total.inMilliseconds} 毫秒，已经停下');
-    _stop(_l10n.shell_pluginBusy);
+    _stop(
+      _l10n.shell_pluginBusy,
+      detail: '定时任务 10 秒里跑了 ${total.inMilliseconds} 毫秒',
+    );
   }
 
   void _cancelTimers() {
@@ -844,7 +862,7 @@ class PluginInstance {
     try {
       settle(true, await services.fetch(uri));
     } on Object catch (e) {
-      log.info('mosaic.fetch $url 失败：$e');
+      log.warning('mosaic.fetch $url 失败：$e');
       settle(false, e is HttpException ? e.message : '$e');
     }
   }

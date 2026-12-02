@@ -3,7 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter/services.dart'
+    show LogicalKeyboardKey, SystemChannels, TextInputAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +24,7 @@ import 'package:mosaic/app/router.dart';
 import 'package:mosaic/app/shell/side_nav.dart';
 import 'package:mosaic/core/module/module_layout.dart';
 import 'package:mosaic/core/module/module_registry.dart';
+import 'package:mosaic/core/module/plugin_logs.dart';
 import 'package:mosaic/core/platform/window/desktop_window.dart';
 import 'package:mosaic/core/services/media/media_player.dart';
 import 'package:mosaic/core/services/media/media_session.dart';
@@ -31,6 +33,7 @@ import 'package:mosaic/core/services/settings/key_value_store.dart';
 import 'package:mosaic/core/services/settings/settings.dart';
 import 'package:mosaic/design/components/progress.dart';
 import 'package:mosaic/modules/home/home_module.dart';
+import 'package:mosaic/modules/settings/ui/pages/plugin_logs_page.dart';
 import 'package:mosaic/modules/settings/settings_module.dart';
 
 import '../../helpers/app_harness.dart';
@@ -316,6 +319,62 @@ void main() {
       await tester.tap(find.text('取消'));
       await waitFor(tester, find.text('现在没有排着的提醒'));
       expect(system.scheduled, isEmpty);
+      expect(find.text('插件出错了'), findsNothing);
+    },
+    variant: desktop,
+    skip: skipWithoutJsEngine != null,
+  );
+
+  testWidgets(
+    '插件模板：回车、按钮都能添加，打勾，首页数字，命令清掉做完的；console.log 进日志',
+    (tester) async {
+      final template = await tester.runAsync(
+        () => PluginPackage.fromDirectory(
+          Directory('docs/plugins/template'),
+          pluginL10n,
+        ),
+      );
+      final c = await pumpApp(tester, installed: [template!]);
+      await go(tester, c, '/myplugin');
+      expect(find.text('还没有，写一条试试'), findsOneWidget);
+      await tester.enterText(find.byType(EditableText), '买菜');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText), '洗衣服');
+      await tester.tap(find.text('添加'));
+      await tester.pumpAndSettle();
+      expect(find.text('共 2 条，点一下打勾'), findsOneWidget);
+      await tester.tap(find.text('买菜'));
+      await tester.pumpAndSettle();
+      expect(settings.get('myplugin.data.items'), contains('"done":true'));
+
+      await go(tester, c, '/home');
+      expect(find.text('1'), findsOneWidget);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(CommandPalette),
+          matching: find.byType(EditableText),
+        ),
+        '清掉做完的',
+      );
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('清掉了 1 条'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      expect(settings.get('myplugin.data.items'), isNot(contains('买菜')));
+      expect(
+        [
+          for (final e in c.read(pluginLogBookProvider).entries('myplugin'))
+            e.message,
+        ],
+        ['添加了 买菜', '添加了 洗衣服'],
+      );
       expect(find.text('插件出错了'), findsNothing);
     },
     variant: desktop,
@@ -718,6 +777,147 @@ void main() {
       expect(find.text(pluginL10n.shell_pluginProblems), findsOneWidget);
       expect(find.textContaining('notDefined'), findsOneWidget);
       expect(find.text('插件的小组件'), findsOneWidget);
+    }, variant: desktop);
+  }, skip: skipWithoutJsEngine);
+
+  group('调试日志', () {
+    PluginPackage logger() => testPlugin(
+      'logger',
+      manifest: {'name': '写日志'},
+      ui:
+          'import core; import mosaic;\n'
+          'widget Page = PageFrame(title: "写日志", child: Column(children: [\n'
+          '  Button(label: "出错", onPressed: event "bad" {}),\n'
+          '  Button(label: "提醒", onPressed: event "warn" {}),\n'
+          ']));',
+      js:
+          'console.log("开始了", 1);\n'
+          'mosaic.log("第二条");\n'
+          'mosaic.on("bad", () => { notDefined(); });\n'
+          'mosaic.on("warn", () => {\n'
+          '  console.warn("小心", { a: [1, "二"] }, null);\n'
+          '  console.error(new TypeError("糟了"));\n'
+          '});',
+    );
+
+    PluginLogBook book(ProviderContainer c) => c.read(pluginLogBookProvider);
+
+    List<String> messages(ProviderContainer c, String id) => [
+      for (final e in book(c).entries(id)) e.message,
+    ];
+
+    testWidgets('console.log、出错都记下来；插件管理里看、复制、清空', (tester) async {
+      String? copied;
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map<Object?, Object?>)['text'] as String?;
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      final c = await pumpApp(tester, installed: [logger()]);
+      await go(tester, c, '/logger');
+      await tester.tap(find.text('出错'));
+      await tester.pumpAndSettle();
+      final entries = book(c).entries('logger');
+      expect(entries.map((e) => e.message), [
+        '开始了 1',
+        '第二条',
+        contains('notDefined'),
+      ]);
+      expect(entries.map((e) => e.level), [
+        PluginLogLevel.info,
+        PluginLogLevel.info,
+        PluginLogLevel.error,
+      ]);
+
+      await go(tester, c, '/settings/plugins/logger');
+      expect(find.text(pluginL10n.settings_pluginLogsCount(3)), findsOneWidget);
+      await tester.ensureVisible(find.text(pluginL10n.settings_pluginLogs));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(pluginL10n.settings_pluginLogs));
+      await settleManyIo(tester);
+      expect(find.byType(PluginLogsPage), findsOneWidget);
+      expect(find.text('开始了 1'), findsOneWidget);
+      expect(find.textContaining('notDefined'), findsOneWidget);
+
+      await tester.tap(find.text(pluginL10n.settings_pluginLogsCopy));
+      await tester.pumpAndSettle();
+      expect(copied, formatPluginLogs(entries));
+      expect(copied, contains('[error]'));
+
+      await tester.tap(find.text(pluginL10n.settings_pluginLogsClear));
+      await tester.pumpAndSettle();
+      expect(book(c).entries('logger'), isEmpty);
+      expect(find.text(pluginL10n.settings_pluginLogsEmpty), findsOneWidget);
+      // 清空以后又有新的：马上显示出来
+      await go(tester, c, '/logger');
+      await tester.tap(find.text('出错'));
+      await tester.pumpAndSettle();
+      await go(tester, c, '/settings/plugins/logger/logs');
+      expect(find.textContaining('notDefined'), findsOneWidget);
+    }, variant: desktop);
+
+    testWidgets('console.warn / error 是注意、错误，但不算插件出错；对象显示成 JSON', (
+      tester,
+    ) async {
+      final c = await pumpApp(tester, installed: [logger()]);
+      await go(tester, c, '/logger');
+      await tester.tap(find.text('提醒'));
+      await tester.pumpAndSettle();
+      final entries = book(c).entries('logger').skip(2).toList();
+      expect(entries.map((e) => e.level), [
+        PluginLogLevel.warning,
+        PluginLogLevel.error,
+      ]);
+      expect(entries[0].message, '小心 {"a":[1,"二"]} null');
+      expect(entries[1].message, startsWith('TypeError: 糟了'));
+      // 界面下面不出现「插件出错了」
+      expect(find.text(pluginL10n.shell_pluginProblems), findsNothing);
+    }, variant: desktop);
+
+    testWidgets('出错时插件下面有「看日志」，点了打开这个插件的日志', (tester) async {
+      final c = await pumpApp(tester, installed: [logger()]);
+      await go(tester, c, '/logger');
+      expect(find.text(pluginL10n.shell_pluginViewLogs), findsNothing);
+      await tester.tap(find.text('出错'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(pluginL10n.shell_pluginViewLogs));
+      await settleManyIo(tester);
+      expect(path(c), '/settings/plugins/logger/logs');
+      expect(find.text('第二条'), findsOneWidget);
+    }, variant: desktop);
+
+    testWidgets('卡住停下是「错误」，写明原因；重新启动也记一条', (tester) async {
+      final c = await pumpApp(tester, installed: [_counter()]);
+      await go(tester, c, '/counter');
+      await tester.tap(find.text('counter卡死'));
+      await tester.pumpAndSettle();
+      final stop = book(c).entries('counter').last;
+      expect(stop.level, PluginLogLevel.error);
+      expect(stop.message, startsWith(pluginL10n.shell_pluginHung));
+      await tester.tap(find.text(pluginL10n.shell_pluginRestart));
+      await settleManyIo(tester);
+      expect(
+        messages(c, 'counter'),
+        contains(pluginL10n.shell_pluginLogRestarted),
+      );
+    }, variant: desktop);
+
+    testWidgets('装上记一条（改了再导入时看得出从哪开始）；卸载后清掉', (tester) async {
+      final c = await pumpApp(tester);
+      await install(tester, c, logger());
+      expect(messages(c, 'logger'), [
+        pluginL10n.shell_pluginLogInstalled('0.1.0'),
+      ]);
+      await go(tester, c, '/logger');
+      expect(messages(c, 'logger'), hasLength(3));
+      unawaited(installer(c).uninstall('logger'));
+      await settleManyIo(tester);
+      expect(book(c).entries('logger'), isEmpty);
     }, variant: desktop);
   }, skip: skipWithoutJsEngine);
 

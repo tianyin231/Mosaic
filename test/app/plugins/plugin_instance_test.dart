@@ -11,6 +11,7 @@ import 'package:mosaic/app/plugins/plugin_files.dart';
 import 'package:mosaic/app/plugins/plugin_instance.dart';
 import 'package:mosaic/app/plugins/plugin_notifications.dart';
 import 'package:mosaic/core/log/log.dart';
+import 'package:mosaic/core/module/plugin_logs.dart';
 import 'package:mosaic/core/services/media/audio_focus.dart';
 import 'package:mosaic/core/services/media/media_session.dart';
 import 'package:mosaic/core/services/media/playback_coordinator.dart';
@@ -117,6 +118,7 @@ void _tests() {
           players.add(p);
           return p;
         },
+        logs: PluginLogBook(),
         now: () => now,
       ),
       images: PluginImages(Directory('${dir.path}/images')),

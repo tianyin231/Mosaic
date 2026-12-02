@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logging/logging.dart';
 
 import 'package:mosaic/app/plugins/plugin_files.dart';
 import 'package:mosaic/app/plugins/plugin_icons.dart';
@@ -16,6 +17,7 @@ import 'package:mosaic/app/plugins/plugin_view.dart';
 import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/core/module/module_context.dart';
 import 'package:mosaic/core/module/module_providers.dart';
+import 'package:mosaic/core/module/plugin_logs.dart';
 import 'package:mosaic/design/components/home_widget_card.dart';
 
 /// 把一个脚本插件包装成普通模块（ADR-0014）：和原生插件走同样的挂载点、同一个管理页、同样懒初始化。
@@ -28,6 +30,7 @@ class PluginModule extends AppModule {
   final PluginServices _services;
 
   PluginInstance? _instance;
+  PluginLogSink? _logSink;
 
   /// 正在运行的实例；没初始化、已经关掉时是 null
   PluginInstance? get instance => _instance;
@@ -109,6 +112,11 @@ class PluginModule extends AppModule {
   Future<void> init(ModuleContext context) async {
     final ui = await plugin.read(PluginPackage.uiFile);
     final script = await plugin.read(PluginPackage.scriptFile);
+    final sink = _logSink = PluginLogSink(
+      id: id,
+      book: _services.logs,
+      forward: context.log,
+    );
     _instance = PluginInstance(
       manifest: manifest,
       services: _services,
@@ -119,7 +127,7 @@ class PluginModule extends AppModule {
       sounds: PluginSounds(
         Directory.fromUri(context.dataDir.uri.resolve('sounds/')),
       ),
-      log: context.log,
+      log: sink.log,
     )..start(ui: ui, script: script);
   }
 
@@ -127,5 +135,40 @@ class PluginModule extends AppModule {
   Future<void> dispose() async {
     _instance?.dispose();
     _instance = null;
+    await _logSink?.close();
+    _logSink = null;
   }
+}
+
+/// 一个脚本插件的日志（P4-5a）：交给 App 的日志（调试版显示在终端里），
+/// 同时记进 [PluginLogBook]，**正式版也记**，写插件的人在插件管理页里看。
+///
+/// 用独立的 Logger（不挂在 App 的日志树上）：App 的日志在正式版里只收警告以上，`console.log` 会被丢掉
+class PluginLogSink {
+  PluginLogSink({
+    required String id,
+    required PluginLogBook book,
+    required Logger forward,
+  }) : log = Logger.detached('plugin.$id')..level = Level.ALL {
+    _sub = log.onRecord.listen((r) {
+      forward.log(r.level, r.message, r.error, r.stackTrace);
+      final error = r.error;
+      book.add(
+        id,
+        levelOf(r.level),
+        error == null ? r.message : '${r.message}：$error',
+      );
+    });
+  }
+
+  final Logger log;
+  late final StreamSubscription<LogRecord> _sub;
+
+  static PluginLogLevel levelOf(Level level) => level >= Level.SEVERE
+      ? PluginLogLevel.error
+      : level >= Level.WARNING
+      ? PluginLogLevel.warning
+      : PluginLogLevel.info;
+
+  Future<void> close() => _sub.cancel();
 }

@@ -1,6 +1,6 @@
 # main.js：JavaScript 接口
 
-全局只有一个对象 `mosaic`（加上调试用的 `console.log`，和 `mosaic.log` 一样）。语法可以用现代 JavaScript（箭头函数、`async` / `await`、模板字符串、`??`）。
+全局只有一个对象 `mosaic`，加上调试用的 `console`（`log` / `info` / `debug` 和 `mosaic.log` 一样；`warn`、`error` 在调试日志里标成「注意」「错误」）。语法可以用现代 JavaScript（箭头函数、`async` / `await`、模板字符串、`??`）。
 
 | 接口 | 权限 | 说明 |
 |---|---|---|
@@ -10,7 +10,7 @@
 | `mosaic.storage.get(键)` / `.set(键, 值)` | `storage` | 本插件自己的存储 |
 | `mosaic.fetch(地址)` | `network` | 读取网上的内容 |
 | `mosaic.toast(文字)` | — | 轻提示 |
-| `mosaic.log(…)` | — | 写日志 |
+| `mosaic.log(…)` | — | 写调试日志 |
 | `setTimeout` / `setInterval` / `clearTimeout` / `clearInterval` | `timer` | **第 2 版。** 定时器 |
 | `mosaic.copy(文字)` | `clipboardWrite` | **第 2 版。** 复制 |
 | `mosaic.pickFile(选项)` | `pickFile` | **第 3 版。** 让用户选一个文本文件 |
@@ -61,7 +61,13 @@ try {
 
 ## mosaic.toast(文字) / mosaic.log(…)
 
-`toast` 在屏幕下方显示一句话，过一会儿自己消失。`log` 写进 App 日志（名字是 `plugin.<id>`），参数用空格连起来。日志里不要写隐私内容。
+`toast` 在屏幕下方显示一句话，过一会儿自己消失。
+
+`log`（和 `console.log` 一样）写进这个插件的**调试日志**：「设置 → 管理插件 → 这个插件 → 调试日志」，正式版也有，可以「复制全部」。参数用空格连起来，对象、列表显示成 JSON，`Error` 带上堆栈。
+
+- 每个插件留最近 300 条，一条最长 2000 字；**只在内存里**，App 关掉就没了
+- 插件出的错、被停下的原因、联网失败也会记在里面；出错时插件界面下面有「看日志」
+- 日志里不要写隐私内容（密码、验证码……）
 
 ## 定时器（第 2 版）
 
@@ -170,7 +176,7 @@ mosaic.audio.on("error", () => mosaic.toast("放不了"));
 
 ## 出错
 
-- `on` / `onCommand` 的函数抛出的错误、`async` 函数里没接住的错误，都会显示在插件界面下面
+- `on` / `onCommand` 的函数抛出的错误、`async` 函数里没接住的错误，都会显示在插件界面下面，也记进调试日志（带堆栈：哪个文件、第几行）
 - `main.js` 一开始就出错：后面的代码不会执行，界面还会画，但数据是空的
 - JS 在界面线程上跑，**不要写长时间的循环**：跑的时候界面是停住的
 
