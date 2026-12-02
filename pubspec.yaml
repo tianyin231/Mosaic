@@ -97,6 +97,8 @@ flutter:
     - assets/plugins/counter/
     - assets/plugins/quote/
     - assets/plugins/weather/
+    # 「新建插件」用的模板（P4-5b）：和文档里的是同一份
+    - docs/plugins/template/
 
   # Inter 字体（SIL OFL 1.1）。中文用系统字体兜底，见 docs/DESIGN.md 第 3 节
   fonts:

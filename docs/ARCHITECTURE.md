@@ -210,6 +210,7 @@ class ModuleContext {
 - 一次装插件：检查（`PluginPackage.parse`）→ 写文件（先临时文件夹再换）→ 释放旧的 → 换掉模块对象 → `invalidate(moduleReadyProvider(id))`
 - `PluginInstance`：rfw 的 `Runtime` + `JsEngine`。脚本只能通过 `_onMessage` 一个口子调用 App，权限都在那里检查。出错记在 `PluginStatus`，界面（`PluginView`）显示
 - 调试日志（P4-5a）：`PluginLogBook`（`core/module/plugin_logs.dart`，`pluginLogBookProvider`）每个插件在内存里留最近 300 条，插件管理页（设置模块的 `PluginLogsPage`）读。`PluginModule` 给实例一个**独立的** Logger（`PluginLogSink`）：同时转给 App 日志和 `PluginLogBook`，所以正式版（App 日志只收警告以上）也记得到 `console.log`。`console` 在 prelude 里换成同步发消息的版本（引擎自带的晚一步才到，先后会乱）
+- 开发模式（P4-5b，只在电脑上）：插件可以连接一个文件夹（`plugin_folders.dart`，存在设置 `shell.pluginFolders`，界面看 `pluginFoldersProvider`）。装的时候照常复制进 App；`PluginFolderWatcher`（App 第一帧之后启动）用 `Directory.watch` 盯着，变了等 300 毫秒再读：写错了、id 改了、**要了新权限**都不装，原因写进调试日志、弹一句（新权限要用户在详情里「重新导入」看过再装）；和装着的一样就不动；别的走 `PluginInstaller.install` 重新装上。「新建插件」从打包在 App 里的 `docs/plugins/template/`（pubspec 的 assets）生成，换上 id 和名字，装上并连接。卸载时先断开
 - 用哪种导航按**窗口宽度**决定（断点见 DESIGN.md），不按平台决定
 
 ## 7. 数据存储

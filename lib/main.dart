@@ -9,6 +9,7 @@ import 'package:mosaic/app/dev/plugin_lab_page.dart';
 import 'package:mosaic/app/module_list.dart';
 import 'package:mosaic/app/plugins/app_plugin_manager.dart';
 import 'package:mosaic/app/plugins/installed_plugins.dart';
+import 'package:mosaic/app/plugins/plugin_folders.dart';
 import 'package:mosaic/app/plugins/plugin_store.dart';
 import 'package:mosaic/core/dev/dev_tools.dart';
 import 'package:mosaic/core/log/log.dart';
@@ -68,6 +69,9 @@ Future<void> main() async {
         pluginManagerProvider.overrideWith(AppPluginManager.new),
         brokenPluginsProvider.overrideWith(
           (ref) => ref.watch(brokenPluginsController),
+        ),
+        pluginFoldersProvider.overrideWith(
+          (ref) => ref.watch(pluginFoldersController),
         ),
         desktopWindowProvider.overrideWithValue(window),
         mediaPlayerFactoryProvider.overrideWithValue(media.createPlayer),

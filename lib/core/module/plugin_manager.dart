@@ -21,6 +21,21 @@ abstract interface class PluginManager {
 
   /// 删掉一个读不出来的插件（[BrokenPlugin.folder]）
   Future<void> removeBroken(String folder);
+
+  /// 开发模式（P4-5b，电脑上）：插件 [id] 连接到文件夹 [path]，以后里面的文件一改就自动重新装上。
+  /// 插件要先装好（一般是刚从这个文件夹 [install] 的）
+  Future<void> connect(String id, String path);
+
+  /// 断开连接的文件夹，装好的插件不动
+  Future<void> disconnect(String id);
+
+  /// 新建插件（开发模式）：在 [parent] 里建一个叫 [id] 的文件夹，从模板生成，装上并连接。
+  /// 返回新文件夹的路径。不能建时抛 [PluginImportException]
+  Future<String> create({
+    required String parent,
+    required String id,
+    required String name,
+  });
 }
 
 /// 启动时在 ProviderScope 里覆盖
@@ -31,6 +46,12 @@ final pluginManagerProvider = Provider<PluginManager>(
 
 /// 读不出来的脚本插件。启动时覆盖
 final brokenPluginsProvider = Provider<List<BrokenPlugin>>((ref) => const []);
+
+/// 开发模式里插件连接的文件夹：插件 id → 文件夹路径。启动时覆盖
+final pluginFoldersProvider = Provider<Map<String, String>>((ref) => const {});
+
+/// 插件 id 的写法（`plugin.json` 的 `id`）：小写字母和数字，字母开头
+final RegExp pluginIdPattern = RegExp(r'^[a-z][a-z0-9]*$');
 
 /// 从哪里导入
 sealed class PluginSource {

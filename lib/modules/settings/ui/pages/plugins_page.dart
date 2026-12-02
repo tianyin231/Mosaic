@@ -20,7 +20,9 @@ import 'package:mosaic/modules/settings/ui/widgets/settings_sub_page.dart';
 
 /// 插件管理页（P4-1，ADR-0014）：所有插件在这一个地方管理。
 ///
-/// 从上到下：导入 → 可以开关和排序的插件 → 核心插件（首页、设置，位置固定、不能关）→ 已隐藏的 → 读不出来的。
+/// 上面的按钮：导入压缩包；电脑上还有导入文件夹、新建插件（P4-5b）。
+///
+/// 从上到下：可以开关和排序的插件 → 核心插件（首页、设置，位置固定、不能关）→ 已隐藏的 → 读不出来的。
 class PluginsPage extends ConsumerWidget {
   const PluginsPage({super.key});
 
@@ -60,12 +62,19 @@ class PluginsPage extends ConsumerWidget {
           variant: AppButtonVariant.primary,
           onPressed: () => unawaited(importPluginZip(context, ref)),
         ),
-        if (ref.watch(canImportFolderProvider))
+        if (ref.watch(canImportFolderProvider)) ...[
           AppButton(
             label: l10n.settings_pluginImportFolder,
             icon: AppIcons.folderOpen,
             onPressed: () => unawaited(importPluginFolder(context, ref)),
           ),
+          // 开发模式（P4-5b）：从模板生成，连接好文件夹
+          AppButton(
+            label: l10n.settings_pluginCreate,
+            icon: AppIcons.plus,
+            onPressed: () => unawaited(createPlugin(context, ref)),
+          ),
+        ],
       ],
       children: [
         if (listed.isNotEmpty)

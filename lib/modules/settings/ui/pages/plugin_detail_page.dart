@@ -9,6 +9,7 @@ import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/core/module/module_layout.dart';
 import 'package:mosaic/core/module/module_registry.dart';
 import 'package:mosaic/core/module/plugin_logs.dart';
+import 'package:mosaic/core/module/plugin_manager.dart';
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/empty_state.dart';
 import 'package:mosaic/design/components/settings_rows.dart';
@@ -18,11 +19,12 @@ import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/l10n/l10n.dart';
+import 'package:mosaic/modules/settings/data/plugin_picker.dart';
 import 'package:mosaic/modules/settings/ui/plugin_actions.dart';
 import 'package:mosaic/modules/settings/ui/plugin_texts.dart';
 import 'package:mosaic/modules/settings/ui/widgets/settings_sub_page.dart';
 
-/// 插件详情：开关、信息（类型、版本、作者）、权限（脚本插件）、提供的功能、调试日志（脚本插件）、
+/// 插件详情：开关、信息（类型、版本、作者）、权限（脚本插件）、提供的功能、调试（脚本插件：日志、连接文件夹）、
 /// 隐藏 / 恢复（原生）或卸载（脚本）。
 ///
 /// 只读取插件的说明，**不会初始化插件**。
@@ -57,7 +59,7 @@ class PluginDetailPage extends ConsumerWidget {
           _PermissionsGroup(permissions: module.pluginInfo.permissions),
         _FeaturesGroup(module: module),
         if (module.pluginInfo.kind == PluginKind.script)
-          _DebugGroup(pluginId: module.id),
+          _DebugGroup(module: module),
         // 原生插件跟着 App 编译、删不掉，只能隐藏；脚本插件是真的卸载
         if (module.pluginInfo.kind == PluginKind.script)
           _UninstallGroup(module: module)
@@ -170,17 +172,19 @@ class _UninstallGroup extends ConsumerWidget {
   }
 }
 
-/// 调试日志（P4-5a）：有几条，点进去看
+/// 调试：调试日志（P4-5a，有几条，点进去看）；电脑上还能连接文件夹（P4-5b）
 class _DebugGroup extends ConsumerWidget {
-  const _DebugGroup({required this.pluginId});
+  const _DebugGroup({required this.module});
 
-  final String pluginId;
+  final AppModule module;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final t = context.tokens;
+    final pluginId = module.id;
     final book = ref.watch(pluginLogBookProvider);
+    final folder = ref.watch(pluginFoldersProvider)[pluginId];
     return SettingsGroup(
       title: l10n.settings_pluginDebug,
       children: [
@@ -207,6 +211,40 @@ class _DebugGroup extends ConsumerWidget {
             ),
           ),
         ),
+        if (folder != null)
+          SettingsRow(
+            label: l10n.settings_pluginConnected,
+            description: l10n.settings_pluginConnectedDescription(folder),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppButton(
+                  label: l10n.settings_pluginReimport,
+                  onPressed: () => unawaited(
+                    reimportPluginFolder(context, ref, module, folder),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                AppButton(
+                  label: l10n.settings_pluginDisconnect,
+                  onPressed: () => unawaited(
+                    ref.read(pluginManagerProvider).disconnect(pluginId),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else if (ref.watch(canImportFolderProvider))
+          SettingsRow(
+            label: l10n.settings_pluginConnect,
+            description: l10n.settings_pluginConnectDescription,
+            trailing: AppButton(
+              label: l10n.settings_pluginConnectButton,
+              icon: AppIcons.folderOpen,
+              onPressed: () =>
+                  unawaited(connectPluginFolder(context, ref, module)),
+            ),
+          ),
       ],
     );
   }

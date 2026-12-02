@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mosaic/app/plugins/app_plugin_manager.dart';
 import 'package:mosaic/app/plugins/installed_plugins.dart';
+import 'package:mosaic/app/plugins/plugin_folders.dart';
 import 'package:mosaic/app/plugins/plugin_store.dart';
 import 'package:mosaic/app/shell/branch_switcher.dart';
 import 'package:mosaic/core/module/app_module.dart';
@@ -42,6 +43,9 @@ List<Override> testAppOverrides({
     pluginManagerProvider.overrideWith(AppPluginManager.new),
     brokenPluginsProvider.overrideWith(
       (ref) => ref.watch(brokenPluginsController),
+    ),
+    pluginFoldersProvider.overrideWith(
+      (ref) => ref.watch(pluginFoldersController),
     ),
   ];
 }

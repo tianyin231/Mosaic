@@ -263,6 +263,15 @@
   "@shell_pluginLogRestarted": {
     "description": "调试日志里的一条：用户点了「重新启动」"
   },
+  "shell_pluginLogConnected": "连接了文件夹 {path}：里面的文件一保存，就自动重新装上",
+  "@shell_pluginLogConnected": {
+    "description": "调试日志里的一条：插件连接了一个文件夹（开发模式）",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "shell_pluginViewLogs": "看日志",
   "@shell_pluginViewLogs": {
     "description": "插件出错时下面的按钮：打开这个插件的调试日志"
@@ -341,6 +350,77 @@
   "shell_pluginUnreadable": "文件读不出来",
   "shell_pluginFolderUnreadable": "这个文件夹读不出来，请检查权限",
   "shell_pluginWriteFailed": "写不进去，请检查磁盘空间和权限",
+  "shell_pluginFolderMissing": "找不到连接的文件夹 {path}，是不是删掉或者挪走了？在插件详情里重新连接",
+  "@shell_pluginFolderMissing": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginFolderIdChanged": "文件夹里插件的 id 成了「{found}」，连接的是「{id}」。id 定下来就不能改",
+  "@shell_pluginFolderIdChanged": {
+    "placeholders": {
+      "found": {
+        "type": "String"
+      },
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginFolderNewPermissions": "要了新的权限（{permissions}），要你确认才装：在插件详情里点「重新导入」",
+  "@shell_pluginFolderNewPermissions": {
+    "description": "permissions 是 plugin.json 里写的权限名，用顿号隔开",
+    "placeholders": {
+      "permissions": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginFolderNotApplied": "文件夹里改的没装上：{reason}",
+  "@shell_pluginFolderNotApplied": {
+    "description": "调试日志里的一条：连接的文件夹改了，但是没有自动装上",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginFolderNotAppliedToast": "「{plugin}」改的没装上，原因在调试日志里",
+  "@shell_pluginFolderNotAppliedToast": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginFolderReloaded": "重新装上了「{plugin}」",
+  "@shell_pluginFolderReloaded": {
+    "description": "连接的文件夹改了，自动重新装上以后的轻提示",
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginCreateInstalled": "已经装了 id 是「{id}」的插件，换一个 id",
+  "@shell_pluginCreateInstalled": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginCreateFolderTaken": "{path} 已经有东西了，换个位置或者换个 id",
+  "@shell_pluginCreateFolderTaken": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginCreateWriteFailed": "文件写不进去，换个位置试试，或者检查权限",
   "shell_pluginNeedsApi": "「{what}」要用第 {api} 版接口，把 plugin.json 的 api 改成 {api}",
   "@shell_pluginNeedsApi": {
     "placeholders": {
@@ -1211,6 +1291,46 @@
   "settings_pluginImportFolder": "导入文件夹…",
   "settings_pluginPickZip": "选择插件的 zip 压缩包",
   "settings_pluginPickFolder": "选择插件文件夹",
+  "settings_pluginCreate": "新建插件…",
+  "settings_pluginCreateTitle": "新建插件",
+  "settings_pluginCreateMessage": "从模板生成一个能用的小清单，你再照着改。会在你选的位置建一个和 id 同名的文件夹，装上并连接：里面的文件一保存，就自动重新装上",
+  "settings_pluginCreateName": "名字",
+  "settings_pluginCreateNameHint": "比如：喝水提醒",
+  "settings_pluginCreateNameMissing": "写个名字",
+  "settings_pluginCreateId": "id",
+  "settings_pluginCreateIdHint": "比如 water",
+  "settings_pluginCreateIdRule": "小写字母和数字，字母开头。定下来就不改，存的数据跟着它",
+  "settings_pluginCreateIdInvalid": "只能用小写字母和数字，字母开头",
+  "settings_pluginCreateIdTaken": "已经有 id 是「{id}」的插件了",
+  "@settings_pluginCreateIdTaken": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_pluginCreatePick": "选位置…",
+  "settings_pluginPickCreateFolder": "选择放插件的位置（会在里面建一个文件夹）",
+  "settings_pluginCreateFailed": "建不了",
+  "settings_pluginCreatedTitle": "建好了「{plugin}」",
+  "@settings_pluginCreatedTitle": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_pluginCreatedMessage": "文件在 {path}\n用编辑器打开这个文件夹改，一保存，Mosaic 就自动重新装上。出的错在插件详情的「调试日志」里",
+  "@settings_pluginCreatedMessage": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_pluginCopyPath": "复制路径",
+  "settings_pluginPathCopied": "路径已复制",
+  "settings_pluginCreatedOk": "好的",
   "settings_pluginZipTooBig": "这个压缩包太大了（最多 2 MB），确认一下是不是插件",
   "settings_pluginImportFailed": "不能导入",
   "settings_pluginOops": "出了点问题，再试一次。还不行的话，重启 Mosaic 试试",
@@ -1318,6 +1438,40 @@
   "settings_pluginDebug": "调试",
   "settings_pluginLogs": "调试日志",
   "settings_pluginLogsDescription": "插件 console.log 写的东西和出过的错。只记这次打开 App 以来的，关掉就没了",
+  "settings_pluginConnect": "连接文件夹",
+  "settings_pluginConnectDescription": "写插件时用：连接插件所在的文件夹，里面的文件一保存，就自动重新装上",
+  "settings_pluginConnectButton": "选文件夹…",
+  "settings_pluginPickConnectFolder": "选择这个插件所在的文件夹",
+  "settings_pluginConnected": "已连接文件夹",
+  "settings_pluginConnectedDescription": "{path}\n文件一保存就自动重新装上。要了新的权限时，点「重新导入」确认",
+  "@settings_pluginConnectedDescription": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_pluginReimport": "重新导入",
+  "settings_pluginDisconnect": "断开",
+  "settings_pluginConnectedToast": "「{plugin}」连接好了：文件一保存就自动重新装上",
+  "@settings_pluginConnectedToast": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_pluginFolderOtherPlugin": "这个文件夹里是「{plugin}」（id：{id}），不是这个插件",
+  "@settings_pluginFolderOtherPlugin": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      },
+      "id": {
+        "type": "String"
+      }
+    }
+  },
   "settings_pluginLogsCount": "{count} 条",
   "@settings_pluginLogsCount": {
     "placeholders": {

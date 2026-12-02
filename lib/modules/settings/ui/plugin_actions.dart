@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +16,7 @@ import 'package:mosaic/design/components/toast.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/settings/data/plugin_picker.dart';
+import 'package:mosaic/modules/settings/ui/widgets/create_plugin_sheet.dart';
 import 'package:mosaic/modules/settings/ui/widgets/plugin_install_sheet.dart';
 
 final _log = appLogger('settings.plugins');
@@ -45,12 +49,51 @@ Future<void> importPluginFolder(BuildContext context, WidgetRef ref) {
   });
 }
 
-/// 选 → 检查 → 给用户看 → 装
+/// 开发模式：把插件连接到一个文件夹，以后文件一保存就自动重新装上（P4-5b）。
+///
+/// 选 → 检查是不是这个插件 → 给用户看 → 从这个文件夹装上 → 连接
+Future<void> connectPluginFolder(
+  BuildContext context,
+  WidgetRef ref,
+  AppModule module,
+) {
+  final l10n = context.l10n;
+  final pick = ref.read(pickPluginFolderProvider);
+  final manager = ref.read(pluginManagerProvider);
+  String? path;
+  return _import(
+    context,
+    ref,
+    () async {
+      path = await pick(l10n.settings_pluginPickConnectFolder);
+      return path == null ? null : PluginFolder(path!);
+    },
+    expectId: module.id,
+    afterInstall: () => manager.connect(module.id, path!),
+    toast: l10n.settings_pluginConnectedToast(module.title(context)),
+  );
+}
+
+/// 从连接的文件夹重新导入：要了新权限、自动刷新不装时，用户在这里看过再装
+Future<void> reimportPluginFolder(
+  BuildContext context,
+  WidgetRef ref,
+  AppModule module,
+  String path,
+) => _import(context, ref, () async => PluginFolder(path), expectId: module.id);
+
+/// 选 → 检查 → 给用户看 → 装。
+///
+/// [expectId]：只能是这个插件（连接文件夹时）。[afterInstall]：装好以后再做的。
+/// [toast]：装好以后的轻提示，默认说装在了哪里
 Future<void> _import(
   BuildContext context,
   WidgetRef ref,
-  Future<PluginSource?> Function() pick,
-) async {
+  Future<PluginSource?> Function() pick, {
+  String? expectId,
+  Future<void> Function()? afterInstall,
+  String? toast,
+}) async {
   final stable = _stable(context);
   final l10n = context.l10n;
   final manager = ref.read(pluginManagerProvider);
@@ -59,16 +102,23 @@ Future<void> _import(
     final source = await pick();
     if (source == null) return;
     final candidate = await manager.inspect(source);
+    if (expectId != null && candidate.id != expectId) {
+      throw PluginImportException(
+        l10n.settings_pluginFolderOtherPlugin(candidate.name, candidate.id),
+      );
+    }
     if (!stable.mounted) return;
     if (!await confirmPluginInstall(stable, candidate)) return;
     await manager.install(candidate);
+    await afterInstall?.call();
     if (!stable.mounted) return;
     final module = container.read(moduleRegistryProvider).byId(candidate.id);
     AppToast.show(
       stable,
-      module == null
-          ? l10n.settings_pluginInstalledToast(candidate.name)
-          : _installedMessage(stable, candidate, module),
+      toast ??
+          (module == null
+              ? l10n.settings_pluginInstalledToast(candidate.name)
+              : _installedMessage(stable, candidate, module)),
       icon: AppIcons.checkCircle,
     );
   } on PluginImportException catch (e) {
@@ -106,20 +156,23 @@ String _installedMessage(
         );
 }
 
-Future<void> _showFailure(BuildContext context, String message) =>
-    showAppSheet<void>(
-      context,
-      builder: (context) => AppSheetBody(
-        title: context.l10n.settings_pluginImportFailed,
-        message: message,
-        actions: [
-          AppButton(
-            label: context.l10n.common_close,
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-        ],
+Future<void> _showFailure(
+  BuildContext context,
+  String message, {
+  String? title,
+}) => showAppSheet<void>(
+  context,
+  builder: (context) => AppSheetBody(
+    title: title ?? context.l10n.settings_pluginImportFailed,
+    message: message,
+    actions: [
+      AppButton(
+        label: context.l10n.common_close,
+        onPressed: () => Navigator.of(context).pop(),
       ),
-    );
+    ],
+  ),
+);
 
 /// 问一句再卸载脚本插件，然后回到列表
 Future<void> uninstallPlugin(
@@ -213,5 +266,70 @@ Future<void> removeBrokenPlugin(
   } on Object catch (e, s) {
     _log.severe('删除插件 ${plugin.folder} 失败', e, s);
     if (stable.mounted) await _showFailure(stable, l10n.settings_pluginOops);
+  }
+}
+
+/// 新建插件（开发模式，P4-5b）：填名字和 id → 选位置 → 从模板生成、装上、连接 → 告诉用户文件在哪
+Future<void> createPlugin(BuildContext context, WidgetRef ref) async {
+  final l10n = context.l10n;
+  final stable = _stable(context);
+  final manager = ref.read(pluginManagerProvider);
+  final pick = ref.read(pickPluginFolderProvider);
+  final registry = ref.read(moduleRegistryProvider);
+  final draft = await showAppSheet<PluginDraft>(
+    context,
+    builder: (context) =>
+        CreatePluginSheet(isTaken: (id) => registry.byId(id) != null),
+  );
+  if (draft == null) return;
+  try {
+    final parent = await pick(l10n.settings_pluginPickCreateFolder);
+    if (parent == null) return;
+    final path = await manager.create(
+      parent: parent,
+      id: draft.id,
+      name: draft.name,
+    );
+    if (!stable.mounted) return;
+    await showAppSheet<void>(
+      stable,
+      builder: (context) => AppSheetBody(
+        title: l10n.settings_pluginCreatedTitle(draft.name),
+        message: l10n.settings_pluginCreatedMessage(path),
+        actions: [
+          AppButton(
+            label: l10n.settings_pluginCopyPath,
+            icon: AppIcons.copy,
+            onPressed: () {
+              unawaited(Clipboard.setData(ClipboardData(text: path)));
+              Navigator.of(context).pop();
+              AppToast.show(stable, l10n.settings_pluginPathCopied);
+            },
+          ),
+          AppButton(
+            label: l10n.settings_pluginCreatedOk,
+            variant: AppButtonVariant.primary,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
+    );
+  } on PluginImportException catch (e) {
+    if (stable.mounted) {
+      await _showFailure(
+        stable,
+        e.message,
+        title: l10n.settings_pluginCreateFailed,
+      );
+    }
+  } on Object catch (e, s) {
+    _log.severe('新建插件失败', e, s);
+    if (stable.mounted) {
+      await _showFailure(
+        stable,
+        l10n.settings_pluginOops,
+        title: l10n.settings_pluginCreateFailed,
+      );
+    }
   }
 }

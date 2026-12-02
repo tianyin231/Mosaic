@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:mosaic/core/module/module_registry.dart';
 import 'package:mosaic/core/module/plugin_info.dart';
+import 'package:mosaic/core/module/plugin_manager.dart';
 import 'package:mosaic/l10n/l10n.dart';
 
 /// 插件文件不对。[message] 是给用户看的话，说清楚哪里不对
@@ -63,7 +64,6 @@ class PluginManifest {
     permissions: permissions,
   );
 
-  static final RegExp _idPattern = RegExp(r'^[a-z][a-z0-9]*$');
   static final RegExp _versionPattern = RegExp(r'^\d+\.\d+\.\d+$');
 
   /// 解析；不对时抛 [PluginFormatException]。不认识的字段忽略
@@ -87,7 +87,7 @@ class PluginManifest {
     if (api < 1) throw r.wrong('api');
 
     final id = r.required<String>('id');
-    if (!_idPattern.hasMatch(id)) {
+    if (!pluginIdPattern.hasMatch(id)) {
       throw PluginFormatException(l10n.shell_pluginBadId(id));
     }
     if (ModuleRegistry.reservedIds.contains(id)) {
