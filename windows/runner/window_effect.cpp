@@ -134,7 +134,6 @@ void WindowEffect::ClearSystemBackdrop(DWORD build) {
                             sizeof(mica_off));
   }
   system_backdrop_on_ = false;
-  backdrop_theme_refreshed_ = false;
 }
 
 void WindowEffect::ClearAccent() {
@@ -175,19 +174,6 @@ std::string WindowEffect::Apply(const std::string& effect, bool dark) {
       BOOL mica_on = TRUE;
       ::DwmSetWindowAttribute(window_, kDwmwaMicaEffect, &mica_on,
                               sizeof(mica_on));
-    }
-    if (!backdrop_theme_refreshed_) {
-      // The material only seems to pick up the light/dark setting when that
-      // setting changes. The runner had already set the same value when it
-      // created the window, so on startup a light window sat on a dark
-      // material (it looked dimmed) until the theme was switched to dark and
-      // back. Flip it once, the way that switch did.
-      BOOL opposite = dark ? FALSE : TRUE;
-      ::DwmSetWindowAttribute(window_, kDwmwaUseImmersiveDarkMode, &opposite,
-                              sizeof(opposite));
-      ::DwmSetWindowAttribute(window_, kDwmwaUseImmersiveDarkMode, &dark_mode,
-                              sizeof(dark_mode));
-      backdrop_theme_refreshed_ = true;
     }
     system_backdrop_on_ = true;
     ClearAccent();
