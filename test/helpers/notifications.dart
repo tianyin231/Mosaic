@@ -32,8 +32,16 @@ class FakeSystemNotifications implements SystemNotifications {
   @override
   bool get supported => true;
 
+  final Completer<void> _initialized = Completer();
+
   @override
-  Future<void> prepare() async => prepared = true;
+  Future<void> prepare() async {
+    prepared = true;
+    if (!_initialized.isCompleted) _initialized.complete();
+  }
+
+  @override
+  Future<void> get initialized => _initialized.future;
 
   @override
   Future<bool> show(int id, SystemNotification notification) async {

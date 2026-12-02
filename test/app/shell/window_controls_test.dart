@@ -7,6 +7,7 @@ import 'package:mosaic/app/shell/branch_switcher.dart';
 import 'package:mosaic/app/shell/toolbar_search.dart';
 import 'package:mosaic/app/shell/window_controls.dart';
 import 'package:mosaic/core/platform/window/desktop_window.dart';
+import 'package:mosaic/core/services/notifications/system_notifications.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/theme/appearance.dart';
@@ -15,11 +16,13 @@ import 'package:mosaic/design/tokens/backgrounds.dart';
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_desktop_window.dart';
 import '../../helpers/fake_module.dart';
+import '../../helpers/notifications.dart';
 
 void main() {
   Future<ProviderContainer> pumpApp(
     WidgetTester tester, {
     DesktopWindow? window,
+    SystemNotifications? notifications,
     Size size = const Size(1280, 800),
   }) async {
     tester.view.physicalSize = size * tester.view.devicePixelRatio;
@@ -28,6 +31,8 @@ void main() {
       overrides: [
         ...testAppOverrides(modules: [FakeModule('music')]),
         desktopWindowProvider.overrideWithValue(window),
+        if (notifications != null)
+          systemNotificationsProvider.overrideWithValue(notifications),
       ],
     );
     addTearDown(c.dispose);
@@ -180,6 +185,56 @@ void main() {
       await tester.pumpAndSettle();
       expect(seeThroughWhenApplied, isFalse);
       expect(shellTokens(tester).seeThrough, isTrue);
+    });
+
+    // Windows 上初始化系统通知之后材质会丢掉、露出黑底，用户切一次深色再切回来才好
+    testWidgets('系统通知初始化好以后，材质按相反的深浅色设一次再设回来', (tester) async {
+      final window = FakeDesktopWindow();
+      final system = FakeSystemNotifications();
+      await pumpApp(tester, window: window, notifications: system);
+      expect(window.materialRequests, [(WindowMaterial.acrylic, false)]);
+      await system.prepare();
+      await tester.pumpAndSettle();
+      expect(window.materialRequests, [
+        (WindowMaterial.acrylic, false),
+        (WindowMaterial.acrylic, true),
+        (WindowMaterial.acrylic, false),
+      ]);
+      expect(shellTokens(tester).seeThrough, isTrue);
+    });
+
+    testWidgets('启动前就初始化好了：等启动时的材质设好以后再刷新', (tester) async {
+      // 和真的窗口一样，设材质要一点时间：刷新不能插到启动时那次的中间
+      final window = FakeDesktopWindow(
+        latency: const Duration(milliseconds: 50),
+      );
+      final system = FakeSystemNotifications();
+      await system.prepare();
+      final c = await pumpApp(tester, window: window, notifications: system);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(window.materialRequests, [
+        (WindowMaterial.acrylic, false),
+        (WindowMaterial.acrylic, true),
+        (WindowMaterial.acrylic, false),
+      ]);
+      // 深色时也一样，最后停在深色
+      await c
+          .read(appearanceProvider.notifier)
+          .update((s) => s.copyWith(themeMode: ThemeMode.dark));
+      await tester.pumpAndSettle();
+      expect(window.materialRequests.last, (WindowMaterial.acrylic, true));
+    });
+
+    testWidgets('不透明（没有系统材质）时不用刷新', (tester) async {
+      final window = FakeDesktopWindow(supported: const {});
+      final system = FakeSystemNotifications();
+      await pumpApp(tester, window: window, notifications: system);
+      final before = window.materialRequests.length;
+      await system.prepare();
+      await tester.pumpAndSettle();
+      expect(window.materialRequests.length, before);
     });
 
     testWidgets('连续快速切换，最后系统上是最后选的那个', (tester) async {

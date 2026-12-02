@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -36,6 +38,9 @@ abstract interface class SystemNotifications {
   /// Windows 上 App 要先登记好，用户点了通知才收得到 [taps]
   Future<void> prepare();
 
+  /// 第一次准备好以后完成（[prepare]，或者第一次发通知时）。准备失败、不支持的平台永远不完成
+  Future<void> get initialized;
+
   /// 马上弹。返回 false：系统里关掉了 Mosaic 的通知、或者不支持
   Future<bool> show(int id, SystemNotification notification);
 
@@ -67,6 +72,9 @@ class UnsupportedSystemNotifications implements SystemNotifications {
 
   @override
   Future<void> prepare() async {}
+
+  @override
+  Future<void> get initialized => Completer<void>().future;
 
   @override
   Future<bool> show(int id, SystemNotification notification) async => false;

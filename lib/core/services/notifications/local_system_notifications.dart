@@ -47,6 +47,7 @@ class LocalSystemNotifications implements SystemNotifications {
       FlutterLocalNotificationsPlugin();
   final StreamController<String> _taps = StreamController.broadcast();
   Future<bool>? _ready;
+  final Completer<void> _initialized = Completer();
   bool _launchTaken = false;
 
   @override
@@ -63,8 +64,12 @@ class LocalSystemNotifications implements SystemNotifications {
   @override
   Future<void> prepare() => _ensureReady();
 
+  @override
+  Future<void> get initialized => _initialized.future;
+
   Future<bool> _initialize() async {
     if (!supported) return false;
+    final watch = Stopwatch()..start();
     try {
       final ok = await _plugin.initialize(
         settings: const InitializationSettings(
@@ -80,8 +85,14 @@ class LocalSystemNotifications implements SystemNotifications {
           if (payload != null && payload.isNotEmpty) _taps.add(payload);
         },
       );
-      if (ok != true) _log.warning('系统通知初始化没成功');
-      return ok ?? false;
+      if (ok != true) {
+        _log.warning('系统通知初始化没成功');
+        return false;
+      }
+      // Windows 上是同步调用，这段时间界面线程是卡住的
+      _log.fine('系统通知初始化好了，用了 ${watch.elapsedMilliseconds} ms');
+      _initialized.complete();
+      return true;
     } on Object catch (e, s) {
       _log.warning('系统通知初始化失败', e, s);
       return false;

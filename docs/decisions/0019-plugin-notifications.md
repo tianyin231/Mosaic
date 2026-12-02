@@ -35,6 +35,8 @@ P4-4c-1：脚本插件要能发系统通知，最要紧的是番茄钟到点能�
   第一次用时在注册表 `HKCU\Software\Classes\AppUserModelId\<AUMID>` 写 App 名字，卸载 App 时不会删（以后在安装包里处理）
 - Windows：不是 MSIX 安装的 App 收不回已经弹出来的通知（只能取消还没到点的）；App 关着时点通知不会打开 App（包没有登记启动程序）
 - Windows：同一个编号排两次，两条都会弹，所以换掉之前先取消（`PluginNotifications.send`）
+- **Windows：初始化（同步的 FFI 调用，会卡住界面线程）之后，窗口的系统材质会丢掉**，透明的地方露出黑底，浅色界面像蒙了一层深色（2026-12-01 用户发现：有插件通知记录时启动就会初始化）。
+  原因没查清；用户切一次深色再切回来就好，所以 `app/app.dart` 在 `SystemNotifications.initialized` 之后把材质按相反的深浅色设一次再设回来（`_refreshMaterial`）
 - 小米、华为等手机的省电策略会杀掉后台、清掉闹钟：用户要给「自启动」、省电「无限制」，不然 App 被划掉后可能不弹。三星限制一个 App 最多 500 个闹钟（我们每个插件最多 8 条）
 - 包 23 版要求 AGP ≥ 9.1.1、compileSdk 37、minSdk 24（我们都满足）；以后升级先看它的 CHANGELOG
 - 体积：估计安卓、Windows 各增加不到 1 MB，还没实测

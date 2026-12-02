@@ -12,6 +12,7 @@ import 'package:mosaic/core/log/log.dart';
 import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/core/platform/window/desktop_window.dart';
 import 'package:mosaic/core/services/background_image.dart';
+import 'package:mosaic/core/services/notifications/system_notifications.dart';
 import 'package:mosaic/design/theme/app_defaults.dart';
 import 'package:mosaic/design/theme/app_theme.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
@@ -54,6 +55,11 @@ class _MosaicAppState extends ConsumerState<MosaicApp>
           StackTrace s,
         ) {
           _log.warning('插件通知启动失败', e, s);
+        }),
+      );
+      unawaited(
+        ref.read(systemNotificationsProvider).initialized.then((_) {
+          if (mounted) _refreshMaterial();
         }),
       );
     });
@@ -124,6 +130,32 @@ class _MosaicAppState extends ConsumerState<MosaicApp>
     if (mounted && applied != _appliedMaterial) {
       setState(() => _appliedMaterial = applied);
     }
+  }
+
+  /// 把现在的窗口材质重新交给系统一遍：先按相反的深浅色设一次，再设回来。
+  ///
+  /// Windows 上初始化系统通知（启动时有插件通知记录就会做，会卡住界面线程一会儿）之后，
+  /// 系统材质会丢掉，透明的地方露出黑底，浅色界面像蒙了一层深色。原因没查清；
+  /// 用户手动切一次深色再切回来就好了，这里替他做同样的事
+  void _refreshMaterial() {
+    final window = ref.read(desktopWindowProvider);
+    final request = _requestedMaterial;
+    if (window == null || request == null) return;
+    _materialQueue = _materialQueue
+        .then((_) async {
+          // 排队期间又换过材质（那次已经重新设过了），或者现在是不透明的：不用刷新
+          if (!mounted ||
+              _requestedMaterial != request ||
+              _appliedMaterial == WindowMaterial.opaque) {
+            return;
+          }
+          _log.fine('重新设一遍窗口材质');
+          await window.setMaterial(request.$1, dark: !request.$2);
+          await window.setMaterial(request.$1, dark: request.$2);
+        })
+        .catchError((Object e, StackTrace s) {
+          _log.warning('重新设置窗口材质失败', e, s);
+        });
   }
 
   /// 外观设置或窗口材质变了才重新生成主题；没变时传同一个主题对象，别的原因引起的重建不会白白换主题。
