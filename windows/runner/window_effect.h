@@ -34,6 +34,9 @@ class WindowEffect {
   // Both start as true so the first call starts from a known state.
   bool system_backdrop_on_ = true;
   bool accent_on_ = true;
+  // Whether the light/dark setting has been flipped once since a system
+  // backdrop was turned on, see Apply().
+  bool backdrop_theme_refreshed_ = false;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
 };
 
