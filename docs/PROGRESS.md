@@ -7,7 +7,7 @@
 
 - **当前阶段：** Phase 4 · 插件系统（Phase 3 已完成，tag `phase-3`）。P4-1 到 P4-3、P4-4a、P4-4b 已完成；**P4-4c-1 代码做完，等用户在 Windows 和手机上试**；还剩 P4-4c-2、P4-5、P4-6
 - **下一个任务：** 先等用户试 P4-4c-1（步骤见会话日志第一条），有问题先修；确认后勾选 ROADMAP，再做 **P4-4c-2 播放**：先写清和音乐模块「谁在播放」的规则（`core/services/media`，PROGRESS「外壳和设计」最后一条），给用户看了再动手
-- **会话状态：** 2026-12-01 做完 P4-4c-1（两个提交：功能、例子），没有做到一半的代码。**加了依赖**：用户在 Windows 上要先 `flutter pub get`
+- **会话状态：** 2026-12-01 做完 P4-4c-1（两个提交：功能、例子），没有做到一半的代码。**加了依赖**：用户在 Windows 上要先 `flutter pub get`。Windows 第一次编译报找不到 `atlbase.h`：要在 VS Installer 里补装「C++ ATL」组件（SETUP 第 3 步），等用户装好再试
 - **工作区：** 只有一个没提交的文件 `docs/plugins/examples/notes.zip`，是用户测试时压的，**不要提交、不要删**（用户自己处理）
 - **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境和 Windows 都已安装）
 - **用户现在怎么用：** Windows 上是安装包装的「Mosaic」，手机上是正式版「Mosaic」（版本 0.2.0+2）；开发时 `flutter run` 出来的是另一个「Mosaic Dev」，数据分开。发新版本：改版本号（`pubspec.yaml` 和 `lib/core/app_info.dart`，`+` 后面的编号要变大）→ 用户跑 `tools/release/` 下的脚本（docs/RELEASE.md、ADR-0012）
@@ -154,6 +154,7 @@
 - 例子：番茄钟（开始时排到点的通知，暂停、重来、跳过时取消）；新的「提醒」（10 秒、1 分钟、10 分钟后）专门方便试
 - 过程中：第一次提交的说明标题和正文之间少了空行，整段变成了标题，已 amend（没推送）；一条老测试「选文件 GBK」在全量测试里失败过一次（固定等 30 毫秒不够），连跑两次都过，改成等到结果出来；关键的三处（换掉前先取消、权限检查、卸载时取消）临时改坏确认测试会红
 - 测试：全部 707 个通过
+- **用户第一次编译（Windows）失败**：`flutter_local_notifications_windows\src\plugin.cpp` 报 C1083 找不到 `atlbase.h`。这个包要 VS 的 C++ ATL 组件，用户的生成工具（`E:\SDK\VisualStudio\2026\BuildTools`，MSVC 14.52）没装。请用户补装后再试；SETUP、AGENTS、ADR-0019 都补上了。查包时漏看了它 include 了什么
 - **请用户试：**（**先 `flutter pub get`**，再 `flutter run -d windows`；第一次编译会多编一个通知的 DLL，报错把红字发给 AI）
   1. Windows：设置 → 管理插件 →「导入文件夹…」选 `E:\codexwork\new\docs\plugins\examples\reminder`：权限里有「发通知」→ 安装
   2. 打开「提醒」→ 点「马上」：右下角弹出通知，标题「时间到了」，下面一行写着「提醒」，顶上是「Mosaic Dev」

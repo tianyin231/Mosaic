@@ -31,7 +31,9 @@ Android Studio 只能编译安卓版，**代替不了这一步**。App 的界面
 - **没装过，推荐装「生成工具」**：只有编译器，没有编辑器，更轻。到 https://visualstudio.microsoft.com/zh-hans/downloads/ 页面下方找 **「Visual Studio 生成工具」（Build Tools for Visual Studio）**，安装时勾选 **「使用 C++ 的桌面开发」**
 - 也可以装完整的 **Visual Studio Community**，效果一样，只是多了一个我们用不上的编辑器
 
-右侧的默认组件都不用改，大约需要 6–10 GB 硬盘空间。
+右侧的默认组件保留，**再加一个 ATL**：切到「单个组件」页，搜索 `ATL`，勾选「适用于最新 v14x 生成工具的 C++ ATL (x86 和 x64)」（数字随版本变，不要选 ARM64、带「Spectre」的）。
+系统通知用的 flutter_local_notifications 要它，没有的话编译报「无法打开包括文件 atlbase.h」（ADR-0019）。
+大约需要 6–10 GB 硬盘空间。
 
 ### 4. 安装 Flutter SDK 3.50.0
 

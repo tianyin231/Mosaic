@@ -29,6 +29,8 @@ P4-4c-1：脚本插件要能发系统通知，最要紧的是番茄钟到点能�
 ## 代价与风险
 - 安卓要打开 core library desugaring，加 `desugar_jdk_libs`（`android/app/build.gradle.kts`）；manifest 里加两个接收器和三个权限
 - 通知栏小图标 `res/drawable/ic_stat_mosaic.xml` 是 Dart 里按名字找的，**正式版的资源压缩看不到**，靠 `res/raw/keep.xml` 留住。改名要两处一起改
+- **Windows 编译要 Visual Studio 的 C++ ATL 组件**：`plugin.cpp` 里 `#include <atlbase.h>`（只用来转字符串），「使用 C++ 的桌面开发」默认不带。
+  用户第一次编译时报 C1083 找不到 `atlbase.h`，补装组件解决（docs/SETUP.md 第 3 步）。选包时没看出来，以后查带 C++ 的包要看它 include 了什么
 - Windows：`LocalSystemNotifications` 里的 App 身份（AUMID）和 GUID **定下来不能改**：改了以后旧身份排好的通知取消不了。
   第一次用时在注册表 `HKCU\Software\Classes\AppUserModelId\<AUMID>` 写 App 名字，卸载 App 时不会删（以后在安装包里处理）
 - Windows：不是 MSIX 安装的 App 收不回已经弹出来的通知（只能取消还没到点的）；App 关着时点通知不会打开 App（包没有登记启动程序）

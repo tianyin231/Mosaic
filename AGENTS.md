@@ -85,7 +85,7 @@
 - **脚本插件的 JS 引擎是 jsf，版本写死 1.2.1**（ADR-0015）：不要换回 flutter_js（它的 Windows DLL 没有打断接口，插件写个死循环整个 App 就卡死）。只有 `jsf_engine.dart` 能 import 它
 - **archive 包不要用 `ZipDecoder` 读来路不明的 zip**：它解析时就把「符号链接」条目整个解压，几百 KB 的压缩包能吃掉几百 MB 内存。只读目录、自己挑文件（`plugin_zip.dart`，ADR-0016）
 - **排队的 Future**（`_queue = result.then(..., onError: ...)`）：后面那个 `onError` 算「接住了」，前面的错误就不会再报出来，一定要在里面记日志（P4-2 的安装器因此一开始装插件悄悄失败）
-- **flutter_local_notifications 23**（ADR-0019）：`initialize`、`show`、`zonedSchedule`、`cancel` 的参数**全是命名参数**（`show(id: …, title: …)`，不是旧版的位置参数）；`zonedSchedule` 必须传 `androidScheduleMode`。安卓要开 core library desugaring（`build.gradle.kts`，别删）；通知栏小图标 `ic_stat_mosaic` 靠 `res/raw/keep.xml` 才不会被正式版删掉。`LocalSystemNotifications` 里 Windows 的 AUMID、GUID **不能改**
+- **flutter_local_notifications 23**（ADR-0019）：`initialize`、`show`、`zonedSchedule`、`cancel` 的参数**全是命名参数**（`show(id: …, title: …)`，不是旧版的位置参数）；`zonedSchedule` 必须传 `androidScheduleMode`。安卓要开 core library desugaring（`build.gradle.kts`，别删）；通知栏小图标 `ic_stat_mosaic` 靠 `res/raw/keep.xml` 才不会被正式版删掉。`LocalSystemNotifications` 里 Windows 的 AUMID、GUID **不能改**。Windows 编译要 VS 的 **C++ ATL 组件**（它 `#include <atlbase.h>`），「使用 C++ 的桌面开发」默认不带，没装报 C1083（docs/SETUP.md 第 3 步）
 - **安卓通知编号和音乐的媒体通知共用一个范围**：自己发通知时用 `SystemNotifications.firstFreeId`（100000）以上的编号，不然会把通知栏的播放控制顶掉
 - 发现新的「版本变化导致的坑」，就补充到这里
 
