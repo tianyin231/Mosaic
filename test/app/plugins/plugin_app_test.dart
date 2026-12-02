@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,6 +24,8 @@ import 'package:mosaic/app/shell/side_nav.dart';
 import 'package:mosaic/core/module/module_layout.dart';
 import 'package:mosaic/core/module/module_registry.dart';
 import 'package:mosaic/core/platform/window/desktop_window.dart';
+import 'package:mosaic/core/services/media/media_player.dart';
+import 'package:mosaic/core/services/media/media_session.dart';
 import 'package:mosaic/core/services/notifications/system_notifications.dart';
 import 'package:mosaic/core/services/settings/key_value_store.dart';
 import 'package:mosaic/core/services/settings/settings.dart';
@@ -32,6 +35,7 @@ import 'package:mosaic/modules/settings/settings_module.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_desktop_window.dart';
+import '../../helpers/fake_media.dart';
 import '../../helpers/fake_module.dart';
 import '../../helpers/images.dart';
 import '../../helpers/io_harness.dart';
@@ -441,6 +445,53 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.tap(find.text('删掉选中的'));
       await waitFor(tester, find.text('1 张，点一张放到首页'));
+      expect(find.text('插件出错了'), findsNothing);
+    }, variant: desktop);
+
+    testWidgets('白噪音：添加声音就循环放、暂停、调音量、删掉', (tester) async {
+      final players = <FakeMediaPlayer>[];
+      final session = FakeMediaSession();
+      final sound = List.filled(1000, 1);
+      final c = await pumpApp(
+        tester,
+        installed: [await example(tester, 'noise')],
+        overrides: [
+          pluginFilePickerProvider.overrideWithValue(
+            ({required title, required kind, types = const []}) async =>
+                PickedPluginFile(
+                  name: '雨声.mp3',
+                  length: sound.length,
+                  read: () async => Uint8List.fromList(sound),
+                ),
+          ),
+          mediaPlayerFactoryProvider.overrideWithValue(() {
+            final p = FakeMediaPlayer();
+            players.add(p);
+            return p;
+          }),
+          mediaSessionProvider.overrideWithValue(session),
+        ],
+      );
+      expect(find.text('还没选声音'), findsOneWidget);
+      await go(tester, c, '/noise');
+      await tester.tap(find.text('添加声音…'));
+      await waitFor(tester, find.text('正在放 · 音量 80%'));
+      final p = players.single;
+      expect(p.looping, isTrue);
+      expect(p.volume, 0.8);
+      expect(session.shown!.title, '雨声.mp3');
+      expect(session.shown!.artist, '白噪音');
+      expect(find.text('雨声.mp3'), findsWidgets);
+
+      await tester.tap(find.text('暂停'));
+      await waitFor(tester, find.text('暂停了 · 音量 80%'));
+      await tester.tap(find.text('大声'));
+      await waitFor(tester, find.text('暂停了 · 音量 90%'));
+      expect(p.volume, closeTo(0.9, 1e-9));
+
+      await tester.tap(find.text('删掉选中的'));
+      await waitFor(tester, find.text('还没选声音'));
+      expect(p.calls, contains('stop'));
       expect(find.text('插件出错了'), findsNothing);
     }, variant: desktop);
 

@@ -250,6 +250,7 @@ class ModuleContext {
 | MediaPlayer | 播放器接口（`core/services/media/media_player.dart`）：打开本地文件、播放暂停跳转音量、状态流。模块用 `ref.read(mediaPlayerFactoryProvider)()` 自己创建、自己释放；实现是 media_kit（`media_kit_player.dart`），libmpv 在第一次创建时才加载 | P2 ✅ |
 | AudioFocus | 音频焦点（`audio_focus.dart`，ADR-0011）：要出声前 `activate()`，监听 `events`（暂停 / 恢复 / 压低音量 / 拔耳机）。只有安卓有真实现（audio_session），其他平台什么都不做（`audioFocusProvider`，由 `MediaBackend.start()` 准备） | P2 ✅ |
 | MediaSession | 系统媒体控制（`media_session.dart`）：`show` 正在放的内容、`update` 播放状态、监听 `commands`（通知栏、锁屏、媒体卡片、媒体键、耳机线控）。整个 App 一个（`mediaSessionProvider`），实现是 audio_service（`system_media_session.dart`）。两者都由 `MediaBackend.start()` 在 main.dart 里准备好（ADR-0009） | P2 ✅ |
+| PlaybackCoordinator | 谁在播放（`core/services/media/playback_coordinator.dart`，ADR-0020）：**一次只放一个**，要出声先 `claim`（顺便申请音频焦点），原来在放的收到 `onYield` 暂停；`MediaSession`、`AudioFocus` 只交给拿着播放权的。音乐（`SystemMediaBridge`）、脚本插件（`app/plugins/plugin_audio.dart`）都经过它，以后的视频也要 | P4 ✅ |
 | SystemNotifications | 系统通知（`core/services/notifications/`，ADR-0019）：马上弹、排到以后由系统弹（App 关着也会弹）、取消、点了哪条（`taps`）。实现是 flutter_local_notifications（`local_system_notifications.dart`），用到时才初始化；`systemNotificationsProvider` 在 main.dart 里覆盖。脚本插件经过 `app/plugins/plugin_notifications.dart`（编号、上限、关掉时取消） | P4 ✅ |
 | SecureStore | 加密存储 | P6 |
 

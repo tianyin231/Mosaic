@@ -1,0 +1,15 @@
+{
+  "api": 5,
+  "id": "noise",
+  "name": "白噪音",
+  "version": "0.1.0",
+  "author": "Mosaic",
+  "description": "循环放你选的雨声、风扇声，也能放网上的音频。演示：放声音",
+  "icon": "musicNotes",
+  "permissions": ["audio", "network", "storage"],
+  "page": true,
+  "homeWidget": { "title": "白噪音", "size": "small" },
+  "commands": [
+    { "id": "toggle", "title": "白噪音：放 / 暂停", "keywords": ["noise", "白噪音", "雨声"] }
+  ]
+}

@@ -844,6 +844,14 @@ void _tests() {
       expect(problems(i), isEmpty);
     });
 
+    test('放之前调的音量也算数', () async {
+      audio(
+        'mosaic.on("go", async () => { await mosaic.audio.setVolume(0.3); await mosaic.audio.play({ url: "$url" }); mosaic.toast("好"); });',
+      ).dispatch('go', {});
+      await until(() => toasts.isNotEmpty);
+      expect(players.single.volume, 0.3);
+    });
+
     test('网址要联网权限、要是 http / https', () async {
       final i = audio(play, permissions: ['audio'])..dispatch('go', {});
       await until(() => toasts.isNotEmpty);

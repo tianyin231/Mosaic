@@ -367,6 +367,8 @@ class PluginInstance {
             m['id'],
             () => _audioDo(
               (a) => a.setVolume(v is num && v.isFinite ? v.toDouble() : 1),
+              // 还没放过也记下来：第一次放就是这个音量
+              create: true,
             ),
           ),
         );
@@ -676,10 +678,14 @@ class PluginInstance {
     return audio.resume();
   }
 
-  /// 暂停、停下、跳转、音量：不用用户点过（不会突然出声）
-  Future<Object?> _audioDo(Future<void> Function(PluginAudio a) action) async {
+  /// 暂停、停下、跳转、音量：不用用户点过（不会突然出声）。
+  /// 还没放过时什么都不做；[create] 为 true 时先建好播放器（不会建播放引擎）
+  Future<Object?> _audioDo(
+    Future<void> Function(PluginAudio a) action, {
+    bool create = false,
+  }) async {
     _require(PluginPermission.audio, 'mosaic.audio');
-    final audio = _audio;
+    final audio = create ? _audioPlayer : _audio;
     if (audio != null) await action(audio);
     return null;
   }

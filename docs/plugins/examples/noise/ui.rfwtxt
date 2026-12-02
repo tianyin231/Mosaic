@@ -1,0 +1,62 @@
+import core;
+import mosaic;
+
+widget HomeWidget = Column(
+  crossAxisAlignment: "start",
+  children: [
+    Label(text: data.title, maxLines: 1),
+    Label(text: data.status, style: "caption", tone: "secondary", maxLines: 1),
+    Gap(size: "md"),
+    Button(label: data.action, icon: data.actionIcon, primary: true, onPressed: event "toggle" {}),
+  ],
+);
+
+widget Page = PageFrame(
+  title: "白噪音",
+  child: Column(
+    crossAxisAlignment: "stretch",
+    children: [
+      Card(child: Column(
+        crossAxisAlignment: "start",
+        children: [
+          Label(text: data.title, style: "headline", maxLines: 1),
+          Label(text: data.status, style: "caption", tone: "secondary"),
+          Gap(size: "md"),
+          Wrap(spacing: 8.0, runSpacing: 8.0, children: [
+            Button(label: data.action, icon: data.actionIcon, primary: true, onPressed: event "toggle" {}),
+            Button(label: "停下", onPressed: event "stop" {}),
+            Button(label: "小声", icon: "minus", onPressed: event "volume" { by: -0.1 }),
+            Button(label: "大声", icon: "plus", onPressed: event "volume" { by: 0.1 }),
+          ]),
+          Gap(size: "sm"),
+          Row(children: [
+            Expanded(child: Label(text: "循环（下次放时生效）")),
+            Switch(value: data.loop, onChanged: event "loop" {}),
+          ]),
+        ],
+      )),
+      Gap(size: "lg"),
+      Label(text: "我的声音", style: "title"),
+      Label(text: data.hint, style: "caption", tone: "secondary"),
+      Gap(size: "sm"),
+      ...for s in data.sounds:
+        ListTile(title: s.name, icon: "musicNotes", selected: s.selected, onTap: event "choose" { id: s.id }),
+      Gap(size: "sm"),
+      Wrap(spacing: 8.0, runSpacing: 8.0, children: [
+        Button(label: "添加声音…", icon: "plus", onPressed: event "pick" {}),
+        Button(label: "删掉选中的", icon: "trash", onPressed: event "remove" {}),
+      ]),
+      Gap(size: "lg"),
+      Label(text: "或者放一个网址", style: "title"),
+      Gap(size: "sm"),
+      TextField(
+        placeholder: "https://…（mp3 或者网络电台）",
+        value: data.url,
+        onChanged: event "url" {},
+        onSubmitted: event "playUrl" {},
+      ),
+      Gap(size: "sm"),
+      Button(label: "放这个网址", onPressed: event "playUrl" {}),
+    ],
+  ),
+);
