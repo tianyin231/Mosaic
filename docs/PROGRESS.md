@@ -8,7 +8,7 @@
 - **当前阶段：** Phase 4 · 插件系统（Phase 3 已完成，tag `phase-3`）。**P4-1 到 P4-5 全部完成**（2026-12-02 用户确认、ROADMAP 都勾了）。P4-6 挪到了想法池。还剩阶段收尾，tag `phase-4` 还没打
 - **下一步：Phase 4 收尾**（用户 2026-12-02 说做完 P4-5 就收尾）：
   1. 阶段验收：让 AI 照 `all-in-one.md` 写一个插件，电脑和手机上导入能用（电脑上可以「连接文件夹」边改边试）
-  2. 测性能基线（Phase 3 的也还没测）
+  2. 测性能基线（Phase 3 的也还没测）：2026-12-02 用户跑了一次，冷启动测出来了，编正式版失败（rfw 要 `--no-tree-shake-icons`，脚本已经改好），**要重新跑一次**
   3. 打 tag `phase-4`（Phase 4 的任务已经都勾了）
 - **会话状态：** 2026-12-02 做完 P4-5b，用户试完说「都没有问题」；又按步骤试了 P4-4c-2（白噪音），说「都没问题，都打勾吧」，P4-4c-2、P4-5a 一起记成确认。没有做到一半的代码。**没加新的包**，但 `pubspec.yaml` 的 assets 里加了 `docs/plugins/template/`：Windows 上先 `flutter pub get` 再运行（不跑一般也会自动跑）
 - **工作区：** 只有一个没提交的文件 `docs/plugins/examples/notes.zip`，是用户测试时压的，**不要提交、不要删**（用户自己处理）
@@ -26,8 +26,8 @@
 ## 待用户决定 / 确认
 
 - 已经定下来的（理由在 ADR 里）：一切皆插件、路线图调整（ADR-0014）；JS 引擎换 jsf（ADR-0015）；zip 用 archive、卸载默认保留数据（ADR-0016）；P4-4 分三步、先定时器和剪贴板（ADR-0017）；文件只读亲手选的、图片只能显示（ADR-0018）；P4-4c 先做通知；通知用 flutter_local_notifications、安卓用装上就有的精确闹钟 USE_EXACT_ALARM（ADR-0019）；插件放声音：网址 + 选的文件、和音乐一次只放一个（ADR-0020）；P4-6 插件目录挪到想法池（2026-12-02）
-- [ ] 测性能基线（Phase 3 的还没测；Phase 4 又加了 rfw、jsf，可以一起看）：`tools/perf/measure-baseline.ps1`
-- [ ] （可选）发新版本（现在装的 0.2.0+2 没有文件模块、没有插件系统）。**发之前要在正式版上试一遍脚本插件**（安卓正式版有代码压缩，没试过）
+- [ ] 测性能基线（Phase 3 的还没测；Phase 4 又加了 rfw、jsf，可以一起看）：`tools/perf/measure-baseline.ps1`。2026-12-02 第一次跑到编正式版失败，脚本已经改好，重新跑
+- [ ] （可选）发新版本（现在装的 0.2.0+2 没有文件模块、没有插件系统）。**发之前要在正式版上试一遍脚本插件**（安卓正式版有代码压缩，没试过）；正式版现在要加 `--no-tree-shake-icons`，用 `tools/release/` 的脚本就行
 - [ ] （可选）设计 App 图标：现在 Windows 和安卓上都还是 Flutter 默认的图标
 - [ ] （可选，2026-11-25 用户说先不做）在 GitHub 建私有仓库做备份；推送前要先问用户
 - 已确认：Phase 0、1、2、3、4 的全部任务（Phase 4 还没做阶段验收、没打 tag）。每一项用户是怎么确认的，见下面的会话日志和 git 里的 `docs: 用户确认 …` 提交
@@ -49,6 +49,7 @@
   - `setState` 和 `storage` 的大小没有单独的上限（受 64 MB 内存上限约束）
   - 界面里写了 rfw 才能发现的错（参数类型不对之类）时，那一块会变成 Flutter 的错误框，没有好看的说明
   - 安卓正式版（有代码压缩）上没试过脚本插件；安装包因为 jsf 变大多少没测
+  - 正式版要加 `--no-tree-shake-icons`（rfw 在运行时生成图标），图标字体整个打包进去（大约多 2.5 MB）。以后可以看 `uses-material-design` 能不能关掉（我们不用 Material 图标，能省 1.6 MB），关之前要确认 material_ui 的组件不会画出方块
 - **系统通知（P4-4c-1，ADR-0019）：**
   - Windows 上已经弹出来的通知收不回（不是 MSIX 安装包，系统不让），`cancel` 只取消还没到点的；Mosaic 关着时点通知不会打开它
   - Windows 第一次发通知时在注册表 `HKCU\Software\Classes\AppUserModelId\com.mosaic.mosaic`（调试版 `.dev`）写了 App 名字，卸载 App 不会删（以后在 Inno Setup 脚本里加，要先查清写法）；通知上的图标还是系统默认的（没有 App 图标文件可以指）
@@ -161,6 +162,13 @@
 - 需要用户确认的：
 - 下一步：
 -->
+
+### 2026-12-02 · Phase 4 收尾 · 测性能基线：正式版编译不过（修了脚本，等重跑）
+
+- 用户跑 `tools/perf/measure-baseline.ps1`：**Windows 冷启动 936 ms**（936 / 919 / 960，profile 版；Phase 2 是 922 ms）；接着编 Windows 正式版失败：「Avoid non-constant invocations of IconData or try to build again with --no-tree-shake-icons」
+- 原因：脚本插件的界面库 rfw（P4-2 加的）在运行时用数字生成图标（`ArgumentDecoders.iconData`），Flutter 编正式版时裁剪图标字体要求所有图标都是写死的，就报错。rfw 自己的文档写了正式版要加 `--no-tree-shake-icons`。P4-2 以后一直没编过正式版，所以现在才发现（debug、profile 不裁剪，不受影响）
+- 改法：`tools/release/build-windows.ps1`、`build-android.ps1`、`tools/perf/measure-baseline.ps1` 的正式版编译都加了 `--no-tree-shake-icons`。代价是图标字体不再裁剪，安装包大约多 2.5 MB（已知问题里记了以后怎么省）。ADR-0014、AGENTS 记了
+- 下一步：用户重新跑 `measure-baseline.ps1`，把结果发回来记进「性能基线」
 
 ### 2026-12-02 · P4-5b · 开发模式：连接文件夹自动重新装上、新建插件（用户确认）
 
@@ -408,25 +416,11 @@
 - 用户在 Windows 和手机上试过：「都正常 打个标签吧」→ 打了 tag `phase-3`。性能基线还没测（等用户跑脚本）
 - 下一步：性能基线 → P4-1
 
-### 2026-11-26 · P3-5 · 「用…打开」（用户确认）
-
-- 模块协议加了 `fileHandlers`（`core/module/file_handler.dart`）：`fileHandlersProvider` 汇总打开着的模块的处理器，`handlersFor` 按优先级排
-- 音乐注册音频（优先级 10）：`MusicActions.playFile` → `MusicLibrary.trackForFile`（在曲库里用曲库的；不在就后台读标签和封面，id -1 不写数据库）→ `playNow`（插到正在放的后面马上放）
-- 文件模块：自己的预览注册成兜底（`*`，-100）；点文件交给第一个处理器，都记进「最近」；右键菜单「打开」下面列出其余的（音频多一项「在文件里预览」）；音乐模块关掉时音频用预览打开
-- 测试：新增 5 个（处理器排序 2、界面 3）
-- 没做：曲库外的歌下次打开 App 不会恢复到队列里（记进已知问题）
-- **请用户试（Windows 和手机，这次没加依赖）：**
-  1. 在「文件」里找一首不在曲库里的歌（比如「下载」里的），双击（手机上点一下）：应该马上开始放，迷你播放条出现，封面、歌名对
-  2. 正在放歌时再点另一首：插到正在放的后面马上放，原来的队列还在（打开队列看看）
-  3. 右键（手机长按）一首歌：菜单里有「在文件里预览」，点了显示文件信息
-  4. 设置里把「音乐」模块关掉，再点歌：变成显示文件信息
-- 用户在 Windows 和手机上试过：「都没问题」
-- 下一步：P3-6
-
 ### 更早的记录（摘要）
 
-> 压缩前的原文：`git show 0653514:docs/PROGRESS.md --`（P3-1 那一条：`git show f110528:docs/PROGRESS.md --`；P3-2 那一条：`git show cca9088:docs/PROGRESS.md --`；P3-3 那一条：`git show 22bc650:docs/PROGRESS.md --`；P3-4 那一条：`git show 1b521d6:docs/PROGRESS.md --`）
+> 压缩前的原文：`git show 0653514:docs/PROGRESS.md --`（P3-1 那一条：`git show f110528:docs/PROGRESS.md --`；P3-2 那一条：`git show cca9088:docs/PROGRESS.md --`；P3-3 那一条：`git show 22bc650:docs/PROGRESS.md --`；P3-4 那一条：`git show 1b521d6:docs/PROGRESS.md --`；P3-5 那一条：`git show fae19f4:docs/PROGRESS.md --`）
 
+- 2026-11-26 · P3-5：「用…打开」（模块协议加 `fileHandlers`，按优先级排；音乐接音频，曲库外的歌不写数据库；文件预览兜底），用户在 Windows 和手机上确认
 - 2026-11-26 · P3-4：文件预览（图片缩放切换、PDF 用 pdfrx、代码高亮在 isolate 里、Markdown 样式用设计 token；文本解码挪到 `core/utils/text_decode.dart`，ADR-0013），用户在 Windows 和手机上确认
 - 2026-11-26 · P3-3：文件浏览（位置 / 最近、文件夹页、键盘、缩略图只在内存；`storage_access`、`file_places`、`file_launcher` 进 core/platform；收藏、最近存在设置里），用户在 Windows 和手机上确认
 - 2026-11-26 · P3-2：文件模块说明 `docs/modules/files.md`（MVP 只读：浏览 + 预览；数据放设置里；音频交给音乐），用户确认「按推荐来」

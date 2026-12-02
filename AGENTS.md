@@ -81,6 +81,7 @@
 - **flutter_markdown_plus 用的是旧的 `package:flutter/material.dart`**，和我们的 material_ui 是两份不同的 Material：它取不到我们的主题，样式要显式传 `MarkdownStyleSheet`（由设计 token 生成，ADR-0013）
 - **pdfrx 第一次编译时从 GitHub 下载 PDFium，还要编译一小段 C 代码**：Linux 上只认 clang（AI 环境已装），没有 clang 测试跑不起来（ADR-0013）
 - **改了模块开关 / 隐藏，不要在同一帧里又返回页面**：开关变化会让 go_router 刷新，它会拿「返回之前」的地址重新解析，把刚退出的页面又推回来（P4-1 的插件详情踩了，改成留在原页面）
+- **编正式版要加 `--no-tree-shake-icons`**（`flutter build windows --release`、`flutter build apk --release`）：rfw 在运行时生成图标，不加会报「Avoid non-constant invocations of IconData」编译失败（ADR-0014）。`tools/release/`、`tools/perf/` 的脚本已经加了；debug、profile 不受影响
 - **rfw 按 import 的先后找组件**：两个库里有同名的组件时，先 import 的那个赢。我们的组件和 rfw 自带的重名（比如 `Icon`）时，要从自带的库里去掉（`docs/plugins/ui.md`）
 - **脚本插件的 JS 引擎是 jsf，版本写死 1.2.1**（ADR-0015）：不要换回 flutter_js（它的 Windows DLL 没有打断接口，插件写个死循环整个 App 就卡死）。只有 `jsf_engine.dart` 能 import 它
 - **archive 包不要用 `ZipDecoder` 读来路不明的 zip**：它解析时就把「符号链接」条目整个解压，几百 KB 的压缩包能吃掉几百 MB 内存。只读目录、自己挑文件（`plugin_zip.dart`，ADR-0016）

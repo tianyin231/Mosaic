@@ -44,6 +44,7 @@
 - rfw 的坑：`v<T>` 只认 String / int / double / bool；QuickJS 的 `e.stack` 不带错误信息（验证时都绕过了）
 - AI 端测试要 `LD_LIBRARY_PATH` 指到 flutter_js 的 `linux/shared`（不然加载不了 QuickJS）
 - 安装包体积还没测（QuickJS 不大，正式做时测）
+- **rfw 在运行时生成图标（`ArgumentDecoders.iconData`），正式版要加 `--no-tree-shake-icons` 才编得过**（rfw 文档里写了，2026-12-02 测性能基线时编正式版发现）。代价是图标字体不再按用到的裁剪：Phosphor 两个约 0.9 MB、Material 图标约 1.6 MB 整个打包进去。打包脚本（`tools/release/`、`tools/perf/`）都加了这个开关
 
 ## 考虑过的其他方案
 - **音乐、视频、2FA 也写成脚本插件**（用户一开始的想法）：质感、性能做不到；2FA 不安全；前面做好的要重写。改成「原生插件 + 开放能力」

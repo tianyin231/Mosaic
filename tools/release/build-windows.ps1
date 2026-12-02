@@ -5,7 +5,7 @@
 #
 # 第一次用之前要装 Inno Setup 6（只装一次，见 docs/RELEASE.md）。会做这些事（几分钟）：
 #   1. 删掉 build\flutter_assets（不然调试版留下的 kernel_blob.bin，100 多 MB，会被打包进去）
-#   2. flutter build windows --release
+#   2. flutter build windows --release --no-tree-shake-icons
 #   3. 把 VC++ 运行库（3 个 dll）放进正式版文件夹：别的电脑没装运行库也能打开
 #   4. 用 Inno Setup 做成安装包：build\release\Mosaic-Setup-<版本>.exe
 # 双击安装包就能安装（装在 %LOCALAPPDATA%\Programs\Mosaic，不用管理员权限）。
@@ -72,7 +72,8 @@ $sharedAssets = Join-Path $ProjectDir 'build\flutter_assets'
 if (Test-Path $sharedAssets) { Remove-Item $sharedAssets -Recurse -Force }
 
 Write-Step '2/4 编译 Windows 正式版（第一次会比较久）'
-Invoke-Flutter @('build', 'windows', '--release')
+# --no-tree-shake-icons：脚本插件的界面库 rfw 在运行时生成图标，正式版不加这个编译不过（ADR-0015）
+Invoke-Flutter @('build', 'windows', '--release', '--no-tree-shake-icons')
 $releaseDir = Join-Path $ProjectDir 'build\windows\x64\runner\Release'
 if (-not (Test-Path (Join-Path $releaseDir 'mosaic.exe'))) { Stop-WithError "没找到 $releaseDir\mosaic.exe" }
 if (Test-Path (Join-Path $releaseDir 'data\flutter_assets\kernel_blob.bin')) {

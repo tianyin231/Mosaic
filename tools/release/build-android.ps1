@@ -5,7 +5,7 @@
 #
 # 第一次用之前要先生成签名文件（只做一次）：tools\release\android-key.ps1
 # 会做这些事：
-#   1. flutter build apk --release（只编 arm64，现在的安卓手机都是这种）
+#   1. flutter build apk --release --no-tree-shake-icons（只编 arm64，现在的安卓手机都是这种）
 #   2. 拷到 build\release\Mosaic-<版本>-arm64.apk
 #   3. 手机用 USB 连着的话，问你要不要直接装上（覆盖升级，数据还在）
 
@@ -104,7 +104,8 @@ Write-Ok "版本：$version（编号 $build）"
 
 Write-Step '1/2 编译安卓正式版（第一次会比较久）'
 Invoke-Flutter @('pub', 'get')
-Invoke-Flutter @('build', 'apk', '--release', '--target-platform', 'android-arm64')
+# --no-tree-shake-icons：脚本插件的界面库 rfw 在运行时生成图标，正式版不加这个编译不过（ADR-0015）
+Invoke-Flutter @('build', 'apk', '--release', '--target-platform', 'android-arm64', '--no-tree-shake-icons')
 $built = Join-Path $ProjectDir 'build\app\outputs\flutter-apk\app-release.apk'
 if (-not (Test-Path $built)) { Stop-WithError "没找到 $built" }
 

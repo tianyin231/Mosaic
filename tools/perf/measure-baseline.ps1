@@ -147,7 +147,9 @@ Write-Step '2/3 安装包体积：编译 Windows 正式版'
 # 不会被正式版删掉，会被一起拷进 Release 文件夹，所以先把这个文件夹删掉（编译时会重新生成）
 $sharedAssets = Join-Path $ProjectDir 'build\flutter_assets'
 if (Test-Path $sharedAssets) { Remove-Item $sharedAssets -Recurse -Force }
-Invoke-Flutter @('build', 'windows', '--release')
+# 和 tools\release\build-windows.ps1 编得一样
+# --no-tree-shake-icons：脚本插件的界面库 rfw 在运行时生成图标，正式版不加这个编译不过（ADR-0015）
+Invoke-Flutter @('build', 'windows', '--release', '--no-tree-shake-icons')
 $winDir = Join-Path $ProjectDir 'build\windows\x64\runner\Release'
 $winExe = Join-Path $winDir 'mosaic.exe'
 if (-not (Test-Path $winExe)) { Stop-WithError "编译完了但没找到 $winExe" }
@@ -161,7 +163,7 @@ $apk = $null
 # 和 tools\release\build-android.ps1 编得一样（只编 arm64、不拆分）：拆分的 APK 版本编号会加 2000，
 # 装到手机上以后，正常编出来的新版本反而成了「降级」，装不上
 Write-Step '2/3 安装包体积：编译安卓正式版 APK（arm64）'
-& flutter build apk --release --target-platform android-arm64 | Out-Host
+& flutter build apk --release --target-platform android-arm64 --no-tree-shake-icons | Out-Host
 if ($LASTEXITCODE -ne 0) {
   Write-Warn '安卓编译失败了，跳过安卓的体积和内存。还没生成签名文件的话，先按 docs/RELEASE.md 生成；否则把上面的报错复制给 AI'
   $Results.Add('安卓 APK：编译失败')
