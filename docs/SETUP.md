@@ -31,9 +31,11 @@ Android Studio 只能编译安卓版，**代替不了这一步**。App 的界面
 - **没装过，推荐装「生成工具」**：只有编译器，没有编辑器，更轻。到 https://visualstudio.microsoft.com/zh-hans/downloads/ 页面下方找 **「Visual Studio 生成工具」（Build Tools for Visual Studio）**，安装时勾选 **「使用 C++ 的桌面开发」**
 - 也可以装完整的 **Visual Studio Community**，效果一样，只是多了一个我们用不上的编辑器
 
-右侧的默认组件保留，**再加一个 ATL**：切到「单个组件」页，搜索 `ATL`，勾选名字里有「**最新**」的那个：
-「适用于最新 v145 生成工具的 C++ ATL (x86 和 x64)」（VS 2026 是 v145；VS 2022 是 v143）。
-**版本号要和实际用的编译器一致**：VS 2026 里也列着「v143」的 ATL，那是给旧编译器的，装了也没用（2026-12-01 踩过）。不要选 ARM64、带「Spectre」的。
+右侧的默认组件保留，**再加一个 ATL**：切到「单个组件」页，搜索 `ATL`，勾选名字里有「**最新 MSVC**」（Latest MSVC）、**没有版本号**的那个，
+VS 2026 里英文叫「C++ ATL for x64/x86 (Latest MSVC)」（组件 ID `Microsoft.VisualStudio.Component.VC.ATL`）。
+**不要选带「v143」「14.44」这类版本号的**：那是给旧编译器的，装进另一个文件夹，编译时用不上（2026-12-01 踩过）。也不要选 ARM64、带「Spectre」的。
+名字看不准时，用 ID 直接打开安装器（会弹出安装器，已经勾好，点「修改」）：
+`& "C:\Program Files (x86)\Microsoft Visual Studio\Installer\setup.exe" modify --installPath "<VS 安装目录>" --add Microsoft.VisualStudio.Component.VC.ATL`
 系统通知用的 flutter_local_notifications 要它，没有的话编译报「无法打开包括文件 atlbase.h」（ADR-0019）。
 装好后可以在 PowerShell 里查：`Get-ChildItem "<VS 安装目录>\VC\Tools\MSVC\*\atlmfc\include\atlbase.h"`，
 要有一个在**最新的**那个版本号文件夹里（比如 `14.52.…`）。

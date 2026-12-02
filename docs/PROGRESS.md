@@ -154,7 +154,7 @@
 - 例子：番茄钟（开始时排到点的通知，暂停、重来、跳过时取消）；新的「提醒」（10 秒、1 分钟、10 分钟后）专门方便试
 - 过程中：第一次提交的说明标题和正文之间少了空行，整段变成了标题，已 amend（没推送）；一条老测试「选文件 GBK」在全量测试里失败过一次（固定等 30 毫秒不够），连跑两次都过，改成等到结果出来；关键的三处（换掉前先取消、权限检查、卸载时取消）临时改坏确认测试会红
 - 测试：全部 707 个通过
-- **用户第一次编译（Windows）失败**：`flutter_local_notifications_windows\src\plugin.cpp` 报 C1083 找不到 `atlbase.h`。这个包要 VS 的 C++ ATL 组件，用户的生成工具（`E:\SDK\VisualStudio\2026\BuildTools`，MSVC 14.52）没装。请用户补装后再试；SETUP、AGENTS、ADR-0019 都补上了。查包时漏看了它 include 了什么。用户第一次装成了「v143」的 ATL（给 VS 2022 编译器的），还是报同样的错；要装「最新 v145」的
+- **用户第一次编译（Windows）失败**：`flutter_local_notifications_windows\src\plugin.cpp` 报 C1083 找不到 `atlbase.h`。这个包要 VS 的 C++ ATL 组件，用户的生成工具（`E:\SDK\VisualStudio\2026\BuildTools`，MSVC 14.52）没装。请用户补装后再试；SETUP、AGENTS、ADR-0019 都补上了。查包时漏看了它 include 了什么。用户第一次装成了「v143」的 ATL（进了 `MSVC\14.44.35207`，编译用的是 14.52），还是报同样的错。VS 2026 里对的那个叫「C++ ATL for x64/x86 (Latest MSVC)」，名字里没有 v145（AI 一开始说错了）
 - **请用户试：**（**先 `flutter pub get`**，再 `flutter run -d windows`；第一次编译会多编一个通知的 DLL，报错把红字发给 AI）
   1. Windows：设置 → 管理插件 →「导入文件夹…」选 `E:\codexwork\new\docs\plugins\examples\reminder`：权限里有「发通知」→ 安装
   2. 打开「提醒」→ 点「马上」：右下角弹出通知，标题「时间到了」，下面一行写着「提醒」，顶上是「Mosaic Dev」
