@@ -72,6 +72,23 @@ function update() {
   show();
 }
 
+// 到点提醒交给系统：Mosaic 在后台、关掉了也会响（定时器那时候不走）。
+// 只在用户操作时改；到点时不动它，不然刚弹出来的通知会被收回去
+async function remind() {
+  if (!running()) {
+    await mosaic.notify.cancel("end");
+    return;
+  }
+  const focus = mode === "focus";
+  const ok = await mosaic.notify({
+    id: "end",
+    title: focus ? "专注结束" : "休息结束",
+    body: focus ? "休息 5 分钟吧" : "开始下一个番茄",
+    at: end,
+  });
+  if (!ok) mosaic.toast("系统里关掉了 Mosaic 的通知，到点不会提醒");
+}
+
 function toggle() {
   if (running()) {
     left = remaining();
@@ -80,15 +97,16 @@ function toggle() {
     end = Date.now() + left;
   }
   update();
+  return remind();
 }
 
 mosaic.on("toggle", toggle);
-mosaic.onCommand("toggle", () => {
-  toggle();
+mosaic.onCommand("toggle", async () => {
+  await toggle();
   mosaic.toast(running() ? "番茄钟开始" : "番茄钟暂停");
 });
-mosaic.on("reset", () => { change(mode); update(); });
-mosaic.on("skip", () => { change(mode === "focus" ? "rest" : "focus"); update(); });
+mosaic.on("reset", () => { change(mode); update(); return remind(); });
+mosaic.on("skip", () => { change(mode === "focus" ? "rest" : "focus"); update(); return remind(); });
 mosaic.on("copy", () => {
   if (mosaic.copy(`今天完成 ${done} 个番茄，专注 ${(done * FOCUS) / 60000} 分钟`)) mosaic.toast("已复制");
 });

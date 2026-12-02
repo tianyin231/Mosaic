@@ -35,7 +35,7 @@ class PluginManifest {
   });
 
   /// App 支持到第几版接口（docs/plugins/README.md「接口版本」）
-  static const int supportedApi = 3;
+  static const int supportedApi = 4;
 
   /// 这个插件用的接口版本：只能用这一版有的东西
   final int api;

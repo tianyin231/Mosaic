@@ -40,6 +40,9 @@ class FakeDesktopWindow implements DesktopWindow {
   Future<void> close() async => calls.add('close');
 
   @override
+  Future<void> bringToFront() async => calls.add('bringToFront');
+
+  @override
   Future<void> startDragging() async => calls.add('startDragging');
 
   @override

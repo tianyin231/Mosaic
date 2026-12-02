@@ -8,8 +8,9 @@ String minimalManifest({
   String id = 'notes',
   String version = '0.1.0',
   List<String> permissions = const [],
+  int api = 1,
 }) => jsonEncode({
-  'api': 1,
+  'api': api,
   'id': id,
   'name': '插件 $id',
   'version': version,

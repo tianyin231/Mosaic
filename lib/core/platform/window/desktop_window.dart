@@ -38,6 +38,9 @@ abstract interface class DesktopWindow {
 
   Future<void> close();
 
+  /// 把窗口拿到最前面（最小化了就先还原）：用户点了系统通知时用
+  Future<void> bringToFront();
+
   /// 按住标题栏拖动窗口（在按下的那一刻调用）
   Future<void> startDragging();
 

@@ -22,6 +22,8 @@ import 'package:mosaic/core/services/media/audio_focus.dart';
 import 'package:mosaic/core/services/media/media_backend.dart';
 import 'package:mosaic/core/services/media/media_player.dart';
 import 'package:mosaic/core/services/media/media_session.dart';
+import 'package:mosaic/core/services/notifications/local_system_notifications.dart';
+import 'package:mosaic/core/services/notifications/system_notifications.dart';
 import 'package:mosaic/core/services/settings/key_value_store.dart';
 import 'package:mosaic/core/services/settings/settings.dart';
 import 'package:mosaic/design/theme/font_licenses.dart';
@@ -71,6 +73,13 @@ Future<void> main() async {
         mediaPlayerFactoryProvider.overrideWithValue(media.createPlayer),
         mediaSessionProvider.overrideWithValue(media.session),
         audioFocusProvider.overrideWithValue(media.focus),
+        // 系统通知（脚本插件用，ADR-0019）：用到时才初始化，不占启动时间
+        systemNotificationsProvider.overrideWithValue(
+          LocalSystemNotifications(
+            channelName: l10n.shell_pluginNotifyChannel,
+            channelDescription: l10n.shell_pluginNotifyChannelDescription,
+          ),
+        ),
         // 开发用的页面只在调试版里有（设置「关于」里打开）
         if (kDebugMode)
           devToolsProvider.overrideWithValue([

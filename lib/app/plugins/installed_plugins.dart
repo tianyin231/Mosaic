@@ -6,6 +6,7 @@ import 'package:mosaic/app/plugins/plugin_files.dart';
 import 'package:mosaic/app/plugins/plugin_instance.dart';
 import 'package:mosaic/app/plugins/plugin_manifest.dart';
 import 'package:mosaic/app/plugins/plugin_module.dart';
+import 'package:mosaic/app/plugins/plugin_notifications.dart';
 import 'package:mosaic/app/plugins/plugin_package.dart';
 import 'package:mosaic/app/plugins/plugin_store.dart';
 import 'package:mosaic/app/plugins/plugin_toast.dart';
@@ -66,6 +67,7 @@ class InstalledPluginsController extends Notifier<List<PluginModule>> {
       toast: ref.read(pluginToastProvider),
       copy: ref.read(pluginCopyProvider),
       pickFile: ref.read(pluginFilePickerProvider),
+      notifications: ref.read(pluginNotificationsProvider),
     );
     final taken = {for (final m in ref.read(nativeModulesProvider)) m.id};
     final modules = <PluginModule>[];
@@ -139,6 +141,9 @@ class PluginInstaller {
   InstalledPluginsController get _installed =>
       _ref.read(installedPluginsProvider.notifier);
 
+  PluginNotifications get _notifications =>
+      _ref.read(pluginNotificationsProvider);
+
   /// 装一个插件；同一个 id 已经装了就换成新的，存的数据保留，原来关着的还是关着。
   /// 新装的一定是开着的。和原生插件重名时抛 [PluginFormatException]
   Future<void> install(PluginPackage package) => _enqueue(() async {
@@ -147,6 +152,10 @@ class PluginInstaller {
     final plugin = await _ref.read(pluginStoreProvider).install(package);
     await _runtime.disposeModule(id);
     final isNew = !_ref.read(installedPluginsProvider).any((m) => m.id == id);
+    // 新版本不再要通知权限：旧版本排好的通知取消掉
+    if (!package.manifest.permissions.contains(PluginPermission.notification)) {
+      await _notifications.cancelAll(id);
+    }
     _installed.put(plugin);
     // 原来是读不出来的（比如旧格式），重新装上就好了
     _ref.read(brokenPluginsController.notifier).remove(id);
@@ -178,6 +187,8 @@ class PluginInstaller {
         await _runtime.disposeModule(id);
         _installed.remove(id);
         _ref.invalidate(moduleReadyProvider(id));
+        // 排好的通知不能在卸载以后还弹出来
+        await _notifications.cancelAll(id);
         await _ref.read(pluginStoreProvider).uninstall(id);
         if (deleteData) await _deleteData(id);
         _log.info('卸载了插件 $id${deleteData ? '，数据也删了' : ''}');

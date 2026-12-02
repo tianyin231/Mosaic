@@ -39,6 +39,7 @@ dependencies:
   file_picker: ^13.4.0
   flutter:
     sdk: flutter
+  flutter_local_notifications: ^23.0.4
   flutter_localizations:
     sdk: flutter
   flutter_markdown_plus: ^1.0.12
@@ -56,6 +57,7 @@ dependencies:
   rfw: ^2.0.0
   screen_retriever: ^0.2.2
   shared_preferences: ^2.5.6
+  timezone: ^0.11.2
   uuid: ^4.6.0
   val_highlight: ^0.1.1
   window_manager: ^0.5.2

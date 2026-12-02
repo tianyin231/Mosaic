@@ -1,12 +1,12 @@
 {
-  "api": 2,
+  "api": 4,
   "id": "pomodoro",
   "name": "番茄钟",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "Mosaic",
-  "description": "专注 25 分钟，休息 5 分钟。演示：定时器、环形进度、网格、复制",
+  "description": "专注 25 分钟，休息 5 分钟，到点发通知。演示：定时器、通知、环形进度、网格、复制",
   "icon": "clock",
-  "permissions": ["storage", "timer", "clipboardWrite"],
+  "permissions": ["storage", "timer", "clipboardWrite", "notification"],
   "page": true,
   "homeWidget": { "title": "番茄钟", "size": "small" },
   "commands": [

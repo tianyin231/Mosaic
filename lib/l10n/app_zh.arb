@@ -391,6 +391,47 @@
     }
   },
   "shell_pluginReadFailed": "读取失败",
+  "shell_pluginNotifyChannel": "插件通知",
+  "@shell_pluginNotifyChannel": {
+    "description": "安卓「设置 → 通知」里，脚本插件发的通知的类别名"
+  },
+  "shell_pluginNotifyChannelDescription": "脚本插件发的提醒，比如番茄钟到点",
+  "shell_pluginNotifyTooLong": "通知太长了：标题最多 {title} 个字，正文最多 {body} 个字",
+  "@shell_pluginNotifyTooLong": {
+    "placeholders": {
+      "title": {
+        "type": "int"
+      },
+      "body": {
+        "type": "int"
+      }
+    }
+  },
+  "shell_pluginNotifyBadId": "通知的 id 要是文字，最多 {max} 个字",
+  "@shell_pluginNotifyBadId": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "shell_pluginNotifyTooFar": "通知最多排到 {days} 天以后",
+  "@shell_pluginNotifyTooFar": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "shell_pluginNotifyTooMany": "排着的通知太多了（最多 {max} 条），先取消一些",
+  "@shell_pluginNotifyTooMany": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "shell_pluginNotifyTooFrequent": "通知发得太频繁了，过一会儿再发",
   "home_title": "首页",
   "home_description": "问候语和各个插件的小组件",
   "home_quickLaunch": "快捷入口",
@@ -1099,6 +1140,8 @@
   "settings_permissionClipboardWriteDescription": "你点了之后帮你复制文字；看不到你复制过什么",
   "settings_permissionPickFile": "读你选的文件",
   "settings_permissionPickFileDescription": "只能读你在选择框里亲手选的文件和图片，看不到别的",
+  "settings_permissionNotification": "发通知",
+  "settings_permissionNotificationDescription": "弹系统通知，也能定好时间到点提醒，Mosaic 关着也会弹",
   "settings_pluginFeatures": "提供的功能",
   "@settings_pluginFeatures": {
     "description": "插件详情的分组"

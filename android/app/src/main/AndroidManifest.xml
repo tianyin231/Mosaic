@@ -4,8 +4,16 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
-    <!-- 安卓 13 及以上：通知栏、锁屏上的播放控制要这个权限（P2-10，第一次放歌时申请） -->
+    <!-- 安卓 13 及以上：通知栏、锁屏上的播放控制要这个权限（P2-10，第一次放歌时申请）；
+         脚本插件的系统通知也要（P4-4c-1，装了要通知的插件时申请） -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- 插件的定时通知（P4-4c-1，ADR-0019）：
+         开机后把排好的通知重新排上；到点准时弹（番茄钟）。
+         安卓 13 及以上用 USE_EXACT_ALARM（装上就有，不用用户去设置里开；只有上架 Google Play 才受限制，我们不上架），
+         安卓 12 用 SCHEDULE_EXACT_ALARM（那时默认就给） -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
     <!-- 读取音乐文件（曲库，ADR-0010）：安卓 13 及以上用 READ_MEDIA_AUDIO，12 及以下用 READ_EXTERNAL_STORAGE -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
@@ -49,6 +57,18 @@
             android:exported="true" tools:ignore="Instantiatable">
             <intent-filter>
                 <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+        <!-- flutter_local_notifications：到点弹出排好的通知；开机、App 更新后重新排上（ADR-0019） -->
+        <receiver android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
         <!-- Don't delete the meta-data below.

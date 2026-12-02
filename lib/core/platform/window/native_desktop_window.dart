@@ -110,6 +110,13 @@ class NativeDesktopWindow with WindowListener implements DesktopWindow {
   Future<void> close() => windowManager.close();
 
   @override
+  Future<void> bringToFront() async {
+    if (await windowManager.isMinimized()) await windowManager.restore();
+    await windowManager.show();
+    await windowManager.focus();
+  }
+
+  @override
   Future<void> startDragging() => windowManager.startDragging();
 
   @override

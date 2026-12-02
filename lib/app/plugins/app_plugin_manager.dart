@@ -7,9 +7,13 @@ import 'package:mosaic/app/plugins/plugin_icons.dart';
 import 'package:mosaic/app/plugins/plugin_manifest.dart';
 import 'package:mosaic/app/plugins/plugin_module.dart';
 import 'package:mosaic/app/plugins/plugin_package.dart';
+import 'package:mosaic/core/log/log.dart';
 import 'package:mosaic/core/module/plugin_info.dart';
 import 'package:mosaic/core/module/plugin_manager.dart';
+import 'package:mosaic/core/platform/notification_access.dart';
 import 'package:mosaic/l10n/l10n.dart';
+
+final _log = appLogger('plugins');
 
 /// [PluginManager] 的实现：插件管理页（模块）通过接口用，真正的活在 [PluginInstaller]
 class AppPluginManager implements PluginManager {
@@ -60,12 +64,23 @@ class AppPluginManager implements PluginManager {
 
   @override
   Future<void> install(PluginCandidate candidate) async {
+    final package = candidate.payload as PluginPackage;
     try {
-      await _installer.install(candidate.payload as PluginPackage);
+      await _installer.install(package);
     } on PluginFormatException catch (e) {
       throw PluginImportException(e.message);
     } on FileSystemException {
       throw PluginImportException(_l10n.shell_pluginWriteFailed);
+    }
+    // 要发通知的插件：用户刚同意了这个权限，顺手向系统申请（安卓 13 及以上，ADR-0019）。
+    // 不在插件发通知时申请：那时候用户不一定在看，弹框会莫名其妙
+    if (package.manifest.permissions.contains(PluginPermission.notification)) {
+      try {
+        await _ref.read(notificationAccessProvider).request();
+      } on Object catch (e, s) {
+        // 插件已经装好了，不能因为这个说「装失败」
+        _log.warning('申请通知权限失败', e, s);
+      }
     }
   }
 

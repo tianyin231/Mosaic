@@ -30,7 +30,10 @@ enum PluginPermission {
   clipboardWrite(2),
 
   /// 读用户亲手选的文件、图片（`mosaic.pickFile`、`mosaic.images`）。拿不到路径，不能自己翻
-  pickFile(3);
+  pickFile(3),
+
+  /// 发系统通知（`mosaic.notify`），可以排到以后由系统按时弹出来，App 关着也会弹（ADR-0019）
+  notification(4);
 
   const PluginPermission(this.since);
 

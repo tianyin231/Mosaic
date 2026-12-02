@@ -14,6 +14,7 @@ import 'package:mosaic/app/commands/command_palette.dart';
 import 'package:mosaic/app/plugins/installed_plugins.dart';
 import 'package:mosaic/app/plugins/plugin_files.dart';
 import 'package:mosaic/app/plugins/plugin_manifest.dart';
+import 'package:mosaic/app/plugins/plugin_notifications.dart';
 import 'package:mosaic/app/plugins/plugin_package.dart';
 import 'package:mosaic/app/plugins/plugin_store.dart';
 import 'package:mosaic/app/plugins/plugin_view.dart';
@@ -21,16 +22,21 @@ import 'package:mosaic/app/router.dart';
 import 'package:mosaic/app/shell/side_nav.dart';
 import 'package:mosaic/core/module/module_layout.dart';
 import 'package:mosaic/core/module/module_registry.dart';
+import 'package:mosaic/core/platform/window/desktop_window.dart';
+import 'package:mosaic/core/services/notifications/system_notifications.dart';
 import 'package:mosaic/core/services/settings/key_value_store.dart';
+import 'package:mosaic/core/services/settings/settings.dart';
 import 'package:mosaic/design/components/progress.dart';
 import 'package:mosaic/modules/home/home_module.dart';
 import 'package:mosaic/modules/settings/settings_module.dart';
 
 import '../../helpers/app_harness.dart';
+import '../../helpers/fake_desktop_window.dart';
 import '../../helpers/fake_module.dart';
 import '../../helpers/images.dart';
 import '../../helpers/io_harness.dart';
 import '../../helpers/js_engine.dart';
+import '../../helpers/notifications.dart';
 import '../../helpers/plugins.dart';
 
 /// 有输入框的原生页面：看装插件以后页面状态还在不在
@@ -233,7 +239,7 @@ void main() {
   }, skip: skipWithoutJsEngine);
 
   testWidgets(
-    '番茄钟（例子）：走起来、暂停、记住',
+    '番茄钟（例子）：走起来、到点的通知排给系统、暂停、记住',
     (tester) async {
       final pomodoro = await tester.runAsync(
         () => PluginPackage.fromDirectory(
@@ -241,7 +247,12 @@ void main() {
           pluginL10n,
         ),
       );
-      final c = await pumpApp(tester, installed: [pomodoro!]);
+      final system = FakeSystemNotifications();
+      final c = await pumpApp(
+        tester,
+        installed: [pomodoro!],
+        overrides: [systemNotificationsProvider.overrideWithValue(system)],
+      );
       expect(find.text('25:00'), findsOneWidget);
       await go(tester, c, '/pomodoro');
       expect(find.text('25:00'), findsOneWidget);
@@ -257,14 +268,96 @@ void main() {
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
       expect(find.text('25:00'), findsNothing);
       expect(find.text('24:59'), findsOneWidget);
+      final (_, notification, at) = system.scheduled.single;
+      expect(notification.title, '专注结束');
+      expect(notification.source, '番茄钟');
+      expect(
+        at.difference(DateTime.now()).inSeconds,
+        inInclusiveRange(24 * 60, 25 * 60),
+      );
       await tester.tap(find.text('暂停'));
-      await tester.pumpAndSettle();
+      await settleManyIo(tester);
+      expect(system.scheduled, isEmpty);
       expect(settings.get('pomodoro.data.state'), contains('"mode":"focus"'));
       expect(find.text('插件出错了'), findsNothing);
     },
     variant: desktop,
     skip: skipWithoutJsEngine != null,
   );
+
+  group('通知', () {
+    PluginPackage reminder() => testPlugin(
+      'reminder',
+      manifest: {
+        'api': 4,
+        'name': '提醒',
+        'permissions': ['notification'],
+      },
+    );
+
+    testWidgets('点了通知：窗口拿到前面，打开那个插件；关掉了的不跳', (tester) async {
+      final system = FakeSystemNotifications();
+      final window = FakeDesktopWindow();
+      final c = await pumpApp(
+        tester,
+        installed: [reminder()],
+        overrides: [
+          systemNotificationsProvider.overrideWithValue(system),
+          desktopWindowProvider.overrideWithValue(window),
+        ],
+      );
+      expect(path(c), '/home');
+      system.tap(pluginNotificationPayload('reminder'));
+      await settleManyIo(tester);
+      expect(path(c), '/reminder');
+      expect(find.text('插件的页面'), findsOneWidget);
+      expect(window.calls, ['bringToFront']);
+
+      await go(tester, c, '/home');
+      await c.read(moduleLayoutProvider.notifier).setEnabled('reminder', false);
+      await settleManyIo(tester);
+      system
+        ..tap(pluginNotificationPayload('reminder'))
+        ..tap('不是插件的');
+      await settleManyIo(tester);
+      expect(path(c), '/home');
+    }, variant: desktop);
+
+    testWidgets('App 是点通知打开的：打开那个插件', (tester) async {
+      final system = FakeSystemNotifications()
+        ..launchPayload = pluginNotificationPayload('reminder');
+      final c = await pumpApp(
+        tester,
+        installed: [reminder()],
+        overrides: [systemNotificationsProvider.overrideWithValue(system)],
+      );
+      expect(path(c), '/reminder');
+    }, variant: desktop);
+
+    testWidgets('启动时：清掉已经卸载的插件留下的，留着的先准备好', (tester) async {
+      final system = FakeSystemNotifications();
+      final before = PluginNotifications(
+        system: system,
+        settings: SettingsService(settings).scope('shell'),
+      );
+      final at = DateTime.now().add(const Duration(hours: 1));
+      for (final id in ['reminder', 'gone']) {
+        await before.send(
+          id,
+          key: '',
+          notification: SystemNotification(title: id),
+          at: at,
+        );
+      }
+      await pumpApp(
+        tester,
+        installed: [reminder()],
+        overrides: [systemNotificationsProvider.overrideWithValue(system)],
+      );
+      expect([for (final s in system.scheduled) s.$2.title], ['reminder']);
+      expect(system.prepared, isTrue);
+    }, variant: desktop);
+  });
 
   group('选文件的例子', () {
     Future<PluginPackage> example(WidgetTester tester, String name) async =>

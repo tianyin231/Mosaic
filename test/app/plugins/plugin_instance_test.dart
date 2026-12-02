@@ -9,12 +9,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mosaic/app/plugins/engine/jsf_engine.dart';
 import 'package:mosaic/app/plugins/plugin_files.dart';
 import 'package:mosaic/app/plugins/plugin_instance.dart';
+import 'package:mosaic/app/plugins/plugin_notifications.dart';
 import 'package:mosaic/core/log/log.dart';
+import 'package:mosaic/core/services/notifications/system_notifications.dart';
 import 'package:mosaic/core/services/settings/key_value_store.dart';
 import 'package:mosaic/core/services/settings/settings.dart';
 
 import '../../helpers/images.dart';
 import '../../helpers/js_engine.dart';
+import '../../helpers/notifications.dart';
 import '../../helpers/plugins.dart';
 
 /// 图片的宽高
@@ -41,6 +44,8 @@ void _tests() {
   late List<String> copied;
   late DateTime now;
   late Directory dir;
+  late FakeSystemNotifications system;
+  late PluginNotifications notifications;
 
   /// 选择框：下一次给什么；记下怎么问的
   late Future<PickedPluginFile?> Function() pick;
@@ -54,6 +59,12 @@ void _tests() {
     now = DateTime(2026);
     asked = [];
     pick = () async => null;
+    system = FakeSystemNotifications();
+    notifications = PluginNotifications(
+      system: system,
+      settings: SettingsService(store).scope('shell'),
+      now: () => now,
+    );
     dir = Directory.systemTemp.createTempSync('mosaic_images_');
     addTearDown(() => dir.deleteSync(recursive: true));
   });
@@ -84,6 +95,7 @@ void _tests() {
           asked.add((title, image, types));
           return pick();
         },
+        notifications: notifications,
         now: () => now,
       ),
       images: PluginImages(Directory('${dir.path}/images')),
@@ -95,6 +107,15 @@ void _tests() {
   }
 
   Future<void> turn() => Future<void>.delayed(const Duration(milliseconds: 30));
+
+  /// 等到 [done] 成立，最多 2 秒（真的时间）。脚本的 Promise 要来回好几步，
+  /// 全部测试一起跑、机器忙的时候 [turn] 的 30 毫秒不一定够
+  Future<void> until(bool Function() done) async {
+    final deadline = DateTime.now().add(const Duration(seconds: 2));
+    while (!done() && DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+  }
 
   List<String> problems(PluginInstance i) => i.status.value.problems;
 
@@ -443,11 +464,11 @@ void _tests() {
 
     test('取消；GBK 的也能读', () async {
       final i = files(js)..dispatch('open', {});
-      await turn();
+      await until(() => toasts.isNotEmpty);
       expect(toasts, ['取消']);
       pick = () async => fileOf([0xd6, 0xd0, 0xce, 0xc4]);
       i.dispatch('open', {});
-      await turn();
+      await until(() => toasts.length >= 3);
       expect(toasts.last, '中文');
     });
 
@@ -633,6 +654,127 @@ void _tests() {
     test('脚本拿不到图片内容', () async {
       files('mosaic.toast(Object.keys(mosaic.images).sort().join());');
       expect(toasts, ['list,pick,remove']);
+    });
+  });
+
+  group('通知', () {
+    /// 脚本里的 Date.now() 是真的时间，这里也用真的
+    PluginInstance notifier(String js, {List<String>? permissions}) {
+      now = DateTime.now();
+      return start(js, permissions: permissions ?? ['notification'], api: 4);
+    }
+
+    int msLater(Duration d) => DateTime.now().add(d).millisecondsSinceEpoch;
+
+    test('马上弹：带插件的名字，点了回到这个插件；返回 true', () async {
+      notifier(
+        'mosaic.notify({ title: " 好了 ", body: "3 个文件" })'
+        '.then((r) => mosaic.toast(String(r)));',
+      );
+      await until(() => toasts.isNotEmpty);
+      expect(toasts, ['true']);
+      final n = system.shown.values.single;
+      expect((n.title, n.body, n.source), ('好了', '3 个文件', '插件 notes'));
+      expect(pluginIdFromPayload(n.payload!), 'notes');
+    });
+
+    test('不写标题就用插件的名字', () async {
+      notifier('mosaic.notify();');
+      await until(() => system.shown.isNotEmpty);
+      expect(system.shown.values.single.title, '插件 notes');
+      expect(system.shown.values.single.body, '');
+    });
+
+    test('排到以后：毫秒数、Date 都行；同一个 id 换掉前一条；取消', () async {
+      final at = msLater(const Duration(minutes: 25));
+      final i = notifier(
+        'mosaic.on("a", () => mosaic.notify({ id: "end", title: "到了", at: $at }));\n'
+        'mosaic.on("b", () => mosaic.notify({ id: "end", title: "到了", at: new Date(${at + 60000}) }));\n'
+        'mosaic.on("c", () => mosaic.notify.cancel("end"));',
+      )..dispatch('a', {});
+      await until(() => system.scheduled.isNotEmpty);
+      expect(system.scheduled.single.$3.millisecondsSinceEpoch, at);
+      expect(system.shown, isEmpty);
+      i.dispatch('b', {});
+      await until(
+        () => system.scheduled.any(
+          (s) => s.$3.millisecondsSinceEpoch == at + 60000,
+        ),
+      );
+      expect(system.scheduled.single.$3.millisecondsSinceEpoch, at + 60000);
+      i.dispatch('c', {});
+      await until(() => system.scheduled.isEmpty);
+      expect(system.scheduled, isEmpty);
+      expect(problems(i), isEmpty);
+    });
+
+    test('系统里关掉了：返回 false，不算错', () async {
+      system.enabled = false;
+      final i = notifier(
+        'mosaic.notify({ title: "x" }).then((r) => mosaic.toast(String(r)));',
+      );
+      await until(() => toasts.isNotEmpty);
+      expect(toasts, ['false']);
+      expect(problems(i), isEmpty);
+    });
+
+    test('没有权限：不弹，说清楚', () async {
+      final i = notifier(
+        'mosaic.notify({ title: "x" }).catch((e) => mosaic.toast(e.message));',
+        permissions: [],
+      );
+      await until(() => toasts.isNotEmpty);
+      expect(system.shown, isEmpty);
+      expect(problems(i).single, contains('「notification」'));
+      expect(toasts.single, contains('「notification」'));
+    });
+
+    test('用错了：时间不对、太长、太远、排太多', () async {
+      final far = msLater(const Duration(days: 400));
+      final soon = msLater(const Duration(hours: 1));
+      final i = notifier(
+        'const t = (p) => p.then((r) => mosaic.toast("好 " + r), '
+        '(e) => mosaic.toast("错 " + e.name + " " + e.message));\n'
+        'mosaic.on("go", async () => {\n'
+        '  await t(mosaic.notify({ at: "明天" }));\n'
+        '  await t(mosaic.notify({ title: "长".repeat(101) }));\n'
+        '  await t(mosaic.notify({ id: "x".repeat(65) }));\n'
+        '  await t(mosaic.notify({ at: $far }));\n'
+        '  for (let k = 0; k < 9; k++) await t(mosaic.notify({ id: "k" + k, at: $soon }));\n'
+        '});',
+      )..dispatch('go', {});
+      await until(() => toasts.length >= 13);
+      expect(toasts, hasLength(13));
+      expect(toasts[0], startsWith('错 TypeError'));
+      expect(toasts[1], contains('最多 100'));
+      expect(toasts[2], contains('64'));
+      expect(toasts[3], contains('366 天'));
+      expect(toasts.sublist(4, 12), everyElement('好 true'));
+      expect(toasts[12], contains('最多 8 条'));
+      expect(system.scheduled, hasLength(8));
+      expect(system.shown, isEmpty);
+      // TypeError 是脚本那边自己抛的；其余四个也显示在界面下面
+      expect(problems(i), hasLength(4));
+    });
+
+    test('碰不到别的插件的通知', () async {
+      now = DateTime.now();
+      await notifications.send(
+        'pomodoro',
+        key: 'end',
+        notification: const SystemNotification(title: '番茄'),
+        at: now.add(const Duration(minutes: 5)),
+      );
+      notifier('mosaic.notify.cancel("end"); mosaic.notify({ id: "end" });');
+      await until(() => system.shown.isNotEmpty);
+      expect(system.scheduled.single.$2.title, '番茄');
+      expect(system.shown, hasLength(1));
+      expect(system.cancelled, isEmpty);
+    });
+
+    test('接口版本低：没有 notify', () {
+      start('mosaic.toast(typeof mosaic.notify);', api: 3);
+      expect(toasts, ['undefined']);
     });
   });
 

@@ -96,6 +96,25 @@ const String _prelude = r'''
       remove: (image) => asked({ op: 'removeImage', image: String(image) }),
     });
   }
+  if (api >= 4) {
+    const text = (v) => (v === undefined || v === null ? '' : String(v));
+    const notify = async (options) => {
+      const o = options || {};
+      const message = { op: 'notify', key: text(o.id), title: text(o.title), body: text(o.body) };
+      if (o.at !== undefined && o.at !== null) {
+        const at = Number(o.at);
+        if (!Number.isFinite(at)) {
+          throw new TypeError('mosaic.notify 的 at 要是时间：毫秒数（比如 Date.now() + 60000）或者 Date');
+        }
+        message.at = at;
+      }
+      return parse(await ask(message));
+    };
+    notify.cancel = async (id) => {
+      await ask({ op: 'notifyCancel', key: text(id) });
+    };
+    mosaic.notify = Object.freeze(notify);
+  }
   const entry = {
     timer(id) {
       const t = timers.get(id);

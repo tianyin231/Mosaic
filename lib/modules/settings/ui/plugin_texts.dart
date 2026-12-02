@@ -48,6 +48,10 @@ PluginText pluginPermissionText(
       label: l10n.settings_permissionPickFile,
       description: l10n.settings_permissionPickFileDescription,
     ),
+    PluginPermission.notification => (
+      label: l10n.settings_permissionNotification,
+      description: l10n.settings_permissionNotificationDescription,
+    ),
   };
 }
 

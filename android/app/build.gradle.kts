@@ -25,6 +25,8 @@ android {
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // flutter_local_notifications（系统通知，ADR-0019）要用：让 Java 8 以后的日期接口在老安卓上也能用
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -92,4 +94,9 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // 配合上面的 isCoreLibraryDesugaringEnabled（版本照 flutter_local_notifications 23 的说明）
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

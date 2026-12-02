@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/app/commands/global_shortcuts.dart';
+import 'package:mosaic/app/plugins/plugin_notifications.dart';
 import 'package:mosaic/app/router.dart';
 import 'package:mosaic/app/shell/background_layer.dart';
 import 'package:mosaic/app/theme_crossfade.dart';
@@ -42,6 +45,18 @@ class _MosaicAppState extends ConsumerState<MosaicApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // 第一帧之后再接上插件的通知：清理、点了通知打开插件（不占启动时间）
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(
+        ref.read(pluginNotificationHostProvider).start().catchError((
+          Object e,
+          StackTrace s,
+        ) {
+          _log.warning('插件通知启动失败', e, s);
+        }),
+      );
+    });
   }
 
   @override

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 正式版会删掉「看起来没人用」的资源（shrinkResources）。通知的小图标是 Dart 里按名字找的，
+     编译器看不到，要在这里留住，不然正式版上通知弹不出来（ADR-0019） -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_mosaic" />

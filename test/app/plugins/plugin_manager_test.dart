@@ -1,19 +1,24 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mosaic/app/plugins/installed_plugins.dart';
+import 'package:mosaic/app/plugins/plugin_notifications.dart';
 import 'package:mosaic/app/plugins/plugin_store.dart';
 import 'package:mosaic/core/module/module_layout.dart';
 import 'package:mosaic/core/module/plugin_info.dart';
 import 'package:mosaic/core/module/plugin_manager.dart';
+import 'package:mosaic/core/platform/notification_access.dart';
 import 'package:mosaic/core/services/app_paths.dart';
+import 'package:mosaic/core/services/notifications/system_notifications.dart';
 import 'package:mosaic/core/services/settings/key_value_store.dart';
 import 'package:mosaic/modules/home/home_module.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_module.dart';
+import '../../helpers/notifications.dart';
 import '../../helpers/plugin_zips.dart';
 import '../../helpers/plugins.dart';
 
@@ -21,14 +26,20 @@ import '../../helpers/plugins.dart';
 void main() {
   late MemoryKeyValueStore settings;
 
-  ProviderContainer container({PluginLoad plugins = const PluginLoad()}) {
+  ProviderContainer container({
+    PluginLoad plugins = const PluginLoad(),
+    List<Override> overrides = const [],
+  }) {
     settings = MemoryKeyValueStore();
     final c = ProviderContainer(
-      overrides: testAppOverrides(
-        modules: [const HomeModule(), FakeModule('music')],
-        store: settings,
-        plugins: plugins,
-      ),
+      overrides: [
+        ...testAppOverrides(
+          modules: [const HomeModule(), FakeModule('music')],
+          store: settings,
+          plugins: plugins,
+        ),
+        ...overrides,
+      ],
     );
     addTearDown(c.dispose);
     return c;
@@ -38,12 +49,14 @@ void main() {
     String id, {
     String version = '0.1.0',
     List<String> permissions = const [],
+    int api = 1,
   }) => PluginZip(
     zipOf({
       'plugin.json': minimalManifest(
         id: id,
         version: version,
         permissions: permissions,
+        api: api,
       ),
     }),
   );
@@ -174,6 +187,83 @@ void main() {
     });
   });
 
+  group('通知', () {
+    late FakeSystemNotifications system;
+    late _FakeNotificationAccess access;
+
+    Future<(ProviderContainer, PluginManager)> setUpWith(
+      List<String> ids,
+    ) async {
+      system = FakeSystemNotifications();
+      access = _FakeNotificationAccess();
+      final c = container(
+        overrides: [
+          systemNotificationsProvider.overrideWithValue(system),
+          notificationAccessProvider.overrideWithValue(access),
+        ],
+      );
+      final manager = c.read(pluginManagerProvider);
+      for (final id in ids) {
+        await manager.install(
+          await manager.inspect(zip(id, api: 4, permissions: ['notification'])),
+        );
+      }
+      // 每个插件排一条
+      for (final id in ids) {
+        await c
+            .read(pluginNotificationsProvider)
+            .send(
+              id,
+              key: 'end',
+              notification: SystemNotification(title: id),
+              at: DateTime.now().add(const Duration(hours: 1)),
+            );
+      }
+      return (c, manager);
+    }
+
+    List<String> scheduledTitles() => [
+      for (final s in system.scheduled) s.$2.title,
+    ];
+
+    test('装要通知的插件时向系统申请，别的不申请', () async {
+      final (_, manager) = await setUpWith(['timer']);
+      expect(access.requests, 1);
+      await manager.install(await manager.inspect(zip('notes')));
+      expect(access.requests, 1);
+    });
+
+    test('卸载：取消它排着的，别的插件的不动', () async {
+      final (_, manager) = await setUpWith(['timer', 'notes']);
+      await manager.uninstall('timer', deleteData: false);
+      expect(scheduledTitles(), ['notes']);
+    });
+
+    test('关掉（隐藏也是关掉）：取消', () async {
+      final (c, _) = await setUpWith(['timer', 'notes']);
+      // 正式的 App 里由 MosaicApp 在启动后接上
+      c.read(pluginNotificationHostProvider);
+      await c.read(moduleLayoutProvider.notifier).setEnabled('timer', false);
+      await c.read(moduleLayoutProvider.notifier).setHidden('notes', true);
+      await pumpEventQueue();
+      expect(scheduledTitles(), isEmpty);
+    });
+
+    test('新版本不要通知权限了：取消旧的', () async {
+      final (_, manager) = await setUpWith(['timer']);
+      await manager.install(
+        await manager.inspect(
+          zip('timer', api: 4, permissions: ['notification']),
+        ),
+      );
+      expect(scheduledTitles(), ['timer']);
+      await manager.install(
+        await manager.inspect(zip('timer', version: '0.2.0')),
+      );
+      expect(scheduledTitles(), isEmpty);
+    });
+  });
+
   group('读不出来的', () {
     /// 在插件目录里放一个坏的、一个和原生插件重名的，重新读
     Future<(ProviderContainer, PluginManager)> withBroken() async {
@@ -247,4 +337,14 @@ void main() {
       expect(comparePluginVersions(b, a).sign, -sign, reason: '$b $a');
     }
   });
+}
+
+class _FakeNotificationAccess implements NotificationAccessService {
+  int requests = 0;
+
+  @override
+  Future<bool> request() async {
+    requests++;
+    return true;
+  }
 }

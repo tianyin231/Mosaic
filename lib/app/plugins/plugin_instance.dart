@@ -10,11 +10,13 @@ import 'package:mosaic/app/plugins/engine/js_engine.dart';
 import 'package:mosaic/app/plugins/plugin_fetch.dart';
 import 'package:mosaic/app/plugins/plugin_files.dart';
 import 'package:mosaic/app/plugins/plugin_manifest.dart';
+import 'package:mosaic/app/plugins/plugin_notifications.dart';
 import 'package:mosaic/app/plugins/plugin_package.dart';
 import 'package:mosaic/app/plugins/plugin_prelude.dart';
 import 'package:mosaic/app/plugins/plugin_ui.dart';
 import 'package:mosaic/app/plugins/plugin_widgets.dart';
 import 'package:mosaic/core/module/plugin_info.dart';
+import 'package:mosaic/core/services/notifications/system_notifications.dart';
 import 'package:mosaic/core/services/settings/settings.dart';
 import 'package:mosaic/core/utils/text_decode.dart';
 import 'package:mosaic/l10n/l10n.dart';
@@ -29,6 +31,7 @@ class PluginServices {
     required this.toast,
     required this.copy,
     required this.pickFile,
+    required this.notifications,
     this.now = DateTime.now,
   });
 
@@ -42,6 +45,9 @@ class PluginServices {
 
   /// 弹系统的选择框
   final PluginFilePicker pickFile;
+
+  /// 系统通知（所有插件共用，按插件 id 分开记）
+  final PluginNotifications notifications;
 
   /// 现在的时间（测试里换成固定的）
   final DateTime Function() now;
@@ -112,6 +118,12 @@ class PluginInstance {
   static const int maxTextBytes = 5 * 1024 * 1024;
   static const int maxImageBytes = 30 * 1024 * 1024;
   static const int _maxPicked = 20;
+
+  /// 通知：标题、正文、id 最长多少字；最多排到多久以后
+  static const int maxNotifyTitle = 100;
+  static const int maxNotifyBody = 500;
+  static const int maxNotifyId = 64;
+  static const Duration maxNotifyAhead = Duration(days: 366);
 
   final Map<int, PickedPluginFile> _picked = {};
   int _nextPicked = 1;
@@ -297,6 +309,10 @@ class PluginInstance {
             : null;
       case 'timerStop':
         _timers.remove(m['id'])?.cancel();
+      case 'notify':
+        unawaited(_answer(m['id'], () => _notify(m)));
+      case 'notifyCancel':
+        unawaited(_answer(m['id'], () => _notifyCancel(m['key'])));
     }
     return null;
   }
@@ -415,6 +431,71 @@ class PluginInstance {
     if (!_allowed(permission, what)) {
       throw _Refused(_l10n.shell_pluginNeedsPermission(what, permission.name));
     }
+  }
+
+  /// 插件用错了：显示在界面下面（方便写插件的人排查），也交给脚本
+  _Refused _refuse(String message) {
+    _problem(message);
+    return _Refused(message);
+  }
+
+  /// `mosaic.notify`：马上弹，或者排到 `at`（毫秒）由系统弹。系统里关掉了通知时返回 false
+  Future<Object?> _notify(Map<String, Object?> m) async {
+    _require(PluginPermission.notification, 'mosaic.notify');
+    final key = _notifyKey(m['key']);
+    final title = '${m['title'] ?? ''}'.trim();
+    final body = '${m['body'] ?? ''}'.trim();
+    if (title.length > maxNotifyTitle || body.length > maxNotifyBody) {
+      throw _refuse(
+        _l10n.shell_pluginNotifyTooLong(maxNotifyTitle, maxNotifyBody),
+      );
+    }
+    DateTime? at;
+    final Object? wanted = m['at'];
+    if (wanted is num) {
+      final latest = services.now().add(maxNotifyAhead).millisecondsSinceEpoch;
+      if (wanted > latest) {
+        throw _refuse(_l10n.shell_pluginNotifyTooFar(maxNotifyAhead.inDays));
+      }
+      // 过去的时间（甚至负数）就是马上弹
+      at = DateTime.fromMillisecondsSinceEpoch(wanted.round().clamp(0, latest));
+    }
+    final result = await services.notifications.send(
+      manifest.id,
+      key: key,
+      notification: SystemNotification(
+        title: title.isEmpty ? manifest.name : title,
+        body: body,
+        // 通知上一定带插件的名字：插件冒充不了别的 App
+        source: manifest.name,
+        payload: pluginNotificationPayload(manifest.id),
+      ),
+      at: at,
+    );
+    return switch (result) {
+      PluginNotifyResult.sent => true,
+      PluginNotifyResult.off => false,
+      PluginNotifyResult.tooMany => throw _refuse(
+        _l10n.shell_pluginNotifyTooMany(PluginNotifications.maxScheduled),
+      ),
+      PluginNotifyResult.tooFrequent => throw _refuse(
+        _l10n.shell_pluginNotifyTooFrequent,
+      ),
+    };
+  }
+
+  Future<Object?> _notifyCancel(Object? key) async {
+    _require(PluginPermission.notification, 'mosaic.notify');
+    await services.notifications.cancel(manifest.id, _notifyKey(key));
+    return null;
+  }
+
+  String _notifyKey(Object? key) {
+    final k = key is String ? key : '';
+    if (k.length > maxNotifyId) {
+      throw _refuse(_l10n.shell_pluginNotifyBadId(maxNotifyId));
+    }
+    return k;
   }
 
   /// 弹选择框：要权限、要用户刚点过（不能自己弹出来吓人）、一次只能有一个
