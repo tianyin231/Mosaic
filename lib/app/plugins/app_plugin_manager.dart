@@ -72,9 +72,12 @@ class AppPluginManager implements PluginManager {
     } on FileSystemException {
       throw PluginImportException(_l10n.shell_pluginWriteFailed);
     }
-    // 要发通知的插件：用户刚同意了这个权限，顺手向系统申请（安卓 13 及以上，ADR-0019）。
+    // 要发通知、放声音的插件：用户刚同意了这个权限，顺手向系统申请（安卓 13 及以上，ADR-0019）。
+    // 放声音时通知栏、锁屏上的播放控制也要这个权限（ADR-0020）。
     // 不在插件发通知时申请：那时候用户不一定在看，弹框会莫名其妙
-    if (package.manifest.permissions.contains(PluginPermission.notification)) {
+    final permissions = package.manifest.permissions;
+    if (permissions.contains(PluginPermission.notification) ||
+        permissions.contains(PluginPermission.audio)) {
       try {
         await _ref.read(notificationAccessProvider).request();
       } on Object catch (e, s) {

@@ -408,7 +408,7 @@ void main() {
         installed: [await example(tester, 'photos')],
         overrides: [
           pluginFilePickerProvider.overrideWithValue(
-            ({required title, required image, types = const []}) async =>
+            ({required title, required kind, types = const []}) async =>
                 PickedPluginFile(
                   name: '照片.png',
                   length: photo.length,
@@ -451,7 +451,7 @@ void main() {
         installed: [await example(tester, 'wordcount')],
         overrides: [
           pluginFilePickerProvider.overrideWithValue(
-            ({required title, required image, types = const []}) async => next,
+            ({required title, required kind, types = const []}) async => next,
           ),
         ],
       );

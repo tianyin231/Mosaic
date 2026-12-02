@@ -52,6 +52,10 @@ PluginText pluginPermissionText(
       label: l10n.settings_permissionNotification,
       description: l10n.settings_permissionNotificationDescription,
     ),
+    PluginPermission.audio => (
+      label: l10n.settings_permissionAudio,
+      description: l10n.settings_permissionAudioDescription,
+    ),
   };
 }
 

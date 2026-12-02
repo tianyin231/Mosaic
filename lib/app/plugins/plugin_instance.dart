@@ -7,6 +7,7 @@ import 'package:logging/logging.dart';
 import 'package:rfw/rfw.dart';
 
 import 'package:mosaic/app/plugins/engine/js_engine.dart';
+import 'package:mosaic/app/plugins/plugin_audio.dart';
 import 'package:mosaic/app/plugins/plugin_fetch.dart';
 import 'package:mosaic/app/plugins/plugin_files.dart';
 import 'package:mosaic/app/plugins/plugin_manifest.dart';
@@ -16,6 +17,8 @@ import 'package:mosaic/app/plugins/plugin_prelude.dart';
 import 'package:mosaic/app/plugins/plugin_ui.dart';
 import 'package:mosaic/app/plugins/plugin_widgets.dart';
 import 'package:mosaic/core/module/plugin_info.dart';
+import 'package:mosaic/core/services/media/media_player.dart';
+import 'package:mosaic/core/services/media/playback_coordinator.dart';
 import 'package:mosaic/core/services/notifications/system_notifications.dart';
 import 'package:mosaic/core/services/settings/settings.dart';
 import 'package:mosaic/core/utils/text_decode.dart';
@@ -32,6 +35,8 @@ class PluginServices {
     required this.copy,
     required this.pickFile,
     required this.notifications,
+    required this.playback,
+    required this.createPlayer,
     this.now = DateTime.now,
   });
 
@@ -48,6 +53,12 @@ class PluginServices {
 
   /// 系统通知（所有插件共用，按插件 id 分开记）
   final PluginNotifications notifications;
+
+  /// 谁在播放（和音乐一次只放一个，ADR-0020）
+  final PlaybackCoordinator playback;
+
+  /// 创建播放引擎（第一次放声音时才用）
+  final MediaPlayerFactory createPlayer;
 
   /// 现在的时间（测试里换成固定的）
   final DateTime Function() now;
@@ -77,6 +88,7 @@ class PluginInstance {
     required this.services,
     required this.settings,
     required this.images,
+    required this.sounds,
     required this.log,
   });
 
@@ -88,6 +100,9 @@ class PluginInstance {
 
   /// 用户选给它的图片
   final PluginImages images;
+
+  /// 用户选给它的音频（P4-4c-2）
+  final PluginSounds sounds;
   final Logger log;
 
   final Runtime rfw = Runtime();
@@ -124,6 +139,13 @@ class PluginInstance {
   static const int maxNotifyBody = 500;
   static const int maxNotifyId = 64;
   static const Duration maxNotifyAhead = Duration(days: 366);
+
+  /// 播放：标题、歌手最长多少字；网址最长
+  static const int maxAudioText = 100;
+  static const int maxAudioUrl = 2000;
+
+  /// 播放器，第一次放声音时才有
+  PluginAudio? _audio;
 
   final Map<int, PickedPluginFile> _picked = {};
   int _nextPicked = 1;
@@ -191,6 +213,7 @@ class PluginInstance {
     if (_disposed) return;
     _disposed = true;
     _cancelTimers();
+    _stopAudio();
     _engine?.dispose();
     _engine = null;
     rfw.dispose();
@@ -240,6 +263,8 @@ class PluginInstance {
       stopped: reason,
     );
     _cancelTimers();
+    // 声音马上停，交出播放权（ADR-0020）
+    _stopAudio();
     // 可能正在引擎的回调里，等这一轮结束再释放
     final engine = _engine;
     _engine = null;
@@ -313,16 +338,66 @@ class PluginInstance {
         unawaited(_answer(m['id'], () => _notify(m)));
       case 'notifyCancel':
         unawaited(_answer(m['id'], () => _notifyCancel(m['key'])));
+      case 'audioPlay':
+        unawaited(_answer(m['id'], () => _audioPlay(m)));
+      case 'audioResume':
+        unawaited(_answer(m['id'], _audioResume));
+      case 'audioPause':
+        unawaited(_answer(m['id'], () => _audioDo((a) => a.pause())));
+      case 'audioStop':
+        unawaited(_answer(m['id'], () => _audioDo((a) => a.stop())));
+      case 'audioSeek':
+        final Object? ms = m['ms'];
+        unawaited(
+          _answer(
+            m['id'],
+            () => _audioDo(
+              (a) => a.seek(
+                Duration(
+                  milliseconds: ms is num && ms.isFinite ? ms.round() : 0,
+                ),
+              ),
+            ),
+          ),
+        );
+      case 'audioVolume':
+        final Object? v = m['value'];
+        unawaited(
+          _answer(
+            m['id'],
+            () => _audioDo(
+              (a) => a.setVolume(v is num && v.isFinite ? v.toDouble() : 1),
+            ),
+          ),
+        );
+      case 'audioState':
+        if (!_allowed(PluginPermission.audio, 'mosaic.audio')) return null;
+        return jsonEncode(_audioState());
+      case 'audioPick':
+        unawaited(_answer(m['id'], _pickSound));
+      case 'audioSounds':
+        unawaited(
+          _answer(m['id'], () async {
+            _require(PluginPermission.audio, 'mosaic.audio');
+            return [
+              for (final s in await sounds.list()) {'id': s.id, 'name': s.name},
+            ];
+          }),
+        );
+      case 'audioRemove':
+        unawaited(_answer(m['id'], () => _removeSound('${m['sound']}')));
     }
     return null;
   }
 
+  bool get _recentlyTapped {
+    final last = _lastUserAction;
+    return last != null && services.now().difference(last) <= tapWindow;
+  }
+
   /// 用户是不是刚在这个插件里点过
   bool _tapped(String what) {
-    final last = _lastUserAction;
-    if (last != null && services.now().difference(last) <= tapWindow) {
-      return true;
-    }
+    if (_recentlyTapped) return true;
     _problem(_l10n.shell_pluginNeedsTap(what));
     return false;
   }
@@ -498,22 +573,170 @@ class PluginInstance {
     return k;
   }
 
-  /// 弹选择框：要权限、要用户刚点过（不能自己弹出来吓人）、一次只能有一个
+  /// 播放器：第一次用到时才建
+  PluginAudio get _audioPlayer => _audio ??= PluginAudio(
+    pluginId: manifest.id,
+    pluginName: manifest.name,
+    coordinator: services.playback,
+    createPlayer: services.createPlayer,
+    onEvent: _audioEvent,
+    log: log,
+  );
+
+  void _stopAudio() {
+    final audio = _audio;
+    _audio = null;
+    if (audio != null) unawaited(audio.dispose());
+  }
+
+  /// 播放器发生了什么，告诉脚本（`mosaic.audio.on`）。和定时器一样算进「太忙就停」
+  void _audioEvent(String name, Map<String, Object?> data) {
+    if (!isRunning) return;
+    final sw = Stopwatch()..start();
+    _run(
+      '__mosaic.audio(${jsonEncode(name)}, ${jsonEncode(jsonEncode(data))})',
+      source: 'audio $name',
+    );
+    _checkBusy(sw.elapsed);
+  }
+
+  Map<String, Object?> _audioState() {
+    final s = _audio?.state;
+    return {
+      'loaded': s?.loaded ?? false,
+      'playing': s?.playing ?? false,
+      'position': s?.position.inMilliseconds ?? 0,
+      'duration': s?.duration.inMilliseconds ?? 0,
+    };
+  }
+
+  /// 插件不能自己突然出声：用户刚点过，或者它本来就拿着播放权（放完接下一个、系统控制按了下一首）
+  void _mayStartSound() {
+    if (_recentlyTapped || (_audio?.isOwner ?? false)) return;
+    throw _refuse(_l10n.shell_pluginNeedsTap('mosaic.audio'));
+  }
+
+  Future<Object?> _audioPlay(Map<String, Object?> m) async {
+    _require(PluginPermission.audio, 'mosaic.audio');
+    final Object? url = m['url'];
+    final Object? sound = m['sound'];
+    final String source;
+    String? soundName;
+    if (url is String) {
+      // 网址本身就能把数据带出去：没有联网权限不能放
+      _require(PluginPermission.network, 'mosaic.audio.play({ url })');
+      final uri = Uri.tryParse(url);
+      if (url.length > maxAudioUrl ||
+          uri == null ||
+          uri.host.isEmpty ||
+          (uri.scheme != 'https' && uri.scheme != 'http')) {
+        throw _refuse(_l10n.shell_pluginBadUrl(url));
+      }
+      source = uri.toString();
+    } else if (sound is String) {
+      final file = await sounds.file(sound);
+      if (file == null) throw _refuse(_l10n.shell_pluginSoundGone);
+      source = file.path;
+      soundName = await sounds.nameOf(sound);
+    } else {
+      throw _refuse(_l10n.shell_pluginAudioNoSource);
+    }
+    final title = '${m['title'] ?? ''}'.trim();
+    final artist = '${m['artist'] ?? ''}'.trim();
+    if (title.length > maxAudioText || artist.length > maxAudioText) {
+      throw _refuse(_l10n.shell_pluginAudioTextTooLong(maxAudioText));
+    }
+    _mayStartSound();
+    final Object? cover = m['cover'];
+    final coverFile = cover is String ? images.file(cover) : null;
+    final Object? from = m['from'];
+    return _audioPlayer.play(
+      PluginTrack(
+        source: source,
+        title: title.isNotEmpty ? title : soundName ?? manifest.name,
+        artist: artist.isEmpty ? null : artist,
+        coverFile: coverFile != null && await coverFile.exists()
+            ? coverFile.path
+            : null,
+        loop: m['loop'] == true,
+        from: Duration(
+          milliseconds: from is num && from.isFinite && from > 0
+              ? from.round()
+              : 0,
+        ),
+      ),
+    );
+  }
+
+  Future<Object?> _audioResume() async {
+    _require(PluginPermission.audio, 'mosaic.audio');
+    final audio = _audio;
+    if (audio == null || !audio.state.loaded) return false;
+    _mayStartSound();
+    return audio.resume();
+  }
+
+  /// 暂停、停下、跳转、音量：不用用户点过（不会突然出声）
+  Future<Object?> _audioDo(Future<void> Function(PluginAudio a) action) async {
+    _require(PluginPermission.audio, 'mosaic.audio');
+    final audio = _audio;
+    if (audio != null) await action(audio);
+    return null;
+  }
+
+  Future<Object?> _pickSound() async {
+    _require(PluginPermission.audio, 'mosaic.audio');
+    if ((await sounds.list()).length >= PluginSounds.maxCount) {
+      throw _Refused(_l10n.shell_pluginTooManySounds(PluginSounds.maxCount));
+    }
+    final file = await _pick('mosaic.audio.pick', kind: PluginPickKind.audio);
+    if (file == null) return null;
+    if ((file.length ?? 0) > sounds.maxBytes) {
+      throw _Refused(_l10n.shell_pluginSoundTooBig);
+    }
+    // 选的时候插件可能已经关掉了：别留下没人要的文件
+    if (!isRunning) return null;
+    try {
+      final s = await sounds.add(file);
+      return {'id': s.id, 'name': s.name};
+    } on PluginSoundTooBig {
+      throw _Refused(_l10n.shell_pluginSoundTooBig);
+    }
+  }
+
+  Future<Object?> _removeSound(String id) async {
+    _require(PluginPermission.audio, 'mosaic.audio');
+    final file = await sounds.file(id);
+    // 正在放的先停下（Windows 上删不掉开着的文件）
+    final audio = _audio;
+    if (file != null && audio != null && audio.isPlayingFile(file.path)) {
+      await audio.stop();
+    }
+    await sounds.remove(id);
+    return null;
+  }
+
+  /// 弹选择框：要用户刚点过（不能自己弹出来吓人）、一次只能有一个。权限由调用的人查
   Future<PickedPluginFile?> _pick(
     String what, {
-    required bool image,
+    required PluginPickKind kind,
     List<String> types = const [],
   }) async {
-    _require(PluginPermission.pickFile, what);
     if (!_tapped(what)) throw _Refused(_l10n.shell_pluginNeedsTap(what));
     if (_picking) throw _Refused(_l10n.shell_pluginPickBusy);
     _picking = true;
     try {
       final file = await services.pickFile(
-        title: image
-            ? _l10n.shell_pluginPickImageTitle(manifest.name)
-            : _l10n.shell_pluginPickFileTitle(manifest.name),
-        image: image,
+        title: switch (kind) {
+          PluginPickKind.image => _l10n.shell_pluginPickImageTitle(
+            manifest.name,
+          ),
+          PluginPickKind.audio => _l10n.shell_pluginPickAudioTitle(
+            manifest.name,
+          ),
+          PluginPickKind.file => _l10n.shell_pluginPickFileTitle(manifest.name),
+        },
+        kind: kind,
         types: types,
       );
       _lastUserAction = services.now();
@@ -526,9 +749,10 @@ class PluginInstance {
   static final RegExp _extension = RegExp(r'^[a-z0-9]{1,10}$');
 
   Future<Object?> _pickFile(Object? types) async {
+    _require(PluginPermission.pickFile, 'mosaic.pickFile');
     final file = await _pick(
       'mosaic.pickFile',
-      image: false,
+      kind: PluginPickKind.file,
       types: [
         if (types is List<Object?>)
           for (final t in types)
@@ -562,7 +786,7 @@ class PluginInstance {
     if ((await images.list()).length >= PluginImages.maxCount) {
       throw _Refused(_l10n.shell_pluginTooManyImages(PluginImages.maxCount));
     }
-    final file = await _pick('mosaic.images', image: true);
+    final file = await _pick('mosaic.images', kind: PluginPickKind.image);
     if (file == null) return null;
     final bytes = await _bytes(
       file,

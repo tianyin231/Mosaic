@@ -16,6 +16,7 @@
 | `mosaic.pickFile(选项)` | `pickFile` | **第 3 版。** 让用户选一个文本文件 |
 | `mosaic.images.pick()` / `.list()` / `.remove(id)` | `pickFile` | **第 3 版。** 让用户选图片，存起来显示 |
 | `mosaic.notify(选项)` / `mosaic.notify.cancel(id)` | `notification` | **第 4 版。** 系统通知，可以排到以后 |
+| `mosaic.audio.play(选项)` 等 | `audio` | **第 5 版。** 放声音：网址或用户选的音频 |
 
 ## mosaic.setState(对象)
 
@@ -130,6 +131,43 @@ await mosaic.notify.cancel("end");   // 不弹了（已经弹出来的也收回�
 - **Windows**：已经弹出来的收不回（`cancel` 只能取消还没到点的）；Mosaic 关着时点通知不会打开它，只起提醒作用
 - 别的平台（以后的 macOS、iOS）还不能发，返回 `false`
 
+## mosaic.audio（第 5 版）
+
+```js
+// 放网上的（还要 network 权限）
+await mosaic.audio.play({ url: "https://example.com/episode1.mp3", title: "第 1 集", artist: "某播客" });
+
+// 放用户选的：先让用户选一个，存起来以后都能放
+const sound = await mosaic.audio.pick();          // { id, name }；取消是 null
+await mosaic.audio.play({ sound: sound.id, loop: true });   // loop：单曲循环，中间不停顿（白噪音）
+const all = await mosaic.audio.sounds();          // [{ id, name }]，先选的在前
+await mosaic.audio.remove(sound.id);
+
+await mosaic.audio.pause();
+await mosaic.audio.resume();
+await mosaic.audio.seek(30000);                   // 毫秒
+await mosaic.audio.setVolume(0.5);                // 0–1
+await mosaic.audio.stop();                        // 停下，通知栏上的播放控制也去掉
+const s = mosaic.audio.state();                   // { loaded, playing, position, duration }（毫秒），马上返回
+
+mosaic.audio.on("state", (s) => mosaic.setState({ playing: s.playing }));   // 同上
+mosaic.audio.on("ended", () => { /* 放完了（不循环时）：可以接着放下一集 */ });
+mosaic.audio.on("next", () => { /* 通知栏、耳机键按了下一首 */ });
+mosaic.audio.on("previous", () => {});
+mosaic.audio.on("error", () => mosaic.toast("放不了"));
+```
+
+- `play` 的选项：`url`（http / https）或 `sound`（`pick` 给的 id）二选一；`title`、`artist`（最多 100 字；不写标题用选的文件名或插件名）；`cover`（`mosaic.images` 的图片 id，显示在通知栏、锁屏上）；`loop`；`from`（从第几毫秒开始）
+- `play`、`resume` 返回 `true`；返回 `false` 是系统现在不让出声（比如正在打电话）
+- **和音乐一次只放一个**：插件开始放时音乐暂停；用户回去放音乐时插件暂停（收到 `state`，`playing: false`），不会自己接着放
+- **不能自己突然出声**：`play`、`resume` 要在用户点了之后 5 秒内，或者插件本来就在放（`ended`、`next` 里接着放下一个可以）。暂停、停下、跳转、调音量随时都行
+- 通知栏、锁屏、耳机键、Windows 媒体卡片上显示插件给的标题，「歌手」后面一定带插件的名字；按暂停、下一首等交给插件（暂停、继续、拖进度 App 自己处理，下一首、上一首发 `next`、`previous` 给插件）
+- 来电、别的 App 出声时暂停，结束后接着放；拔耳机暂停；导航播报时压低音量（和音乐一样）
+- Mosaic 在后台、锁屏时照常放；插件被关掉、卸载、卡住停下来时马上停
+- `state` 事件：开始、暂停、知道时长、跳转时各一次，放的时候每秒一次
+- 选的音频：单个最大 100 MB，最多 20 个；存的是副本，原文件删了也能放；插件**读不到内容、拿不到路径**；卸载时选「连数据一起删」会一起删
+- 一个插件一个播放器：再 `play` 就换掉正在放的
+
 ## 出错
 
 - `on` / `onCommand` 的函数抛出的错误、`async` 函数里没接住的错误，都会显示在插件界面下面
@@ -148,4 +186,4 @@ await mosaic.notify.cancel("end");   // 不弹了（已经弹出来的也收回�
 
 ## 还没有的
 
-播放控制（P4-4c-2）以后开放，那时接口版本再加 1。写文件暂时不做。通知不能带按钮、图片、进度条，不能每天重复（要的话每次弹完自己再排下一次）。
+写文件暂时不做。插件包里还不能自带音频（要放声音只能用网址或用户选的）；不能和音乐「混着放」。通知不能带按钮、图片、进度条，不能每天重复（要的话每次弹完自己再排下一次）。

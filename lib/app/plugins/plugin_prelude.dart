@@ -16,6 +16,9 @@ const String _prelude = r'''
   const pending = new Map();
   let sequence = 0;
   const api = __API__;
+  const asked = async (message) => parse(await ask(message));
+  const text = (v) => (v === undefined || v === null ? '' : String(v));
+  const audioHandlers = Object.create(null);
 
   const report = (e) =>
     send({ op: 'error', text: String(e) + (e && e.stack ? '\n' + e.stack : '') });
@@ -81,7 +84,6 @@ const String _prelude = r'''
     define('clearInterval', clear);
   }
   if (api >= 3) {
-    const asked = async (message) => parse(await ask(message));
     mosaic.pickFile = async (options) => {
       const f = await asked({ op: 'pickFile', types: (options && options.types) || [] });
       return f && Object.freeze({
@@ -97,7 +99,6 @@ const String _prelude = r'''
     });
   }
   if (api >= 4) {
-    const text = (v) => (v === undefined || v === null ? '' : String(v));
     const notify = async (options) => {
       const o = options || {};
       const message = { op: 'notify', key: text(o.id), title: text(o.title), body: text(o.body) };
@@ -115,6 +116,40 @@ const String _prelude = r'''
     };
     mosaic.notify = Object.freeze(notify);
   }
+  if (api >= 5) {
+    const number = (v, fallback) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : fallback;
+    };
+    mosaic.audio = Object.freeze({
+      play(options) {
+        const o = options || {};
+        return asked({
+          op: 'audioPlay',
+          url: o.url === undefined || o.url === null ? undefined : String(o.url),
+          sound: o.sound === undefined || o.sound === null ? undefined : String(o.sound),
+          title: text(o.title),
+          artist: text(o.artist),
+          cover: o.cover === undefined || o.cover === null ? undefined : String(o.cover),
+          loop: o.loop === true,
+          from: number(o.from, 0),
+        });
+      },
+      pause: () => asked({ op: 'audioPause' }),
+      resume: () => asked({ op: 'audioResume' }),
+      stop: () => asked({ op: 'audioStop' }),
+      seek: (ms) => asked({ op: 'audioSeek', ms: number(ms, 0) }),
+      setVolume: (value) => asked({ op: 'audioVolume', value: number(value, 1) }),
+      state() {
+        const r = send({ op: 'audioState' });
+        return r === null ? undefined : parse(r);
+      },
+      on(name, fn) { needFunction(fn, 'mosaic.audio.on'); audioHandlers[name] = fn; },
+      pick: () => asked({ op: 'audioPick' }),
+      sounds: () => asked({ op: 'audioSounds' }),
+      remove: (id) => asked({ op: 'audioRemove', sound: String(id) }),
+    });
+  }
   const entry = {
     timer(id) {
       const t = timers.get(id);
@@ -129,6 +164,10 @@ const String _prelude = r'''
     command(id) {
       const fn = commands[id];
       if (fn) call(fn); else send({ op: 'unhandled', kind: 'command', name: id });
+    },
+    audio(name, json) {
+      const fn = audioHandlers[name];
+      if (fn) call(fn, parse(json));
     },
     settle(id, ok, value) {
       const p = pending.get(id);

@@ -226,11 +226,16 @@ void main() {
       for (final s in system.scheduled) s.$2.title,
     ];
 
-    test('装要通知的插件时向系统申请，别的不申请', () async {
+    test('装要通知、放声音的插件时向系统申请，别的不申请', () async {
       final (_, manager) = await setUpWith(['timer']);
       expect(access.requests, 1);
       await manager.install(await manager.inspect(zip('notes')));
       expect(access.requests, 1);
+      // 放声音时通知栏上的播放控制也要这个权限
+      await manager.install(
+        await manager.inspect(zip('noise', api: 5, permissions: ['audio'])),
+      );
+      expect(access.requests, 2);
     });
 
     test('卸载：取消它排着的，别的插件的不动', () async {

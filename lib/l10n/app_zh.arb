@@ -432,6 +432,33 @@
     }
   },
   "shell_pluginNotifyTooFrequent": "通知发得太频繁了，过一会儿再发",
+  "shell_pluginPickAudioTitle": "给「{plugin}」选一个音频",
+  "@shell_pluginPickAudioTitle": {
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_pluginSoundTooBig": "音频太大（最多 100 MB）",
+  "shell_pluginTooManySounds": "最多存 {max} 个声音，先删掉一些",
+  "@shell_pluginTooManySounds": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "shell_pluginSoundGone": "这个声音找不到了，重新选一次",
+  "shell_pluginAudioNoSource": "mosaic.audio.play 要给 url（网址）或者 sound（选的声音）",
+  "shell_pluginAudioTextTooLong": "标题、歌手最多 {max} 个字",
+  "@shell_pluginAudioTextTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "home_title": "首页",
   "home_description": "问候语和各个插件的小组件",
   "home_quickLaunch": "快捷入口",
@@ -1142,6 +1169,8 @@
   "settings_permissionPickFileDescription": "只能读你在选择框里亲手选的文件和图片，看不到别的",
   "settings_permissionNotification": "发通知",
   "settings_permissionNotificationDescription": "弹系统通知，也能定好时间到点提醒，Mosaic 关着也会弹",
+  "settings_permissionAudio": "放声音",
+  "settings_permissionAudioDescription": "放网上的音频（还要联网权限）或你选的音频文件；开始放时正在放的音乐会暂停",
   "settings_pluginFeatures": "提供的功能",
   "@settings_pluginFeatures": {
     "description": "插件详情的分组"

@@ -18,6 +18,8 @@ import 'package:mosaic/core/module/module_registry.dart';
 import 'package:mosaic/core/module/module_runtime.dart';
 import 'package:mosaic/core/module/plugin_manager.dart';
 import 'package:mosaic/core/services/app_paths.dart';
+import 'package:mosaic/core/services/media/media_player.dart';
+import 'package:mosaic/core/services/media/playback_coordinator.dart';
 import 'package:mosaic/core/services/settings/settings.dart';
 import 'package:mosaic/l10n/l10n.dart';
 
@@ -68,6 +70,9 @@ class InstalledPluginsController extends Notifier<List<PluginModule>> {
       copy: ref.read(pluginCopyProvider),
       pickFile: ref.read(pluginFilePickerProvider),
       notifications: ref.read(pluginNotificationsProvider),
+      playback: ref.read(playbackCoordinatorProvider),
+      // 用到时才读：测试里没有覆盖它时，不放声音就不会出错
+      createPlayer: () => ref.read(mediaPlayerFactoryProvider)(),
     );
     final taken = {for (final m in ref.read(nativeModulesProvider)) m.id};
     final modules = <PluginModule>[];

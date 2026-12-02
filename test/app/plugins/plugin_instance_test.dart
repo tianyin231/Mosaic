@@ -11,10 +11,14 @@ import 'package:mosaic/app/plugins/plugin_files.dart';
 import 'package:mosaic/app/plugins/plugin_instance.dart';
 import 'package:mosaic/app/plugins/plugin_notifications.dart';
 import 'package:mosaic/core/log/log.dart';
+import 'package:mosaic/core/services/media/audio_focus.dart';
+import 'package:mosaic/core/services/media/media_session.dart';
+import 'package:mosaic/core/services/media/playback_coordinator.dart';
 import 'package:mosaic/core/services/notifications/system_notifications.dart';
 import 'package:mosaic/core/services/settings/key_value_store.dart';
 import 'package:mosaic/core/services/settings/settings.dart';
 
+import '../../helpers/fake_media.dart';
 import '../../helpers/images.dart';
 import '../../helpers/js_engine.dart';
 import '../../helpers/notifications.dart';
@@ -46,10 +50,16 @@ void _tests() {
   late Directory dir;
   late FakeSystemNotifications system;
   late PluginNotifications notifications;
+  late FakeMediaSession session;
+  late FakeAudioFocus focus;
+  late PlaybackCoordinator playback;
+
+  /// 插件创建的播放引擎（没放过声音时是空的）
+  late List<FakeMediaPlayer> players;
 
   /// 选择框：下一次给什么；记下怎么问的
   late Future<PickedPluginFile?> Function() pick;
-  late List<(String title, bool image, List<String> types)> asked;
+  late List<(String title, PluginPickKind kind, List<String> types)> asked;
 
   setUp(() {
     store = MemoryKeyValueStore();
@@ -65,6 +75,11 @@ void _tests() {
       settings: SettingsService(store).scope('shell'),
       now: () => now,
     );
+    session = FakeMediaSession();
+    focus = FakeAudioFocus();
+    playback = PlaybackCoordinator(session: session, focus: focus);
+    addTearDown(playback.dispose);
+    players = [];
     dir = Directory.systemTemp.createTempSync('mosaic_images_');
     addTearDown(() => dir.deleteSync(recursive: true));
   });
@@ -91,14 +106,22 @@ void _tests() {
         },
         toast: toasts.add,
         copy: copied.add,
-        pickFile: ({required title, required image, types = const []}) {
-          asked.add((title, image, types));
+        pickFile: ({required title, required kind, types = const []}) {
+          asked.add((title, kind, types));
           return pick();
         },
         notifications: notifications,
+        playback: playback,
+        createPlayer: () {
+          final p = FakeMediaPlayer();
+          players.add(p);
+          return p;
+        },
         now: () => now,
       ),
       images: PluginImages(Directory('${dir.path}/images')),
+      // 改小：测试里不用造 100 MB 的文件
+      sounds: PluginSounds(Directory('${dir.path}/sounds'), maxBytes: 4096),
       settings: SettingsService(store).scope('notes'),
       log: appLogger('test'),
     )..start(ui: p.files['ui.rfwtxt'], script: js);
@@ -457,7 +480,7 @@ void _tests() {
       await turn();
       expect(toasts, ['name,size,text|笔记.txt|15', '你好\n"引号"']);
       expect(asked.single.$1, contains('插件 notes'));
-      expect(asked.single.$2, isFalse);
+      expect(asked.single.$2, PluginPickKind.file);
       // 写得不对的扩展名不要
       expect(asked.single.$3, ['txt', 'md']);
     });
@@ -586,7 +609,7 @@ void _tests() {
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
       expect(toasts, ['得到 string']);
-      expect(asked.single.$2, isTrue);
+      expect(asked.single.$2, PluginPickKind.image);
       final ids = await i.images.list();
       final saved = await i.images.file(ids.single)!.readAsBytes();
       expect(await sizeOf(saved), (PluginImages.maxSide, 600));
@@ -778,6 +801,204 @@ void _tests() {
     });
   });
 
+  group('放声音', () {
+    const url = 'https://a.test/1.mp3';
+
+    PluginInstance audio(String js, {List<String>? permissions}) =>
+        start(js, permissions: permissions ?? ['audio', 'network'], api: 5);
+
+    /// 别的在放的（比如音乐）
+    final music = _OtherClient();
+
+    const play =
+        'mosaic.on("go", (a) => mosaic.audio.play({ url: a.url ?? "$url", title: "第 1 集", artist: "播客", loop: a.loop === true })'
+        '.then((r) => mosaic.toast("play " + r), (e) => mosaic.toast("错 " + e.message)));\n'
+        'mosaic.audio.on("state", (s) => mosaic.toast("state " + s.playing + " " + s.duration));\n'
+        'mosaic.audio.on("ended", () => mosaic.audio.play({ url: "https://a.test/2.mp3" })'
+        '.then(() => mosaic.toast("下一集"), (e) => mosaic.toast("错 " + e.message)));\n'
+        'mosaic.audio.on("next", () => mosaic.toast("next"));\n'
+        'mosaic.audio.on("error", () => mosaic.toast("放不了"));\n';
+
+    test('网址：放出来；系统控制上带插件名；拿到播放权；state 事件', () async {
+      final i = audio(play)..dispatch('go', {});
+      await until(() => toasts.contains('play true'));
+      final p = players.single;
+      expect(p.openedPath, url);
+      expect(p.isPlaying, isTrue);
+      expect(session.shown!.title, '第 1 集');
+      expect(session.shown!.artist, '播客 · 插件 notes');
+      expect(session.playing, isTrue);
+      expect(playback.owner, isNotNull);
+      expect(toasts, contains('state true 0'));
+
+      p.emitDuration(const Duration(minutes: 3));
+      await until(() => toasts.contains('state true 180000'));
+      expect(session.shown!.duration, const Duration(minutes: 3));
+      // 放的时候每秒告诉一次进度，不是每次都告诉
+      final before = toasts.length;
+      p
+        ..emitPosition(const Duration(milliseconds: 400))
+        ..emitPosition(const Duration(milliseconds: 1100));
+      await turn();
+      expect(toasts.length, before + 1);
+      expect(problems(i), isEmpty);
+    });
+
+    test('网址要联网权限、要是 http / https', () async {
+      final i = audio(play, permissions: ['audio'])..dispatch('go', {});
+      await until(() => toasts.isNotEmpty);
+      expect(toasts.single, contains('「network」'));
+      i.dispatch('go', {'url': 'file:///etc/passwd'});
+      await until(() => toasts.length > 1);
+      expect(toasts.last, startsWith('错 '));
+      expect(players, isEmpty);
+    });
+
+    test('没有 audio 权限：不放；第 4 版没有 mosaic.audio', () async {
+      final i = audio(play, permissions: ['network'])..dispatch('go', {});
+      await until(() => toasts.isNotEmpty);
+      expect(problems(i).single, contains('「audio」'));
+      expect(players, isEmpty);
+      start('mosaic.toast(typeof mosaic.audio);', api: 4);
+      expect(toasts.last, 'undefined');
+    });
+
+    test('不能自己突然出声；放完接下一集可以；被音乐接管后就不行了', () async {
+      audio(
+        '$play mosaic.audio.play({ url: "$url" }).catch((e) => mosaic.toast("自己放 " + e.message));',
+      );
+      await until(() => toasts.isNotEmpty);
+      expect(toasts.single, contains('点了之后'));
+      expect(players, isEmpty);
+    });
+
+    test('放完接下一集不用点；音乐接管：插件暂停、之后不能自己接着放', () async {
+      final i = audio(play)..dispatch('go', {});
+      await until(() => toasts.contains('play true'));
+      now = now.add(const Duration(minutes: 1));
+      players.single.emitCompleted();
+      await until(() => toasts.contains('下一集'));
+      expect(players.single.openedPath, 'https://a.test/2.mp3');
+
+      expect(await playback.claim(music), isTrue);
+      expect(players.single.isPlaying, isFalse);
+      expect(toasts.last, startsWith('state false'));
+      players.single.emitCompleted();
+      await until(() => toasts.last.startsWith('错 '));
+      expect(toasts.last, contains('点了之后'));
+      expect(players.single.openedPath, 'https://a.test/2.mp3');
+      expect(problems(i).last, contains('点了之后'));
+    });
+
+    test('系统控制：暂停、继续、拖进度由 App 做；下一首交给插件', () async {
+      audio(play).dispatch('go', {});
+      await until(() => toasts.contains('play true'));
+      final p = players.single;
+      session.send(const MediaPause());
+      await turn();
+      expect(p.isPlaying, isFalse);
+      session.send(const MediaPlay());
+      await turn();
+      expect(p.isPlaying, isTrue);
+      session.send(const MediaSeek(Duration(seconds: 30)));
+      await turn();
+      expect(p.calls, contains('seek 0:00:30.000000'));
+      session.send(const MediaSkipNext());
+      await until(() => toasts.contains('next'));
+      focus.send(AudioFocusEvent.becomingNoisy);
+      await turn();
+      expect(p.isPlaying, isFalse);
+    });
+
+    test('卡住停下来、释放：声音马上停，交出播放权', () async {
+      final i = audio('$play mosaic.on("loop", () => { while (true) {} });')
+        ..dispatch('go', {});
+      await until(() => toasts.contains('play true'));
+      i.dispatch('loop', {});
+      await turn();
+      expect(i.isRunning, isFalse);
+      expect(players.single.disposed, isTrue);
+      expect(playback.owner, isNull);
+      expect(session.shown, isNull);
+    });
+
+    PickedPluginFile soundFile(String name, int size) => PickedPluginFile(
+      name: name,
+      length: size,
+      read: () async => Uint8List(size),
+      readStream: () => Stream.value(List.filled(size, 1)),
+    );
+
+    const pickJs =
+        'mosaic.on("pick", async () => {\n'
+        '  try {\n'
+        '    const s = await mosaic.audio.pick();\n'
+        '    if (!s) return mosaic.toast("取消");\n'
+        '    mosaic.toast(Object.keys(s).sort().join() + "|" + s.name);\n'
+        '    await mosaic.audio.play({ sound: s.id, loop: true });\n'
+        '    const all = await mosaic.audio.sounds();\n'
+        '    mosaic.toast("共 " + all.length);\n'
+        '  } catch (e) { mosaic.toast("错 " + e.message); }\n'
+        '});\n'
+        'mosaic.on("removeAll", async () => {\n'
+        '  for (const s of await mosaic.audio.sounds()) await mosaic.audio.remove(s.id);\n'
+        '  mosaic.toast("删完 " + (await mosaic.audio.sounds()).length);\n'
+        '});';
+
+    test('选的音频：存副本、只给 id 和名字；循环放；删掉时先停', () async {
+      pick = () async => soundFile('雨声.mp3', 2048);
+      final i = audio(pickJs, permissions: ['audio'])..dispatch('pick', {});
+      await until(() => toasts.any((t) => t.startsWith('共')));
+      expect(toasts, ['id,name|雨声.mp3', '共 1']);
+      expect(asked.single.$2, PluginPickKind.audio);
+      final p = players.single;
+      expect(p.openedPath, startsWith('${dir.path}/sounds/'));
+      expect(p.openedPath, endsWith('.mp3'));
+      expect(File(p.openedPath!).lengthSync(), 2048);
+      expect(p.looping, isTrue);
+      expect(session.shown!.title, '雨声.mp3');
+
+      i.dispatch('removeAll', {});
+      await until(() => toasts.last.startsWith('删完'));
+      expect(toasts.last, '删完 0');
+      expect(p.calls, contains('stop'));
+      expect(File(p.openedPath!).existsSync(), isFalse);
+      expect(playback.owner, isNull);
+    });
+
+    test('太大的不存（读到一半超了也不留下半个文件）；猜 id 放不了', () async {
+      pick = () async => soundFile('大.mp3', 4097);
+      final i = audio(pickJs, permissions: ['audio'])..dispatch('pick', {});
+      await until(() => toasts.isNotEmpty);
+      expect(toasts.single, contains('100 MB'));
+
+      // 系统没说大小，读的时候才发现
+      pick = () async => PickedPluginFile(
+        name: '大.mp3',
+        length: null,
+        read: () async => Uint8List(0),
+        readStream: () => Stream.fromIterable([
+          List.filled(4096, 0),
+          [1],
+        ]),
+      );
+      i.dispatch('pick', {});
+      await until(() => toasts.length > 1);
+      expect(toasts, hasLength(2));
+      expect(toasts.last, contains('100 MB'));
+      expect(Directory('${dir.path}/sounds').listSync(), isEmpty);
+
+      start(
+        'mosaic.on("x", () => mosaic.audio.play({ sound: "../../plugin" }).catch((e) => mosaic.toast(e.message)));',
+        permissions: ['audio'],
+        api: 5,
+      ).dispatch('x', {});
+      await until(() => toasts.length > 2);
+      expect(toasts.last, contains('找不到'));
+      expect(players, isEmpty);
+    });
+  });
+
   group('绕不过去', () {
     test('拿不到底层的通道，改不了 mosaic', () {
       start(
@@ -832,6 +1053,7 @@ void _tests() {
         services: i.services,
         settings: i.settings,
         images: i.images,
+        sounds: i.sounds,
         log: i.log,
       );
       addTearDown(broken.dispose);
@@ -873,4 +1095,15 @@ void _tests() {
       expect(toasts, isEmpty);
     });
   });
+}
+
+class _OtherClient implements PlaybackClient {
+  @override
+  void onYield() {}
+
+  @override
+  void onMediaCommand(MediaCommand command) {}
+
+  @override
+  void onAudioFocus(AudioFocusEvent event) {}
 }

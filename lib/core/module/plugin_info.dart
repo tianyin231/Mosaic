@@ -33,7 +33,10 @@ enum PluginPermission {
   pickFile(3),
 
   /// 发系统通知（`mosaic.notify`），可以排到以后由系统按时弹出来，App 关着也会弹（ADR-0019）
-  notification(4);
+  notification(4),
+
+  /// 放声音（`mosaic.audio`）：网址（还要 [network]）或用户选的音频。和音乐一次只放一个（ADR-0020）
+  audio(5);
 
   const PluginPermission(this.since);
 

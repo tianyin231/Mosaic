@@ -116,6 +116,9 @@ class PluginModule extends AppModule {
       images: PluginImages(
         Directory.fromUri(context.dataDir.uri.resolve('images/')),
       ),
+      sounds: PluginSounds(
+        Directory.fromUri(context.dataDir.uri.resolve('sounds/')),
+      ),
       log: context.log,
     )..start(ui: ui, script: script);
   }
