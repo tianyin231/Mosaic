@@ -87,6 +87,7 @@
 - **排队的 Future**（`_queue = result.then(..., onError: ...)`）：后面那个 `onError` 算「接住了」，前面的错误就不会再报出来，一定要在里面记日志（P4-2 的安装器因此一开始装插件悄悄失败）
 - **flutter_local_notifications 23**（ADR-0019）：`initialize`、`show`、`zonedSchedule`、`cancel` 的参数**全是命名参数**（`show(id: …, title: …)`，不是旧版的位置参数）；`zonedSchedule` 必须传 `androidScheduleMode`。安卓要开 core library desugaring（`build.gradle.kts`，别删）；通知栏小图标 `ic_stat_mosaic` 靠 `res/raw/keep.xml` 才不会被正式版删掉。`LocalSystemNotifications` 里 Windows 的 AUMID、GUID **不能改**。Windows 编译要 VS 的 **C++ ATL 组件**（它 `#include <atlbase.h>`），「使用 C++ 的桌面开发」默认不带，没装报 C1083；**要装「最新 MSVC」、不带版本号的那个**（ID `Microsoft.VisualStudio.Component.VC.ATL`），带 v143 / 14.44 的是给旧编译器的，装了没用（docs/SETUP.md 第 3 步）
 - **安卓通知编号和音乐的媒体通知共用一个范围**：自己发通知时用 `SystemNotifications.firstFreeId`（100000）以上的编号，不然会把通知栏的播放控制顶掉
+- **Windows 上初始化系统通知之后，窗口的系统材质（云母 / 亚克力）会丢掉**，透明的地方露出黑底、浅色界面像蒙了一层深色（原因没查清）。`app/app.dart` 在 `SystemNotifications.initialized` 之后重新设一遍材质（`_refreshMaterial`），别删；以后别的「会卡住界面线程的原生初始化」出现同样的现象，也这样处理（ADR-0019）
 - **要出声的新代码（视频模块、插件……）不要直接用 `mediaSessionProvider` / `audioFocusProvider`**：经过 `PlaybackCoordinator`（实现 `PlaybackClient`，出声前 `claim`），不然会和音乐、插件抢通知栏和耳机键（ADR-0020）
 - 发现新的「版本变化导致的坑」，就补充到这里
 
