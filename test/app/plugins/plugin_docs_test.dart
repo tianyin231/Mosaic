@@ -59,6 +59,7 @@ void main() {
       'docs/plugins/examples/notes',
       'docs/plugins/examples/photos',
       'docs/plugins/examples/pomodoro',
+      'docs/plugins/examples/reminder',
       'docs/plugins/examples/wordcount',
     ]) {
       final p = await PluginPackage.fromDirectory(Directory(dir), pluginL10n);

@@ -1,0 +1,11 @@
+{
+  "api": 4,
+  "id": "reminder",
+  "name": "提醒",
+  "version": "0.1.0",
+  "author": "Mosaic",
+  "description": "过一会儿提醒我：到点发系统通知，Mosaic 关着也会弹。演示：通知",
+  "icon": "bell",
+  "permissions": ["storage", "notification"],
+  "page": true
+}

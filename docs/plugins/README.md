@@ -106,7 +106,7 @@ mosaic.onCommand("reset", () => { count = 0; save(); mosaic.toast("计数器已�
 render();   // 第一次要自己画一遍，不然界面里的 data.count 是空的
 ```
 
-更多例子在 `examples/`：`notes`（便签：输入框、列表、存储）、`pomodoro`（番茄钟：定时器、环形进度、网格、复制）、`wordcount`（字数统计：选文件、读文件）、`photos`（相框：选图片、本地图片）。
+更多例子在 `examples/`：`notes`（便签：输入框、列表、存储）、`pomodoro`（番茄钟：定时器、环形进度、网格、复制）、`wordcount`（字数统计：选文件、读文件）、`photos`（相框：选图片、本地图片）、`reminder`（提醒：系统通知，过 10 秒、1 分钟提醒）。番茄钟到点也会发通知。
 
 数据怎么流动：`main.js` 用 `setState` 给数据 → 界面用 `data.xxx` 显示 → 点按钮触发 `event` → `main.js` 的 `mosaic.on` 处理，再 `setState`。
 

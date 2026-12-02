@@ -1,0 +1,27 @@
+import core;
+import mosaic;
+
+widget Page = PageFrame(
+  title: "提醒",
+  child: Column(
+    crossAxisAlignment: "stretch",
+    children: [
+      TextField(
+        placeholder: "提醒我什么（不写就是「时间到了」）",
+        value: data.text,
+        onChanged: event "type" {},
+      ),
+      Gap(size: "md"),
+      Wrap(spacing: 8.0, runSpacing: 8.0, children: [
+        Button(label: "10 秒后", primary: true, onPressed: event "later" { seconds: 10 }),
+        Button(label: "1 分钟后", onPressed: event "later" { seconds: 60 }),
+        Button(label: "10 分钟后", onPressed: event "later" { seconds: 600 }),
+        Button(label: "马上", onPressed: event "now" {}),
+      ]),
+      Gap(size: "lg"),
+      Label(text: data.status, tone: "secondary"),
+      Gap(size: "sm"),
+      Button(label: "取消", icon: "x", onPressed: event "cancel" {}),
+    ],
+  ),
+);

@@ -285,6 +285,39 @@ void main() {
     skip: skipWithoutJsEngine != null,
   );
 
+  testWidgets(
+    '提醒（例子）：10 秒后、取消',
+    (tester) async {
+      final example = await tester.runAsync(
+        () => PluginPackage.fromDirectory(
+          Directory('docs/plugins/examples/reminder'),
+          pluginL10n,
+        ),
+      );
+      final system = FakeSystemNotifications();
+      final c = await pumpApp(
+        tester,
+        installed: [example!],
+        overrides: [systemNotificationsProvider.overrideWithValue(system)],
+      );
+      await go(tester, c, '/reminder');
+      expect(find.text('现在没有排着的提醒'), findsOneWidget);
+      await tester.enterText(find.byType(EditableText), '喝水');
+      await tester.tap(find.text('10 秒后'));
+      await waitFor(tester, find.textContaining('提醒你'));
+      final (_, notification, at) = system.scheduled.single;
+      expect(notification.title, '喝水');
+      expect(notification.source, '提醒');
+      expect(at.difference(DateTime.now()).inSeconds, inInclusiveRange(5, 10));
+      await tester.tap(find.text('取消'));
+      await waitFor(tester, find.text('现在没有排着的提醒'));
+      expect(system.scheduled, isEmpty);
+      expect(find.text('插件出错了'), findsNothing);
+    },
+    variant: desktop,
+    skip: skipWithoutJsEngine != null,
+  );
+
   group('通知', () {
     PluginPackage reminder() => testPlugin(
       'reminder',
