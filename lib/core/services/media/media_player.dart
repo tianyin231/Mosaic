@@ -34,7 +34,7 @@ abstract interface class MediaPlayer {
   /// 音量，0（静音）到 1（原始音量）
   double get volume;
 
-  /// 打开本地文件（绝对路径）。[play] 为 false 时只加载、不开始放；
+  /// 打开本地文件（绝对路径），或者 http / https 网址（脚本插件，ADR-0020）。[play] 为 false 时只加载、不开始放；
   /// [start] 给了就从那个位置开始（恢复上次的进度）
   Future<void> open(String path, {bool play = true, Duration? start});
 
@@ -44,6 +44,9 @@ abstract interface class MediaPlayer {
 
   /// [value] 超出 0–1 时截到范围内
   Future<void> setVolume(double value);
+
+  /// 单曲循环：放完从头接着放，中间不停顿（白噪音用，ADR-0020）。默认不循环
+  Future<void> setLooping(bool value);
 
   /// 停止并卸下当前文件
   Future<void> stop();

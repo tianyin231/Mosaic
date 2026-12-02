@@ -60,6 +60,11 @@ class MediaKitPlayer implements MediaPlayer {
   Future<void> setVolume(double value) =>
       _player.setVolume(value.clamp(0.0, 1.0) * 100);
 
+  // PlaylistMode.single 是 mpv 的 loop-file：无缝循环当前文件
+  @override
+  Future<void> setLooping(bool value) =>
+      _player.setPlaylistMode(value ? PlaylistMode.single : PlaylistMode.none);
+
   @override
   Future<void> stop() => _player.stop();
 

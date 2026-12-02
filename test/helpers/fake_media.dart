@@ -80,6 +80,15 @@ class FakeMediaPlayer implements MediaPlayer {
     _volume = value.clamp(0.0, 1.0);
   }
 
+  /// 单曲循环开着没有
+  bool looping = false;
+
+  @override
+  Future<void> setLooping(bool value) async {
+    calls.add('loop $value');
+    looping = value;
+  }
+
   @override
   Future<void> stop() async {
     calls.add('stop');

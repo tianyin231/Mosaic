@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:mosaic/core/services/media/audio_focus.dart';
 import 'package:mosaic/core/services/media/media_session.dart';
+import 'package:mosaic/core/services/media/playback_coordinator.dart';
 import 'package:mosaic/modules/music/data/library_database.dart';
 import 'package:mosaic/modules/music/data/music_player.dart';
 
@@ -11,20 +12,20 @@ import 'package:mosaic/modules/music/data/music_player.dart';
 /// - 系统发来的操作（通知栏按钮、媒体键、耳机线控、锁屏拖进度）变成播放器的操作
 /// - 音频焦点（安卓，ADR-0011）：来电、别的 App 出声时暂停，打断结束后接着放；
 ///   导航播报时压低音量；拔耳机马上暂停
+/// - 和 App 里别的播放（脚本插件）一次只放一个（ADR-0020）：都经过 [PlaybackCoordinator]，
+///   开始放之前 [claim]；别人接管时暂停，系统媒体控制交给别人
 ///
 /// 这次打开 App 以后还没真正放过歌时，不去打扰系统（安卓不弹通知）。
-class SystemMediaBridge {
+class SystemMediaBridge implements PlaybackClient {
   SystemMediaBridge({
     required this.player,
-    required this.session,
-    required this.focus,
+    required this.coordinator,
     required this.coverPath,
     this.onFirstPlay,
   });
 
   final MusicPlayer player;
-  final MediaSession session;
-  final AudioFocus focus;
+  final PlaybackCoordinator coordinator;
 
   /// 封面文件（`covers/` 里的文件名）的完整路径。系统只认文件
   final String Function(String coverFile) coverPath;
@@ -32,7 +33,7 @@ class SystemMediaBridge {
   /// 这次打开 App 后第一次开始出声时调用一次（安卓 13 以上在这时申请通知权限）
   final Future<void> Function()? onFirstPlay;
 
-  final List<StreamSubscription<Object?>> _subs = [];
+  /// 系统那边显示着的（只在拿着播放权时有）
   MediaInfo? _shown;
   bool? _lastPlaying;
   bool? _lastHasNext;
@@ -44,21 +45,37 @@ class SystemMediaBridge {
   void start() {
     player.state.addListener(_sync);
     player.position.addListener(_onPosition);
-    _subs
-      ..add(session.commands.listen(_onCommand))
-      ..add(focus.events.listen(_onFocus));
+    // 刚打开 App、谁都还没放时，耳机键交给音乐
+    coordinator.setDefault(this);
+  }
+
+  /// 要开始出声了（[MusicPlayer.beforePlay]）：拿播放权，别人在放的暂停。
+  /// 系统不让出声（正在打电话）时返回 false
+  Future<bool> claim() => coordinator.claim(this);
+
+  void _forgetShown() {
+    _shown = null;
+    _lastPlaying = null;
+  }
+
+  /// 别人接管了：系统那边显示的换成别人的，忘掉我们显示过什么（拿回来时 [_sync] 重新告诉系统）
+  @override
+  void onYield() {
+    _forgetShown();
+    _pausedByFocus = false;
+    if (player.state.value.playing) unawaited(player.pause());
   }
 
   void _sync() {
     final s = player.state.value;
     final track = s.track;
     if (track == null) {
-      if (_shown != null) session.clear();
-      _shown = null;
-      _lastPlaying = null;
+      if (_shown != null) coordinator.clear(this);
+      _forgetShown();
       return;
     }
-    if (!player.engineStarted) return;
+    // 别人在放：系统媒体控制是别人的
+    if (!player.engineStarted || !coordinator.isOwner(this)) return;
     if (s.playing) {
       _pausedByFocus = false;
       if (!_askedFirstPlay) {
@@ -70,7 +87,7 @@ class SystemMediaBridge {
     final info = _infoOf(track, s.duration);
     final changed = info != _shown;
     if (changed) {
-      session.show(info);
+      coordinator.show(this, info);
       _shown = info;
     }
     if (changed || s.playing != _lastPlaying || s.hasNext != _lastHasNext) {
@@ -94,7 +111,8 @@ class SystemMediaBridge {
     _sinceUpdate
       ..reset()
       ..start();
-    session.update(
+    coordinator.update(
+      this,
       playing: s.playing,
       position: _lastPosition,
       canSkipNext: s.hasNext,
@@ -111,7 +129,8 @@ class SystemMediaBridge {
     if (drift > const Duration(seconds: 2)) _update(s);
   }
 
-  void _onCommand(MediaCommand c) {
+  @override
+  void onMediaCommand(MediaCommand c) {
     switch (c) {
       case MediaPlay():
         unawaited(player.play());
@@ -126,13 +145,13 @@ class SystemMediaBridge {
       case MediaStop():
         // 安卓上划掉通知：暂停，去掉通知（下次播放时再出来）
         unawaited(player.pause());
-        session.clear();
-        _shown = null;
-        _lastPlaying = null;
+        coordinator.clear(this);
+        _forgetShown();
     }
   }
 
-  void _onFocus(AudioFocusEvent e) {
+  @override
+  void onAudioFocus(AudioFocusEvent e) {
     final playing = player.state.value.playing;
     switch (e) {
       case AudioFocusEvent.pause:
@@ -158,9 +177,6 @@ class SystemMediaBridge {
   Future<void> dispose() async {
     player.state.removeListener(_sync);
     player.position.removeListener(_onPosition);
-    for (final s in _subs) {
-      await s.cancel();
-    }
-    if (_shown != null) session.clear();
+    coordinator.detach(this);
   }
 }

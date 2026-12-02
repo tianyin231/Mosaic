@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mosaic/core/log/log.dart';
 import 'package:mosaic/core/services/media/audio_focus.dart';
 import 'package:mosaic/core/services/media/media_session.dart';
+import 'package:mosaic/core/services/media/playback_coordinator.dart';
 import 'package:mosaic/core/services/settings/key_value_store.dart';
 import 'package:mosaic/core/services/settings/settings.dart';
 import 'package:mosaic/modules/music/data/library_database.dart';
@@ -26,6 +27,8 @@ void main() {
   late FakeAudioFocus focus;
   late MusicPlayer player;
   late int firstPlays;
+  late PlaybackCoordinator coordinator;
+  late SystemMediaBridge bridge;
 
   setUp(() async {
     root = Directory.systemTemp.createTempSync('mosaic_bridge_');
@@ -61,13 +64,14 @@ void main() {
       settings: SettingsService(MemoryKeyValueStore()).scope('music'),
       store: PlaybackStore(File('${root.path}/playback.json'), appLogger('t')),
       log: appLogger('t'),
-      beforePlay: focus.activate,
+      beforePlay: () => bridge.claim(),
       random: Random(1),
     );
-    final bridge = SystemMediaBridge(
+    coordinator = PlaybackCoordinator(session: session, focus: focus);
+    addTearDown(coordinator.dispose);
+    bridge = SystemMediaBridge(
       player: player,
-      session: session,
-      focus: focus,
+      coordinator: coordinator,
       coverPath: (name) => '/covers/$name',
       onFirstPlay: () async => firstPlays++,
     )..start();
@@ -180,4 +184,40 @@ void main() {
       expect(focus.activations, 1);
     });
   });
+
+  test('别人接管：暂停，系统媒体控制交出去；拿回来时重新告诉系统（ADR-0020）', () async {
+    await player.playList(rows);
+    expect(session.shown!.title, 'a');
+    final other = _OtherPlayer();
+    expect(await coordinator.claim(other), isTrue);
+    expect(player.state.value.playing, isFalse);
+    // 别人的内容放上去以后，音乐暂停引起的变化不能盖掉
+    session.show(const MediaInfo(id: 'x', title: '插件'));
+    await player.next();
+    expect(session.shown!.title, '插件');
+    // 系统的操作交给别人
+    session.send(const MediaPlay());
+    expect(player.state.value.playing, isFalse);
+    expect(other.commands, 1);
+
+    // 回到被接管时那一首再放：系统那边显示的是别人的，要重新告诉它
+    await player.previous();
+    await player.play();
+    expect(coordinator.owner, bridge);
+    expect(session.shown!.title, 'a');
+    expect(session.playing, isTrue);
+  });
+}
+
+class _OtherPlayer implements PlaybackClient {
+  int commands = 0;
+
+  @override
+  void onYield() {}
+
+  @override
+  void onMediaCommand(MediaCommand command) => commands++;
+
+  @override
+  void onAudioFocus(AudioFocusEvent event) {}
 }
