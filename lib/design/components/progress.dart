@@ -31,12 +31,16 @@ class AppProgressBar extends StatelessWidget {
   }
 }
 
-/// 环形进度：从正上方顺时针走。中间可以放东西（比如倒计时）
+/// 环形进度：从正上方顺时针走。中间可以放东西（比如倒计时）。
+///
+/// 小的环（验证码的倒计时）把 [stroke] 调细；[color] 换掉已走部分的颜色（比如快到时间时变红）。
 class AppProgressRing extends StatelessWidget {
   const AppProgressRing({
     super.key,
     required this.value,
     this.size = ControlSizes.progressRing,
+    this.stroke = ControlSizes.progressRingStroke,
+    this.color,
     this.semanticLabel,
     this.child,
   });
@@ -45,6 +49,12 @@ class AppProgressRing extends StatelessWidget {
 
   /// 外圈直径
   final double size;
+
+  /// 环的粗细
+  final double stroke;
+
+  /// 已走部分的颜色，默认 accentFill
+  final Color? color;
   final String? semanticLabel;
   final Widget? child;
 
@@ -56,11 +66,16 @@ class AppProgressRing extends StatelessWidget {
       semanticLabel: semanticLabel,
       builder: (v) => CustomPaint(
         size: Size.square(size),
-        painter: _RingPainter(value: v, track: c.fillStrong, bar: c.accentFill),
+        painter: _RingPainter(
+          value: v,
+          track: c.fillStrong,
+          bar: color ?? c.accentFill,
+          stroke: stroke,
+        ),
         child: SizedBox.square(
           dimension: size,
           child: Padding(
-            padding: const EdgeInsets.all(ControlSizes.progressRingStroke * 2),
+            padding: EdgeInsets.all(stroke * 2),
             child: Center(child: child),
           ),
         ),
@@ -139,15 +154,16 @@ class _RingPainter extends CustomPainter {
     required this.value,
     required this.track,
     required this.bar,
+    required this.stroke,
   });
 
   final double value;
   final Color track;
   final Color bar;
+  final double stroke;
 
   @override
   void paint(Canvas canvas, Size size) {
-    const stroke = ControlSizes.progressRingStroke;
     final rect = (Offset.zero & size).deflate(stroke / 2);
     final paint = Paint()
       ..style = PaintingStyle.stroke
@@ -166,5 +182,8 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter old) =>
-      old.value != value || old.track != track || old.bar != bar;
+      old.value != value ||
+      old.track != track ||
+      old.bar != bar ||
+      old.stroke != stroke;
 }

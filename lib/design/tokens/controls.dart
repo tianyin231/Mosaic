@@ -150,6 +150,12 @@ class ControlSizes {
   static const double progressRing = 160;
   static const double progressRingStroke = 8;
 
+  /// 倒计时的小环（验证码，P6-4a）：列表里的、详情里的直径和粗细
+  static const double countdownRingSmall = 16;
+  static const double countdownRingSmallStroke = 2.5;
+  static const double countdownRingLarge = 28;
+  static const double countdownRingLargeStroke = 3;
+
   /// 分段控件、开关里滑块和外框之间的间隙
   static const double inset = 2;
 

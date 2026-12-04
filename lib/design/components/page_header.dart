@@ -9,11 +9,20 @@ import 'package:mosaic/l10n/l10n.dart';
 /// 子页面顶部：返回按钮（能返回时才有）+ 标题，下面可以有一行说明。
 ///
 /// 外壳的工具栏只显示模块名，模块里打开的子页面（比如开源许可）用它放返回按钮。
+/// 右边可以放几个按钮（[actions]，比如「编辑」）。
 class AppPageHeader extends StatelessWidget {
-  const AppPageHeader({super.key, required this.title, this.subtitle});
+  const AppPageHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.actions = const [],
+  });
 
   final String title;
   final String? subtitle;
+
+  /// 标题右边的按钮，从左到右排
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +47,10 @@ class AppPageHeader extends StatelessWidget {
                 child: Text(title, style: t.text.title),
               ),
             ),
+            for (final a in actions) ...[
+              const SizedBox(width: AppSpacing.sm),
+              a,
+            ],
           ],
         ),
         if (subtitle != null) ...[

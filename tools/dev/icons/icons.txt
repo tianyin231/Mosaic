@@ -107,3 +107,14 @@ arrow-up
 rows
 folder-star
 arrow-square-out
+
+# 密码模块（P6-4）
+key
+link-simple
+password
+tag
+note
+textbox
+arrow-counter-clockwise
+shield-warning
+lock-key

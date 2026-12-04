@@ -15,6 +15,16 @@ abstract final class AppIcons {
     fontFamily: _fill,
   );
 
+  /// arrow-counter-clockwise
+  static const IconData arrowCounterClockwise = IconData(
+    0xe038,
+    fontFamily: _regular,
+  );
+  static const IconData arrowCounterClockwiseFill = IconData(
+    0xe038,
+    fontFamily: _fill,
+  );
+
   /// arrow-left
   static const IconData arrowLeft = IconData(0xe058, fontFamily: _regular);
   static const IconData arrowLeftFill = IconData(0xe058, fontFamily: _fill);
@@ -205,6 +215,14 @@ abstract final class AppIcons {
   static const IconData info = IconData(0xe2ce, fontFamily: _regular);
   static const IconData infoFill = IconData(0xe2ce, fontFamily: _fill);
 
+  /// key
+  static const IconData key = IconData(0xe2d6, fontFamily: _regular);
+  static const IconData keyFill = IconData(0xe2d6, fontFamily: _fill);
+
+  /// link-simple
+  static const IconData linkSimple = IconData(0xe2e6, fontFamily: _regular);
+  static const IconData linkSimpleFill = IconData(0xe2e6, fontFamily: _fill);
+
   /// list
   static const IconData list = IconData(0xe2f0, fontFamily: _regular);
   static const IconData listFill = IconData(0xe2f0, fontFamily: _fill);
@@ -212,6 +230,10 @@ abstract final class AppIcons {
   /// list-plus
   static const IconData listPlus = IconData(0xe2f8, fontFamily: _regular);
   static const IconData listPlusFill = IconData(0xe2f8, fontFamily: _fill);
+
+  /// lock-key
+  static const IconData lockKey = IconData(0xe2fe, fontFamily: _regular);
+  static const IconData lockKeyFill = IconData(0xe2fe, fontFamily: _fill);
 
   /// lock-simple
   static const IconData lockSimple = IconData(0xe308, fontFamily: _regular);
@@ -253,9 +275,17 @@ abstract final class AppIcons {
   static const IconData musicNotes = IconData(0xe340, fontFamily: _regular);
   static const IconData musicNotesFill = IconData(0xe340, fontFamily: _fill);
 
+  /// note
+  static const IconData note = IconData(0xe348, fontFamily: _regular);
+  static const IconData noteFill = IconData(0xe348, fontFamily: _fill);
+
   /// palette
   static const IconData palette = IconData(0xe6c8, fontFamily: _regular);
   static const IconData paletteFill = IconData(0xe6c8, fontFamily: _fill);
+
+  /// password
+  static const IconData password = IconData(0xe752, fontFamily: _regular);
+  static const IconData passwordFill = IconData(0xe752, fontFamily: _fill);
 
   /// pause
   static const IconData pause = IconData(0xe39e, fontFamily: _regular);
@@ -308,6 +338,10 @@ abstract final class AppIcons {
   /// shield-check
   static const IconData shieldCheck = IconData(0xe40c, fontFamily: _regular);
   static const IconData shieldCheckFill = IconData(0xe40c, fontFamily: _fill);
+
+  /// shield-warning
+  static const IconData shieldWarning = IconData(0xe412, fontFamily: _regular);
+  static const IconData shieldWarningFill = IconData(0xe412, fontFamily: _fill);
 
   /// shuffle
   static const IconData shuffle = IconData(0xe422, fontFamily: _regular);
@@ -369,6 +403,14 @@ abstract final class AppIcons {
   /// sun
   static const IconData sun = IconData(0xe472, fontFamily: _regular);
   static const IconData sunFill = IconData(0xe472, fontFamily: _fill);
+
+  /// tag
+  static const IconData tag = IconData(0xe478, fontFamily: _regular);
+  static const IconData tagFill = IconData(0xe478, fontFamily: _fill);
+
+  /// textbox
+  static const IconData textbox = IconData(0xeb0a, fontFamily: _regular);
+  static const IconData textboxFill = IconData(0xeb0a, fontFamily: _fill);
 
   /// trash
   static const IconData trash = IconData(0xe4a6, fontFamily: _regular);

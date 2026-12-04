@@ -287,9 +287,9 @@
 | AppSwitch | switch.dart | 可点可拖，打开是 accentFill，关闭是 fillStrong |
 | AppSlider | slider.dart | 点轨道直接跳、按住拖动；可选步长；键盘方向键 / Home / End；拖动中 `onChanged`，松手 `onChangeEnd`。已选部分 accentFill，其余 fillStrong，滑块同开关 |
 | SegmentedControl | segmented_control.dart | 每段等宽，选中块用 snappy 弹簧滑动 |
-| AppTextField | text_field.dart | 浅灰底，聚焦时有强调色焦点框；可选左侧图标、清空按钮 |
+| AppTextField | text_field.dart | 浅灰底，聚焦时有强调色焦点框；可选左侧图标、清空按钮、右侧自己放的东西（`trailing`，比如显示密码的眼睛）；`maxLines` 大于 1 时是多行（至少一行高，往下长）；`sensitive` 关掉自动更正、联想和输入法学习（密码、密钥用） |
 | showAppSheet | sheet.dart | 窄屏：底部悬浮卡片，可下拖关闭；宽屏：居中弹窗。推在最外层导航栈上（盖住 Dock 和侧栏） |
-| AppProgressBar / AppProgressRing | progress.dart | 进度条（粗 6）、环形进度（默认直径 160，粗 8，从正上方顺时针，中间可以放东西）；值变化用 standard 动效 |
+| AppProgressBar / AppProgressRing | progress.dart | 进度条（粗 6）、环形进度（默认直径 160，粗 8，从正上方顺时针，中间可以放东西；可以传粗细和颜色，验证码的倒计时圈用它）；值变化用 standard 动效 |
 | AdaptiveGrid | adaptive_grid.dart | 自动分列的网格：每格至少多宽、一行等高（EqualHeightRow），不滚动 |
 | EqualHeightRow | equal_height_row.dart | 一行等高的格子，首页和网格用。里面可以有 LayoutBuilder（IntrinsicHeight 不行） |
 | AppSheetBody | sheet_body.dart | 弹窗里常用的排版：标题、说明、可选内容（长的可以自己滚动）、右下角一排按钮 |
@@ -298,7 +298,7 @@
 | AppTooltip | tooltip.dart | 鼠标停留（手机长按）显示的文字提示 |
 | EmptyState | empty_state.dart | 空状态：图标 + 标题 + 说明 + 可选按钮 |
 | HomeWidgetCard | home_widget_card.dart | 首页小组件的卡片：标题（电脑 13 / 手机 15，600）+ 右上角可选内容 + 内容；样式同设置页卡片 |
-| AppPageHeader | page_header.dart | 子页面顶部：返回按钮（能返回时才有）+ 标题 + 可选说明 |
+| AppPageHeader | page_header.dart | 子页面顶部：返回按钮（能返回时才有）+ 标题 + 可选说明；右边可以放一排按钮（`actions`，比如「编辑」「完成」） |
 | AppColorPicker | color_picker.dart | 取色器：饱和度/亮度方块 + 色相条 + 十六进制输入框；按 HSV 记颜色，拖到灰色时色相不丢 |
 | AppImageCropper | image_cropper.dart | 裁剪框：固定比例，拖框里面移动、拖四个角改大小（对角不动），框外变暗、有三分线；方向键移动。区域用相对比例（0–1）表示 |
 | AppColorSwatch | color_swatch.dart | 圆形颜色色块（电脑 20、手机 26），选中时外面一圈强调色框；可以放图标 |
@@ -333,6 +333,7 @@
 | 设置行 最小高 / 左右边距 / 名字和控件间距 | 52 / 卡片内边距 / 16 | 手机列表行高 / 12 / 12 | 原型 |
 | 菜单项高度 | 28 | 44 | |
 | 轻提示最小高度 | 40 | 48 | |
+| 验证码倒计时圈 小 / 大（直径、粗） | 16、2.5 / 28、3 | 同左 | 列表行里用小的，详情里用大的 |
 
 - 分段控件每段最小宽 56；菜单宽 180–280；Sheet 拖动条 38 × 5；宽屏弹窗最宽 480；手机 Sheet 最高占屏幕 90%
 - 外壳：侧栏行高跟密度（34 / 30），图标侧栏按钮 44 × 44；Dock 按钮 62 × 52、内边距 6，最多 5 个入口，再多收进「更多」
