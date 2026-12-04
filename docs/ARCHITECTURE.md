@@ -298,6 +298,6 @@ class ModuleContext {
 | flutter_markdown_plus | 显示 Markdown（样式要自己传，ADR-0013） | P3 | 已用 |
 | ~~re_highlight~~ | 代码高亮：大文件慢 100 倍以上（ADR-0013） | P3 | 不用 |
 | flutter_secure_storage | 安全存储：密码模块的钥匙（ADR-0021，P6-2 先查再定） | P6 | 候选 |
-| ~~local_auth~~ | 生物识别：App 锁挪到想法池（ADR-0021） | 想法池 | 候选 |
+| local_auth | 系统验证：密码模块的 App 锁（开关，默认关；ADR-0021，P6-9 先查再定） | P6 | 候选 |
 | mobile_scanner | 扫二维码（P6-7 先查再定） | P6 | 候选 |
 | crypto / cryptography / pointycastle | TOTP 的 HMAC、AES-256-GCM、PBKDF2（ADR-0021，P6-2 先查再定） | P6 | 候选 |
