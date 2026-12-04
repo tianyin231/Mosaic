@@ -6,12 +6,13 @@
 ## 当前状态
 
 - **当前阶段：** Phase 6 · 密码与验证码（2FA），**提前到 Phase 5 之前做**（2026-12-04 用户决定，ADR-0021）。Phase 4 的任务都做完了，阶段验收和 tag `phase-4` 用户说「以后再说」
-- **下一步：P6-3 保险库存储**：加 `flutter_secure_storage`（ADR-0022 已定）；钥匙存系统安全存储；加密的 `vault.bin`（不会写坏一半、留上一版、schema 迁移、不认识的字段原样留着）；条目的数据模型；安卓不进系统自动备份
-- **会话状态：** 2026-12-04 做完 P6-1（用户确认）和 P6-2（加密底座，纯逻辑）。**加了包**：`cryptography`、`crypto`（原来就是间接依赖），都是纯 Dart、没有原生代码：Windows 上先 `flutter pub get` 再运行。没有做到一半的代码。栖钥的源码克隆在 AI 的临时目录里看过（提交 `2fbd2bc`），没放进项目
+- **下一步：P6-4 列表和编辑界面**（等用户在 Windows、手机上确认 P6-3 能编译、能打开）：列表（搜索、分组、收藏、直接显示验证码）、详情 / 编辑（字段随意补全、自定义字段）、密码生成器、最近删除；电脑两栏；界面上的名字改成「密码」；保险库打不开的几种情况（`VaultProblem`）各有说明页
+- **会话状态：** 2026-12-04 做完 P6-1（用户确认）、P6-2（加密底座）、P6-3（保险库存储，等用户确认）。P6-3 **加了包 `flutter_secure_storage`**（有原生代码：Windows 上编一段用 ATL 的 C++，安卓上用 Keystore）：Windows 上先 `flutter pub get` 再运行。没有做到一半的代码。栖钥的源码克隆在 AI 的临时目录里看过（提交 `2fbd2bc`），没放进项目
 - **工作区：** 只有一个没提交的文件 `docs/plugins/examples/notes.zip`，是用户测试时压的，**不要提交、不要删**（用户自己处理）
 - **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境和 Windows 都已安装）
 - **用户现在怎么用：** Windows 上是安装包装的「Mosaic」，手机上是正式版「Mosaic」（版本 0.2.0+2）；开发时 `flutter run` 出来的是另一个「Mosaic Dev」，数据分开。发新版本：改版本号（`pubspec.yaml` 和 `lib/core/app_info.dart`，`+` 后面的编号要变大）→ 用户跑 `tools/release/` 下的脚本（docs/RELEASE.md、ADR-0012）
 - **最近一次验证：**
+  - 2026-12-04 P6-3：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 836/836）；临时改坏两处（打不开时也允许写、坏的正本照样换成 .bak）测试会红。**Windows、安卓上还没编译过**（新的原生插件、安卓备份规则）
   - 2026-12-04 P6-2：Linux 镜像目录 check 通过（analyze 0 个问题；新的 32 个测试 + 架构测试通过，没跑全量：其他代码没动）；和栖钥互相解开加密备份（栖钥的 Node 代码 ↔ 我们的 Dart 代码）；纯逻辑，没有要在真机上看的
   - 2026-12-02 P4-5b：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 775/775）；用户在 Windows 上试完说「都没有问题」（没有逐项反馈）
   - 2026-12-02 P4-5a：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 748/748）；用户说「都打勾吧」，没有单独报这一项怎么试的
@@ -73,6 +74,14 @@
   - 自动重新装上时不问（写错了、要新权限才不装）：连接的文件夹被别的程序改了也会直接生效，所以只给自己写的插件用
 - 测试：`plugin_instance_test` 里还有不少「固定等 30 毫秒」（`turn()`）的地方，机器忙时可能偶尔失败（P4-4c-1 时「选文件 GBK」失败过一次，已改成等到结果出来）；以后再遇到同样改成 `until`
 
+### 密码（Phase 6）
+
+- 保险库存储（P6-3）还没有界面用到：界面还是「即将推出」，P6-4 接上
+- 钥匙丢了（重装 Windows、清除 App 数据、卸载）保险库就打不开，只能靠加密备份恢复（备份是 P6-6）。P6-6 之前别往里存真东西
+- 系统安全存储在 Windows 上是 `flutter_secure_storage.dat`（DPAPI，跟着当前 Windows 用户走），日常版和开发版各一份（数据目录分开）
+- 安卓备份规则排除的 `FlutterSecure*.xml` 文件名是照 flutter_secure_storage 11.2.0 的源码找的，升级这个包时要再对一遍（ADR-0022）
+- 「最近删除」里的条目超过 30 天自动清理的逻辑有了（`purgeDeletedBefore`），什么时候调用 P6-4 定
+
 ### 文件（P3-3）
 
 - 「收藏」还不能拖动排序（`FilesPrefsController.moveFavorite` 已经有了，界面没接上）；电脑上还不能在面包屑里直接输入路径
@@ -99,7 +108,7 @@
 
 ### 外壳和设计（Phase 1 留下的）
 
-- 占位模块：`lib/app/module_list.dart` 里的视频、验证器只有「即将推出」页面，到 Phase 5、6 再做（验证器 Phase 6 改成「密码」，界面上的名字到 P6-4 再改）
+- 占位模块：`lib/app/module_list.dart` 里的视频只有「即将推出」页面，到 Phase 5 再做；密码（`authenticator`）有了存储，界面还是「即将推出」，名字到 P6-4 改成「密码」
 - 设置页还没做的（docs/modules/settings.md「以后再做」）：恢复默认设置、删除「我的图片」、导出 / 导入主题、在命令面板里直接搜设置项
 - 命令面板还不支持拼音搜索：已经有 `core/utils/pinyin.dart`，可以直接接进 `search_match`（要先问用户要不要）；命令面板里音乐搜索每个模块最多 5 条（外壳的限制），没有「显示更多」
 - 外壳里没有通用的「返回」按钮：模块内的子页面在顶部放 `AppPageHeader`（带返回按钮）。以后子页面多了再考虑放进工具栏
@@ -164,6 +173,22 @@
 - 需要用户确认的：
 - 下一步：
 -->
+
+### 2026-12-04 · P6-3 · 保险库存储：系统安全存储里的钥匙、加密文件、条目格式
+
+- **加了**：`flutter_secure_storage` ^11.2.0（ADR-0022 定好的）。锁的版本：主包 11.2.0、Windows 4.2.2（C++，要 ATL）、安卓在主包里
+- **代码**：
+  - `core/services/secure/key_store.dart`：`KeyStore` 接口 + `SystemKeyStore`（flutter_secure_storage，存 base64；出错只报错误码，不带插件的原话）
+  - `core/services/secure/encrypted_file.dart`：一把钥匙加密的文件。先写 `.tmp` 再换名、上一版留 `.bak`；读：正本 → 没正本时 `.tmp` → `.bak`（标记「恢复的」）；正本坏了时下一次写把坏的改名 `.broken`，不盖好的 `.bak`；`setAside` 整组改名留着
+  - `modules/authenticator/domain/vault_entry.dart`：条目（除了 id 和时间都能空着）、自定义字段；不认识的字段原样留着；验证码解不出时原样留在文件里不丢；`toString`、报错都不带内容
+  - `modules/authenticator/domain/vault_data.dart`：`{"schema":1,"entries":[…]}`、迁移框架（一步一步迁、更新版本存的不读不写）、加 / 改 / 删除进最近删除 / 恢复 / 彻底删 / 按时间清理
+  - `modules/authenticator/data/vault_store.dart`：读写保险库。没存过时是空的，**第一次存时**才建钥匙（存进系统后读回来对一遍；系统里已有能用的就接着用，读不出的删掉重建）。打不开分五种（钥匙没了、解不开、内容不对、更新版本存的、系统存储出错），**这些时候一律不能写**；「重新开始」把旧文件改名 `vault.bin.unreadable-<时间>` 留着。写是排队的，出错记日志。迁移前留一份 `vault.bin.schema<N>`
+  - `AuthenticatorModule`：不再是 const，`init` 只建 `VaultStore` 不读文件（打不开的情况交给 P6-4 的页面说明）；测试用 `AuthenticatorModule(keyStore: MemoryKeyStore())`
+  - 安卓：`res/xml/data_extraction_rules.xml`（安卓 12 起）和 `backup_rules.xml`（11 及以前）把 `modules/authenticator/` 和 flutter_secure_storage 的 4 个设置文件排除在系统备份、换机迁移之外，别的数据照旧备份；`AndroidManifest.xml` 引用它们
+- **测试**：新加 `encrypted_file_test`、`vault_entry_test`、`vault_data_test`、`vault_store_test`（每个测试结束时检查日志里没有密码、密钥）、`test/helpers/memory_key_store.dart`
+- 踩的坑：故意改坏时又写了 `x || true`，analyze 照样报 dead_code 挡住，补进了 CONVENTIONS「测试要证明真的会失败」那一条；Dart 3.14 的「私有命名参数」（`{required this._keys}`）可以用，lint 要求这样写
+- **用户要做的**：Windows 上 `flutter pub get` → `flutter run -d windows` 能编译、能打开；手机上 `flutter run` 能编译、能打开（新的备份规则文件）。「密码」页还是「即将推出」，没有新功能可以点
+- 下一步：用户确认后 P6-4
 
 ### 2026-12-04 · P6-2 · 加密底座：选包、TOTP、口令加密的备份（纯逻辑）
 
@@ -410,18 +435,11 @@
   4. 看看行的样子：图标、说明、「›」、开关挤不挤；鼠标停上去时只有中间一块变色
 - 用户：「可以」。下一步：P4-2
 
-### 2026-11-26 · 方向调整：一切皆插件（ADR-0014，路线图改了）
-
-- 用户试了验证分支：「速度在 15ms 左右，功能也全都正常，我觉得可以」（Windows 和手机）
-- 用户：音乐、视频、2FA 也应该是插件形式，和设计初衷一致。讨论后定为：**原生插件**（Flutter 写、跟着 App 编译，做软件基底和重活）+ **脚本插件**（rfw + QuickJS，导入即用），同一个体系、同一套挂载点、同一个管理页；原生能力逐步开放给脚本插件当积木；音乐、文件不重写成脚本（质感、性能），2FA 必须原生（安全）。用户：「原生可以做几个功能作为软件基底，要不然就是一个空壳子，那就按这个路线确定下来」
-- 写了 ADR-0014（补充 ADR-0002，取代「不支持第三方插件」）；ROADMAP 新的 Phase 4 · 插件系统（P4-1 到 P4-6），后面的阶段顺延（视频 5、2FA 6、苹果 7、同步 8），文档和代码注释里的阶段号跟着改了（ADR 是历史记录，不改）；AGENTS「项目是什么」和铁律 2、ARCHITECTURE 总览和数据目录
-- 验证分支留了 tag `archive/spike-plugins`（分支还在，P4-2 从它整理进主线）；项目文件夹切回 main，**Windows 上要先 `flutter pub get`**
-- 下一步：P4-1
-
 ### 更早的记录（摘要）
 
-> 压缩前的原文：`git show 0653514:docs/PROGRESS.md --`（P3-1 那一条：`git show f110528:docs/PROGRESS.md --`；P3-2 那一条：`git show cca9088:docs/PROGRESS.md --`；P3-3 那一条：`git show 22bc650:docs/PROGRESS.md --`；P3-4 那一条：`git show 1b521d6:docs/PROGRESS.md --`；P3-5 那一条：`git show fae19f4:docs/PROGRESS.md --`；P3-6 那一条：`git show 1b4efd8:docs/PROGRESS.md --`；插件化技术验证那一条：`git show 9d432c3:docs/PROGRESS.md --`）
+> 压缩前的原文：`git show 0653514:docs/PROGRESS.md --`（P3-1 那一条：`git show f110528:docs/PROGRESS.md --`；P3-2 那一条：`git show cca9088:docs/PROGRESS.md --`；P3-3 那一条：`git show 22bc650:docs/PROGRESS.md --`；P3-4 那一条：`git show 1b521d6:docs/PROGRESS.md --`；P3-5 那一条：`git show fae19f4:docs/PROGRESS.md --`；P3-6 那一条：`git show 1b4efd8:docs/PROGRESS.md --`；插件化技术验证那一条：`git show 9d432c3:docs/PROGRESS.md --`；方向调整那一条：`git show 528a2bb:docs/PROGRESS.md --`）
 
+- 2026-11-26 · 方向调整：一切皆插件（ADR-0014）：原生插件 + 脚本插件同一个体系；ROADMAP 新的 Phase 4 · 插件系统，后面的阶段顺延（视频 5、2FA 6、苹果 7、同步 8）
 - 2026-11-26 · 插件化技术验证（分支 `spike/plugins`，tag `archive/spike-plugins`）：rfw + QuickJS 的脚本插件能跑，用户在 Windows 和手机上试过，后来定了 ADR-0014
 - 2026-11-26 · P3-6：首页「最近文件」小组件、命令「最近的文件」「收藏这个文件夹」、命令面板搜收藏和最近（拼音），用户确认后打 tag `phase-3`
 - 2026-11-26 · P3-5：「用…打开」（模块协议加 `fileHandlers`，按优先级排；音乐接音频，曲库外的歌不写数据库；文件预览兜底），用户在 Windows 和手机上确认

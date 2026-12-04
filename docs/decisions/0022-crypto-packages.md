@@ -31,7 +31,7 @@ P6-2：密码模块（ADR-0021）要用到
 1. **AES-256-GCM 用 `cryptography` 的 `DartAesGcm`**（`encryptSync` / `decryptSync`）：纯 Dart、不分平台，能在后台 isolate 里同步调用。输出拼成「密文 + 16 字节标签」，和浏览器 WebCrypto（栖钥）一样
 2. **HMAC 用 `crypto`**（升成直接依赖），**PBKDF2 自己用 HMAC 串**（`core/services/secure/pbkdf2.dart`，RFC 8018，三十几行）：比 `cryptography` 自带的快一倍
 3. 安全随机数用 Dart 自带的 `Random.secure()`，不用包
-4. **系统安全存储用 `flutter_secure_storage` ^11.2.0**，P6-3 真正用到时再加（这一步不加，免得现在就多编一个原生插件）
+4. **系统安全存储用 `flutter_secure_storage` ^11.2.0**，P6-3 真正用到时再加（这一步不加，免得现在就多编一个原生插件）。只经过 `core/services/secure/key_store.dart`（`KeyStore` 接口，测试用内存版）。安卓上不关整个 App 的备份（`allowBackup="false"` 会连曲库、歌单、设置都不备份了），只排除 `modules/authenticator/` 和它的设置文件：`FlutterSecureStorage.xml`、`FlutterSecureKeyStorage.xml`、`FlutterSecureStorageConfiguration.xml`、`FlutterSecureStorageConfiguration:FlutterSecureStorage.xml`（用默认选项时的名字，照 11.2.0 的源码找的；以后升级要再对一遍）
 5. 不加 `cryptography_flutter`、`pointycastle`、`webcrypto`
 6. 加密的代码都在 `core/services/secure/`（`aes_gcm.dart`、`pbkdf2.dart`、`password_seal.dart`、`secure_random.dart`），模块里不直接用加密包；PBKDF2 一律经过 `password_seal.dart` 放进 `Isolate.run`
 

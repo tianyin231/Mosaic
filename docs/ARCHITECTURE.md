@@ -35,7 +35,7 @@ lib/
   core/
     module/                 AppModule 协议、ModuleRegistry、ModuleContext、各种注册表
     services/               公共服务：设置 settings/、媒体 media/（播放器和系统媒体控制，ADR-0009）、系统通知 notifications/（ADR-0019）、
-                            加密 secure/（AES-GCM、PBKDF2、口令加密的备份格式、安全随机数，ADR-0022）、背景图……
+                            加密 secure/（AES-GCM、PBKDF2、口令加密的备份格式、安全随机数、系统安全存储、加密文件，ADR-0022）、背景图……
     platform/               平台差异封装（唯一允许出现 Platform.isXxx 的地方）：设备形态 form_factor.dart、
                             系统判断 platform_info.dart、桌面窗口 window/（ADR-0006）、读音频的权限 audio_access.dart、
                             所有文件访问权限 storage_access.dart、常用位置和磁盘 file_places.dart、交给系统打开 file_launcher.dart（P3-3）
@@ -55,7 +55,8 @@ lib/
     music/                  音乐（docs/modules/music.md）：data/ 里是数据库（drift）、扫描器、读标签、播放器（队列 + 引擎）；domain/ 里是播放队列等纯逻辑
     files/                  文件（docs/modules/files.md）：data/ 读文件夹（后台 isolate）；domain/ 文件类型、排序、路径、最近和收藏的规则；收藏、最近、视图都存在设置里，不建数据库
     video/                  视频
-    authenticator/          密码和验证码（docs/modules/authenticator.md，ADR-0021；id 是历史原因，不改）：domain/ 里是 Base32、TOTP
+    authenticator/          密码和验证码（docs/modules/authenticator.md，ADR-0021；id 是历史原因，不改）：domain/ 里是 Base32、TOTP、
+                            条目和保险库的数据格式（迁移）；data/vault_store.dart 读写保险库
 assets/
   fonts/inter/              Inter 字体和它的许可证（OFL.txt）
   fonts/phosphor/           Phosphor 图标字体和许可证（ADR-0005）
@@ -225,7 +226,9 @@ class ModuleContext {
     music/library.sqlite           drift 数据库（曲库缓存 + 收藏和歌单）
     music/covers/                  封面（从标签里取出来，按内容去重；属于缓存，可以删掉重建）
     music/playback.json            上次的播放队列和位置（只属于这台设备，不同步）
-    authenticator/vault.bin        加密文件
+    authenticator/vault.bin        密码模块的保险库（加密的，ADR-0021）；旁边可能有 .bak（上一版）、.tmp（写到一半）、
+                                   .broken、.unreadable-<时间>、.schema<N>（都是留着的旧文件）。安卓上不进系统备份
+  flutter_secure_storage.dat       （Windows）系统安全存储，DPAPI 加密：密码模块的钥匙。安卓上在 Keystore + 几个 FlutterSecure*.xml
   plugins/<id>/                    脚本插件（plugin.json、ui.rfwtxt、main.js，ADR-0014）；插件存的数据在设置里（`<id>.data.*`），用户选给它的图片在 `modules/<id>/images/`（缩小的副本，ADR-0018）
   logs/
 ```
@@ -256,7 +259,7 @@ class ModuleContext {
 | PlaybackCoordinator | 谁在播放（`core/services/media/playback_coordinator.dart`，ADR-0020）：**一次只放一个**，要出声先 `claim`（顺便申请音频焦点），原来在放的收到 `onYield` 暂停；`MediaSession`、`AudioFocus` 只交给拿着播放权的。音乐（`SystemMediaBridge`）、脚本插件（`app/plugins/plugin_audio.dart`）都经过它，以后的视频也要 | P4 ✅ |
 | SystemNotifications | 系统通知（`core/services/notifications/`，ADR-0019）：马上弹、排到以后由系统弹（App 关着也会弹）、取消、点了哪条（`taps`）。实现是 flutter_local_notifications（`local_system_notifications.dart`），用到时才初始化；`systemNotificationsProvider` 在 main.dart 里覆盖。脚本插件经过 `app/plugins/plugin_notifications.dart`（编号、上限、关掉时取消） | P4 ✅ |
 | 加密工具 | `core/services/secure/`（ADR-0022）：`aes_gcm.dart`（AES-256-GCM，「密文 + 标签」和 WebCrypto 一样，错了抛 `DecryptFailure`）、`pbkdf2.dart`、`password_seal.dart`（口令加密的备份格式，和栖钥一样；PBKDF2 在 `Isolate.run` 里算）、`secure_random.dart`。模块里不直接用加密包 | P6 ✅ |
-| SecureStore | 加密存储（也放 `core/services/secure/`）：系统安全存储里的钥匙、加密文件的读写（不会写坏一半、留上一版），ADR-0021 | P6 |
+| KeyStore / EncryptedFile | 也在 `core/services/secure/`（P6-3）：`key_store.dart` 系统安全存储里的钥匙（`SystemKeyStore` 用 flutter_secure_storage；测试用 `test/helpers/memory_key_store.dart`）；`encrypted_file.dart` 一把钥匙加密的文件（先写 .tmp 再换名、留 .bak、坏了用上一版、坏的正本不盖 .bak） | P6 ✅ |
 
 ## 9. 依赖清单
 
@@ -299,7 +302,7 @@ class ModuleContext {
 | val_highlight | 代码高亮（纯 Dart，ADR-0013） | P3 | 已用 |
 | flutter_markdown_plus | 显示 Markdown（样式要自己传，ADR-0013） | P3 | 已用 |
 | ~~re_highlight~~ | 代码高亮：大文件慢 100 倍以上（ADR-0013） | P3 | 不用 |
-| flutter_secure_storage | 安全存储：密码模块的钥匙（^11.2.0，Windows 用 DPAPI，ADR-0022）；P6-3 用到时再加 | P6 | 计划 |
+| flutter_secure_storage | 安全存储：密码模块的钥匙（^11.2.0，Windows 用 DPAPI，ADR-0022）。Windows 上会编一个用 ATL 的 C++ 插件；安卓上它的设置文件不进备份（`res/xml/`） | P6 | 已用 |
 | local_auth | 系统验证：密码模块的 App 锁（开关，默认关；ADR-0021，P6-9 先查再定） | P6 | 候选 |
 | mobile_scanner | 扫二维码（P6-7 先查再定） | P6 | 候选 |
 | cryptography | AES-256-GCM（只用纯 Dart 的 `DartAesGcm`，ADR-0022） | P6 | 已用 |

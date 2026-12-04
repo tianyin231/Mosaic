@@ -11,13 +11,14 @@ import 'package:mosaic/modules/video/video_module.dart';
 /// 加新模块：在 `modules/<id>/` 下写好模块，再在这里加一行。
 /// 这里的顺序就是默认顺序；用户调整过的顺序保存在设置里。
 ///
-/// 视频、验证器现在是占位模块（只有「即将推出」页面），到对应阶段（视频 Phase 5、验证器 Phase 6）再做内容。
+/// 视频现在是占位模块（只有「即将推出」页面），到 Phase 5 再做内容。密码（`authenticator`）Phase 6 在做，
+/// 界面还是「即将推出」，P6-4 换成真的。
 /// 首页固定在导航最上面、设置固定在最下面（`navPin`）。
 List<AppModule> builtInModules() => [
   const HomeModule(),
   MusicModule(),
   const FilesModule(),
   const VideoModule(),
-  const AuthenticatorModule(),
+  AuthenticatorModule(),
   const SettingsModule(),
 ];

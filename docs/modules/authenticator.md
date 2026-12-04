@@ -114,12 +114,16 @@
 
 ### 5.2 存在哪、怎么加密
 
-- **`<应用数据目录>/modules/authenticator/vault.bin`**：一个加密文件，装着整个保险库。每次改动整个重写：先写 `vault.bin.tmp`，写完再换名字（写到一半断电不会坏），上一版留成 `vault.bin.bak`
+- **`<应用数据目录>/modules/authenticator/vault.bin`**：一个加密文件，装着整个保险库。每次改动整个重写：先写 `vault.bin.tmp`，写完再换名字（写到一半断电不会坏），上一版留成 `vault.bin.bak`（`core/services/secure/encrypted_file.dart`，P6-3）
+  - 读的顺序：正本 → 没有正本时 `.tmp`（换名换到一半）→ `.bak`（这时告诉用户「最后一次改动可能没存上」）
+  - 正本坏了、用 `.bak` 读的：下一次写把坏的正本改名成 `vault.bin.broken`，**不拿它盖掉好的 `.bak`**
+  - 打不开时（钥匙丢了、解不开、内容不对、更新版本存的、系统存储出错）**一律不写**，免得盖掉还有救的文件；用户选「重新开始」时旧文件改名成 `vault.bin.unreadable-<时间>` 留着，钥匙删掉
+  - 模块初始化只建对象、不读文件：打不开的几种情况要页面专门说明（P6-4），不走外壳的「初始化失败」
 - 文件内容：`{"format":"mosaic-vault","version":1,"iv":"…","data":"…"}`。`data` 是 AES-256-GCM 加密后的 `{"schema":1,"entries":[…]}`，每次写都换新的随机 IV（12 字节）
-- **钥匙**：第一次用时随机生成 32 字节，存在**系统的安全存储**里（Windows：当前用户的 DPAPI；安卓：Keystore），不和文件放在一起。具体用哪个包 P6-2 查过再定
-- `schema` 变了要写迁移（铁律 6），迁移前先把旧文件留一份
+- **钥匙**：**第一次存的时候**随机生成 32 字节，存在**系统的安全存储**里（`flutter_secure_storage`，名字 `authenticator.vaultKey`；Windows：当前用户的 DPAPI，文件在应用数据目录的 `flutter_secure_storage.dat`；安卓：Keystore），不和加密文件放在一起。存进去后读回来对一遍。没有文件时系统里已经有一把就接着用，读不出来（安卓从备份恢复的旧钥匙）就删掉重建
+- `schema` 变了要写迁移（铁律 6，`domain/vault_data.dart` 的 `vaultMigrations`），迁移前先把旧文件留一份 `vault.bin.schema<N>`
 - 不敏感的设置（复制后清空的秒数、列表排序）放 shared_preferences：`authenticator.*`
-- 安卓：`vault.bin` 要排除在系统自动备份之外。钥匙不会跟着备份走，恢复出来的文件反正打不开，还会把旧数据盖过来。现在 `AndroidManifest.xml` 没设 `allowBackup`（默认会备份），P6-3 处理
+- 安卓：`modules/authenticator/` 和 `flutter_secure_storage` 自己的几个设置文件（`FlutterSecureStorage.xml` 等）**不进系统备份和换机迁移**（`res/xml/data_extraction_rules.xml`、`backup_rules.xml`，P6-3）。钥匙在 Keystore 里不会跟着备份走，恢复出来的文件反正打不开。App 别的数据照旧备份。以后密码模块加了别的文件，放在 `modules/authenticator/` 里就自动排除了
 - **钥匙丢了，数据就打不开**（重装 Windows、清除 App 数据、卸载 App）。只能靠 Mosaic 加密备份恢复，所以：第一次存了条目后提醒做一次备份；导入导出页显示「上次备份是哪天」，超过 30 天在列表顶上提醒一句
 
 ### 5.3 Mosaic 加密备份
@@ -170,11 +174,11 @@
 ## 6. 依赖的公共服务和第三方包
 
 - **加密**（P6-2 定了，ADR-0022）：AES-256-GCM 用 `cryptography`（纯 Dart）；HMAC 用 `crypto`，PBKDF2 自己用它串（快一倍）；安全随机数用 `Random.secure()`。都包在 `core/services/secure/` 里，模块不直接用加密包
-- **系统安全存储**：`flutter_secure_storage` ^11.2.0（ADR-0022），P6-3 加
+- **系统安全存储**：`flutter_secure_storage` ^11.2.0（ADR-0022），P6-3 加了
   - P6-9 再查：系统验证（App 锁）`local_auth`，Windows 上要能用 Windows Hello
   - P6-7 再查：扫二维码（`mobile_scanner` 等）、从图片里认二维码
 - **不加包，自己写一点原生代码**：复制时不进剪贴板历史（Windows C++、安卓 Kotlin，放进 `core/platform`）
-- 公共服务：`AppPaths`（数据目录）、`SettingsService`、命令和搜索的注册；`core/services/secure/`：加密工具（P6-2 已有）、`SecureStore`（系统安全存储里的钥匙、加密文件的读写，P6-3）。2FA 和密码的界面、格式都在模块里，`core` 只放加密和存储这种以后别的模块也可能用的
+- 公共服务：`AppPaths`（数据目录）、`SettingsService`、命令和搜索的注册；`core/services/secure/`：加密工具（P6-2 已有）、`key_store.dart`（系统安全存储里的钥匙）、`encrypted_file.dart`（加密文件的读写），P6-3 已有。2FA 和密码的界面、格式都在模块里，`core` 只放加密和存储这种以后别的模块也可能用的
 
 ## 7. 权限与平台差异
 

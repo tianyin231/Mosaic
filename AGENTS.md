@@ -92,6 +92,7 @@
 - **要出声的新代码（视频模块、插件……）不要直接用 `mediaSessionProvider` / `audioFocusProvider`**：经过 `PlaybackCoordinator`（实现 `PlaybackClient`，出声前 `claim`），不然会和音乐、插件抢通知栏和耳机键（ADR-0020）
 - **widget 测试里读打包的文件（`rootBundle.loadString`）要传 `cache: false`**：默认会把 Future 缓存起来，下一个测试再拿到的是上一个测试假时钟里的 Future，`await` 永远等不到（只单独跑一个测试时不出现，P4-5b 的「新建插件」踩了）
 - **加密只用 `core/services/secure/` 里的**（ADR-0022）：AES-GCM 是 `cryptography` 的 `DartAesGcm`（用 `encryptSync` / `decryptSync`，输出拼成「密文 + 16 字节标签」才和栖钥、WebCrypto 一样）；PBKDF2 是自己用 `crypto` 的 HMAC 串的（比 `cryptography` 自带的快一倍），60 万次要一两秒，经过 `password_seal.dart` 放进 `Isolate.run`。`crypto` 的 `sha1`、`sha256`、`sha512` 和 `OtpAlgorithm` 的枚举值同名，枚举里写 `sha1` 指的是枚举值
+- **测试里没有系统安全存储**（`flutter_secure_storage` 是原生插件）：用 `test/helpers/memory_key_store.dart`，密码模块用 `AuthenticatorModule(keyStore: …)` 传进去。它的 Windows 部分会编一段用 ATL 的 C++（和通知插件一样要 VS 的 ATL 组件）。安卓上它的几个设置文件和 `modules/authenticator/` 在 `res/xml/` 的两个备份规则里排除了，**两个文件要一起改**（ADR-0022）
 - 发现新的「版本变化导致的坑」，就补充到这里
 
 ## 每次会话结束（必做）
