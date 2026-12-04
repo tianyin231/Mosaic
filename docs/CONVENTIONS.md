@@ -63,6 +63,8 @@
 - 用到播放器或系统媒体控制的测试：覆盖 `mediaPlayerFactoryProvider` 和 `mediaSessionProvider`，用 `test/helpers/fake_media.dart` 里不出声的 `FakeMediaPlayer` / `FakeMediaSession`（AI 端没有 libmpv）
 - 用到脚本插件引擎的测试：`skip: skipWithoutJsEngine`（`test/helpers/js_engine.dart`；AI 端由 check.sh 准备好库，Windows 上直接跑 `flutter test` 时没有库、自动跳过）。装插件有几十步文件读写，用 `settleManyIo`；步数、快慢说不准的（插件里选图片、联网……）用 `waitFor` 等到界面上出现，不要靠加轮数
 - 新建文件前先看有没有同名的（P4-4b 覆盖过一次 `test/helpers/images.dart`）
+- **长表单里打字、点按钮前先 `ensureVisible`**：在窗口外面的输入框 `enterText` 打的字会丢（不报错，只是没进去，P6-4a 踩了），按钮点不到会只打一行警告。写个小助手统一先滚过去（例子：`test/modules/authenticator/ui/vault_ui_test.dart` 的 `type`、`tapFinder`）
+- 图标按钮按读屏文字找（`find.bySemanticsLabel`），**不要用 `find.byTooltip`**：它认的是旧 `package:flutter/material.dart` 的 `Tooltip`，我们的 `AppTooltip` 用的是 material_ui 的，找不到
 - 测试文件的位置和 `lib/` 对应：`lib/modules/music/domain/lrc_parser.dart` → `test/modules/music/domain/lrc_parser_test.dart`
 
 ## 7. 平台差异

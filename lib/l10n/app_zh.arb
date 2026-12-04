@@ -1121,8 +1121,160 @@
   },
   "video_title": "视频",
   "video_description": "本地视频、字幕、倍速、手势调节",
-  "authenticator_title": "验证器",
-  "authenticator_description": "两步验证码，加密保存在本机，不联网",
+  "authenticator_title": "密码",
+  "authenticator_description": "密码和两步验证码，加密保存在本机，不联网",
+  "authenticator_untitled": "未命名",
+  "authenticator_loadFailed": "读保险库的时候出错了，详细情况在日志里。",
+  "authenticator_searchPlaceholder": "搜索名称、用户名、网址",
+  "authenticator_new": "新建",
+  "authenticator_trash": "最近删除",
+  "authenticator_trashWithCount": "最近删除 · {count}",
+  "@authenticator_trashWithCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticator_emptyTitle": "还没有密码",
+  "authenticator_emptyMessage": "点「新建」存第一个。名称、密码、验证码都可以先空着，以后再补。",
+  "authenticator_noResults": "没有找到「{query}」",
+  "@authenticator_noResults": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "authenticator_recoveredNotice": "保险库的正本坏了，打开的是上一版：最后一次改动可能没存上。",
+  "authenticator_saveFailed": "刚才的改动没存上。",
+  "authenticator_dismiss": "知道了",
+  "authenticator_copied": "已复制{what}",
+  "@authenticator_copied": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "authenticator_copy": "复制",
+  "authenticator_copyWhat": "复制{what}",
+  "@authenticator_copyWhat": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "authenticator_show": "显示",
+  "authenticator_hide": "隐藏",
+  "authenticator_edit": "编辑",
+  "authenticator_done": "完成",
+  "authenticator_delete": "删除",
+  "authenticator_more": "更多",
+  "authenticator_favorite": "设为常用",
+  "authenticator_unfavorite": "取消常用",
+  "authenticator_deleted": "已移到「最近删除」",
+  "authenticator_notFound": "这一条已经不在了",
+  "authenticator_detailEmpty": "还没填别的内容：点「编辑」补上用户名、密码、验证码。",
+  "authenticator_hiddenValue": "已隐藏",
+  "authenticator_fieldTitle": "名称",
+  "authenticator_fieldUsername": "用户名",
+  "authenticator_fieldPassword": "密码",
+  "authenticator_fieldUrl": "网址",
+  "authenticator_fieldOtp": "验证码",
+  "authenticator_fieldNotes": "备注",
+  "authenticator_fieldGroup": "分组",
+  "authenticator_sectionFields": "其他字段",
+  "authenticator_newTitle": "新建密码",
+  "authenticator_editTitle": "编辑",
+  "authenticator_titlePlaceholder": "比如 GitHub",
+  "authenticator_usernamePlaceholder": "邮箱、手机号或用户名",
+  "authenticator_passwordPlaceholder": "密码",
+  "authenticator_urlPlaceholder": "比如 github.com",
+  "authenticator_addUrl": "添加网址",
+  "authenticator_removeUrl": "删掉这个网址",
+  "authenticator_notesPlaceholder": "安全问题、找回方法……",
+  "authenticator_groupPlaceholder": "比如 工作、个人",
+  "authenticator_addOtp": "添加验证码",
+  "authenticator_removeOtp": "去掉验证码",
+  "authenticator_otpSecretPlaceholder": "粘贴密钥，或 otpauth:// 开头的验证链接",
+  "authenticator_otpFromLink": "已经按验证链接填好了",
+  "authenticator_otpAdvanced": "高级",
+  "authenticator_otpAlgorithm": "算法",
+  "authenticator_otpDigits": "位数",
+  "authenticator_otpPeriod": "周期（秒）",
+  "authenticator_otpSecondsLeft": "还有 {seconds} 秒",
+  "@authenticator_otpSecondsLeft": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticator_addField": "添加字段",
+  "authenticator_fieldLabelPlaceholder": "字段名，比如 PIN",
+  "authenticator_fieldValuePlaceholder": "内容",
+  "authenticator_fieldHidden": "内容显示成圆点",
+  "authenticator_removeField": "删掉这个字段",
+  "authenticator_unnamedField": "未命名字段",
+  "authenticator_discardTitle": "放弃修改？",
+  "authenticator_discardMessage": "刚才改的内容还没存。",
+  "authenticator_discard": "放弃修改",
+  "authenticator_keepEditing": "继续编辑",
+  "authenticator_otpSecretEmpty": "填一下密钥",
+  "authenticator_otpSecretInvalidChars": "密钥只能有字母 A–Z 和数字 2–7",
+  "authenticator_otpSecretBadLength": "密钥的长度不对，可能少抄了几位",
+  "authenticator_otpSecretBadEnding": "密钥的最后一位不对，核对一下",
+  "authenticator_otpSecretTooShort": "密钥太短了，至少 16 位",
+  "authenticator_otpUnsupportedAlgorithm": "只支持 SHA1、SHA256、SHA512",
+  "authenticator_otpUnsupportedDigits": "只支持 6 位和 8 位",
+  "authenticator_otpUnsupportedPeriod": "周期要是 15 到 120 之间的整数",
+  "authenticator_otpNotTotpLink": "只认 otpauth://totp/ 开头的链接（不支持 HOTP 和迁移二维码）",
+  "authenticator_trashHint": "删除的条目在这里放 30 天，之后自动彻底删除。",
+  "authenticator_trashEmpty": "「最近删除」是空的",
+  "authenticator_trashDaysLeft": "{days} 天后彻底删除",
+  "@authenticator_trashDaysLeft": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticator_restore": "恢复",
+  "authenticator_restored": "已恢复",
+  "authenticator_purge": "彻底删除",
+  "authenticator_purgeTitle": "彻底删除「{name}」？",
+  "@authenticator_purgeTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "authenticator_purgeMessage": "彻底删除后就找不回来了。",
+  "authenticator_emptyTrash": "全部清空",
+  "authenticator_emptyTrashTitle": "彻底删除这 {count} 条？",
+  "@authenticator_emptyTrashTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticator_problemKeyMissingTitle": "找不到保险库的钥匙",
+  "authenticator_problemKeyMissingMessage": "保险库文件还在，但系统里存钥匙的地方没有它了（重装了系统、清除了 App 数据……）。没有钥匙就打不开，只能用加密备份恢复。",
+  "authenticator_problemUnreadableTitle": "保险库打不开",
+  "authenticator_problemUnreadableMessage": "钥匙和文件对不上，或者文件坏了（上一版也打不开）。",
+  "authenticator_problemDamagedTitle": "保险库的内容读不懂",
+  "authenticator_problemDamagedMessage": "文件解开了，里面的内容却不对。先重试一下；还不行就只能用加密备份恢复。",
+  "authenticator_problemTooNewTitle": "保险库是新版本存的",
+  "authenticator_problemTooNewMessage": "这个保险库是更新版本的 Mosaic 存的，这个版本读不懂。更新 Mosaic 后再打开。",
+  "authenticator_problemKeyStoreTitle": "系统的安全存储出错了",
+  "authenticator_problemKeyStoreMessage": "读不出保险库的钥匙。过一会儿再试；还不行就重启一下电脑或手机。",
+  "authenticator_startOver": "重新开始",
+  "authenticator_startOverTitle": "重新开始？",
+  "authenticator_startOverMessage": "打不开的文件会改名留在数据文件夹里，不会删，钥匙找回来了还能救。重新开始后「密码」是空的。",
   "settings_title": "设置",
   "settings_description": "外观、背景与透明、插件管理",
   "settings_appearance": "外观",

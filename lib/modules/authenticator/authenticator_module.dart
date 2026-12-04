@@ -4,16 +4,20 @@ import 'package:go_router/go_router.dart';
 import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/core/module/module_context.dart';
 import 'package:mosaic/core/services/secure/key_store.dart';
-import 'package:mosaic/design/components/empty_state.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/authenticator/data/vault_store.dart';
+import 'package:mosaic/modules/authenticator/data/vault_store_owner.dart';
+import 'package:mosaic/modules/authenticator/ui/pages/entry_page.dart';
+import 'package:mosaic/modules/authenticator/ui/pages/new_entry_page.dart';
+import 'package:mosaic/modules/authenticator/ui/pages/trash_page.dart';
+import 'package:mosaic/modules/authenticator/ui/pages/vault_page.dart';
 
-/// 密码模块（密码 + 两步验证码，docs/modules/authenticator.md，ADR-0021）。
+/// 密码模块（密码 + 两步验证码，docs/modules/authenticator.md，ADR-0021）。界面上叫「密码」。
 ///
-/// P6-3 有了保险库（[vaultStore]），界面还是「即将推出」，P6-4 再做。
+/// P6-3 保险库（[vaultStore]）；P6-4a 列表、详情、编辑、最近删除。
 /// id `authenticator` 是正式的，以后不改（原来叫「验证器」，Phase 6 扩成了密码 + 验证码）。
-class AuthenticatorModule extends AppModule {
+class AuthenticatorModule extends AppModule implements VaultStoreOwner {
   /// [keyStore] 只在测试里传（测试环境没有系统安全存储），平时用系统的。
   AuthenticatorModule({this._keyStore});
 
@@ -23,10 +27,11 @@ class AuthenticatorModule extends AppModule {
   final _Runtime _runtime = _Runtime();
 
   /// 保险库：初始化以后才有，模块关掉后是 null。
+  @override
   VaultStore? get vaultStore => _runtime.store;
 
   @override
-  String get id => 'authenticator';
+  String get id => authenticatorModuleId;
 
   @override
   String title(BuildContext context) => context.l10n.authenticator_title;
@@ -42,7 +47,7 @@ class AuthenticatorModule extends AppModule {
   IconData get selectedIcon => AppIcons.shieldCheckFill;
 
   /// 只建好对象，不读文件：读保险库可能遇到「钥匙丢了」这类要专门说明的情况，
-  /// 交给页面处理（P6-4），不走外壳的「初始化失败」页面。
+  /// 交给页面处理（`VaultProblemView`），不走外壳的「初始化失败」页面。
   @override
   Future<void> init(ModuleContext context) async {
     _runtime.store = VaultStore(
@@ -59,30 +64,23 @@ class AuthenticatorModule extends AppModule {
     await store?.flush();
   }
 
+  /// 地址（模块说明第 3 节）：列表 `/authenticator`，下面是条目 `entry?id=`、新建 `new`、最近删除 `trash`
   @override
   List<RouteBase> get routes => [
     GoRoute(
       path: '/authenticator',
-      builder: (context, state) => const _ComingSoonPage(),
+      builder: (context, state) => const VaultPage(),
+      routes: [
+        GoRoute(
+          path: 'entry',
+          builder: (context, state) =>
+              EntryPage(id: state.uri.queryParameters['id'] ?? ''),
+        ),
+        GoRoute(path: 'new', builder: (context, state) => const NewEntryPage()),
+        GoRoute(path: 'trash', builder: (context, state) => const TrashPage()),
+      ],
     ),
   ];
-}
-
-class _ComingSoonPage extends StatelessWidget {
-  const _ComingSoonPage();
-
-  @override
-  Widget build(BuildContext context) {
-    // SafeArea：手机布局下避开底部的 Dock
-    final l10n = context.l10n;
-    return SafeArea(
-      child: EmptyState(
-        icon: AppIcons.shieldCheck,
-        title: l10n.common_comingSoon(l10n.authenticator_title),
-        message: l10n.authenticator_description,
-      ),
-    );
-  }
 }
 
 class _Runtime {

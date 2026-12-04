@@ -23,6 +23,9 @@ enum OtpProblem {
 
   /// 周期只支持 15–120 秒的整数
   unsupportedPeriod,
+
+  /// 不是 `otpauth://totp/` 链接（HOTP、Google 身份验证器的迁移二维码都不支持，和栖钥一样）
+  notTotpLink,
 }
 
 /// 验证码的设置不对（密钥抄错了、参数不支持）。
