@@ -220,6 +220,10 @@ class _PressableState extends State<Pressable>
 /// 键盘焦点框：用键盘（Tab）移到某个控件上时，在它外面画一圈强调色的框。
 ///
 /// 只在键盘操作时显示，鼠标点击不显示（由 Pressable 的 focused 状态决定）。
+/// 输入框是例外：有焦点就显示（AppTextField）。
+///
+/// **不管显不显示都包同一层**（没焦点时只是不画）：要是有焦点时才多包一层，
+/// Flutter 会把里面的东西整个拆掉重建，输入框刚连上的输入法就断了，要点两下才能打字（2026-12-04 修）。
 class FocusRing extends StatelessWidget {
   const FocusRing({
     super.key,
@@ -236,16 +240,12 @@ class FocusRing extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    if (!visible) return child;
-    return CustomPaint(
-      foregroundPainter: _RingPainter(
-        color: context.tokens.colors.accent,
-        radius: radius,
-      ),
-      child: child,
-    );
-  }
+  Widget build(BuildContext context) => CustomPaint(
+    foregroundPainter: visible
+        ? _RingPainter(color: context.tokens.colors.accent, radius: radius)
+        : null,
+    child: child,
+  );
 }
 
 class _RingPainter extends CustomPainter {
@@ -273,6 +273,10 @@ class _RingPainter extends CustomPainter {
 }
 
 /// 禁用状态：整体变淡（不透明度见 ControlSizes.disabledOpacity）。
+///
+/// 这里**故意**只在禁用时包 `Opacity`（和 [FocusRing] 相反）：`Opacity` 在不透明度 1 时也会多一个图层
+/// （Flutter 3.50 的 RenderOpacity），每个按钮都一直包着不划算；禁用、启用切换时里面被重建也没关系
+/// （输入框的内容在外面的 controller 里，禁用时本来就没有焦点）。
 class DisabledFade extends StatelessWidget {
   const DisabledFade({super.key, required this.disabled, required this.child});
 

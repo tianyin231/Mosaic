@@ -10,6 +10,7 @@
 - 单个文件尽量不超过 300 行，单个 `build` 方法尽量不超过 80 行，超了就拆
 - **Windows 原生代码（`windows/runner/` 下的 C++）只能用 ASCII 字符，注释用英文**：编译选项是 `/W4 /WX`（警告当错误），又没开 UTF-8，中文注释在中文 Windows 上可能直接编译失败。AI 端编译不了 C++，改完要请用户在 Windows 上编译验证
 - 能加 `const` 的都加；优先用 `StatelessWidget` 或 `ConsumerWidget`
+- **不要按状态决定「包不包一层」**（`visible ? Wrapper(child: child) : child`）：多一层、少一层，Flutter 会把里面的东西整个拆掉重建，输入框的焦点、输入法连接、滚动位置、动画都会丢。一直包着同一层，只改它的参数（比如 `CustomPaint` 的 painter 给 null）。2026-12-04 的「输入框要点两下才能打字」就是 `FocusRing` 这样写造成的。例外：`Opacity` 在不透明度 1 时也多一个图层，按钮这种到处都有的东西，切换时重建没关系就照旧按需包（`DisabledFade`）
 
 ## 2. 命名
 
@@ -64,6 +65,7 @@
 - 用到脚本插件引擎的测试：`skip: skipWithoutJsEngine`（`test/helpers/js_engine.dart`；AI 端由 check.sh 准备好库，Windows 上直接跑 `flutter test` 时没有库、自动跳过）。装插件有几十步文件读写，用 `settleManyIo`；步数、快慢说不准的（插件里选图片、联网……）用 `waitFor` 等到界面上出现，不要靠加轮数
 - 新建文件前先看有没有同名的（P4-4b 覆盖过一次 `test/helpers/images.dart`）
 - **长表单里打字、点按钮前先 `ensureVisible`**：在窗口外面的输入框 `enterText` 打的字会丢（不报错，只是没进去，P6-4a 踩了），按钮点不到会只打一行警告。写个小助手统一先滚过去（例子：`test/modules/authenticator/ui/vault_ui_test.dart` 的 `type`、`tapFinder`）
+- **输入框的测试要照真人的操作点一下再打字**（`tester.tap` → `tester.testTextInput.enterText`）：`tester.enterText` 会自己重新连上输入法，「点了打不了字」这类问题测不出来（例子：`test/design/components/text_field_test.dart`）
 - 图标按钮按读屏文字找（`find.bySemanticsLabel`），**不要用 `find.byTooltip`**：它认的是旧 `package:flutter/material.dart` 的 `Tooltip`，我们的 `AppTooltip` 用的是 material_ui 的，找不到
 - 测试文件的位置和 `lib/` 对应：`lib/modules/music/domain/lrc_parser.dart` → `test/modules/music/domain/lrc_parser_test.dart`
 

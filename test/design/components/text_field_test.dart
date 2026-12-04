@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/design/components/text_field.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 
@@ -57,6 +59,41 @@ void main() {
     await tester.pump();
     expect(ring().foregroundPainter, isNotNull);
   });
+
+  // 2026-12-04 用户报：所有输入框要点两下才能打字。原因是焦点框在有焦点时才多包一层，
+  // 里面的输入框被拆掉重建、刚连上的输入法断了。tester.enterText 会自己重新连上，测不出来，
+  // 这里照真人的操作：点一下，然后直接打字。
+  testWidgets(
+    '点一下就能打字（不会因为出现焦点框把输入框拆掉重建）',
+    (tester) async {
+      final values = <String>[];
+      await pumpThemed(
+        tester,
+        field(onChanged: values.add),
+        formFactor: defaultTargetPlatform == TargetPlatform.android
+            ? FormFactor.mobile
+            : FormFactor.desktop,
+      );
+      final before = tester.state<EditableTextState>(find.byType(EditableText));
+      await tester.tap(find.byType(AppTextField));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.state<EditableTextState>(find.byType(EditableText)),
+        same(before),
+      );
+      expect(tester.testTextInput.hasAnyClients, isTrue);
+      expect(tester.testTextInput.log.last.method, isNot('TextInput.hide'));
+
+      tester.testTextInput.enterText('晴天');
+      await tester.pump();
+      expect(values, ['晴天']);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.windows,
+      TargetPlatform.android,
+    }),
+  );
 
   testWidgets('禁用时不能输入', (tester) async {
     await pumpThemed(tester, field(enabled: false));
