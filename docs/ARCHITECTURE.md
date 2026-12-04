@@ -5,7 +5,7 @@
 ```
 app/       外壳：负责组装一切，是唯一知道「都有哪些模块」的地方
   │
-  ├──→ modules/*   功能模块：首页、设置、音乐、文件、视频、2FA……
+  ├──→ modules/*   功能模块：首页、设置、音乐、文件、视频、密码（2FA）……
   │        │
   └────────┴──→ core/ + design/   基础设施 + 设计系统（不知道任何具体模块）
 ```
@@ -54,7 +54,7 @@ lib/
     music/                  音乐（docs/modules/music.md）：data/ 里是数据库（drift）、扫描器、读标签、播放器（队列 + 引擎）；domain/ 里是播放队列等纯逻辑
     files/                  文件（docs/modules/files.md）：data/ 读文件夹（后台 isolate）；domain/ 文件类型、排序、路径、最近和收藏的规则；收藏、最近、视图都存在设置里，不建数据库
     video/                  视频
-    authenticator/          2FA
+    authenticator/          密码和验证码（docs/modules/authenticator.md，ADR-0021；id 是历史原因，不改）
 assets/
   fonts/inter/              Inter 字体和它的许可证（OFL.txt）
   fonts/phosphor/           Phosphor 图标字体和许可证（ADR-0005）
@@ -233,7 +233,7 @@ class ModuleContext {
 |---|---|
 | 小而简单的设置 | shared_preferences，键名带模块前缀（`music.shuffle`、`shell.themeMode`） |
 | 结构化数据 | drift（SQLite），**每个模块一个独立的数据库文件** |
-| 敏感数据 | 主密钥存 flutter_secure_storage，数据加密后写入磁盘 |
+| 敏感数据 | 随机生成的钥匙存在系统安全存储里，数据整个加密成一个文件（密码模块的 `vault.bin`，ADR-0021）；不进 shared_preferences、不进 drift |
 | 缓存 | 模块目录下，可以随时删掉重建，不参与同步 |
 
 数据设计规则见 ADR-0003（UUID 主键、UTC 时间、updated_at、软删除）。
@@ -254,7 +254,7 @@ class ModuleContext {
 | MediaSession | 系统媒体控制（`media_session.dart`）：`show` 正在放的内容、`update` 播放状态、监听 `commands`（通知栏、锁屏、媒体卡片、媒体键、耳机线控）。整个 App 一个（`mediaSessionProvider`），实现是 audio_service（`system_media_session.dart`）。两者都由 `MediaBackend.start()` 在 main.dart 里准备好（ADR-0009） | P2 ✅ |
 | PlaybackCoordinator | 谁在播放（`core/services/media/playback_coordinator.dart`，ADR-0020）：**一次只放一个**，要出声先 `claim`（顺便申请音频焦点），原来在放的收到 `onYield` 暂停；`MediaSession`、`AudioFocus` 只交给拿着播放权的。音乐（`SystemMediaBridge`）、脚本插件（`app/plugins/plugin_audio.dart`）都经过它，以后的视频也要 | P4 ✅ |
 | SystemNotifications | 系统通知（`core/services/notifications/`，ADR-0019）：马上弹、排到以后由系统弹（App 关着也会弹）、取消、点了哪条（`taps`）。实现是 flutter_local_notifications（`local_system_notifications.dart`），用到时才初始化；`systemNotificationsProvider` 在 main.dart 里覆盖。脚本插件经过 `app/plugins/plugin_notifications.dart`（编号、上限、关掉时取消） | P4 ✅ |
-| SecureStore | 加密存储 | P6 |
+| SecureStore | 加密存储（`core/services/secure/`）：系统安全存储里的钥匙、加密文件的读写（不会写坏一半、留上一版），ADR-0021 | P6 |
 
 ## 9. 依赖清单
 
@@ -297,7 +297,7 @@ class ModuleContext {
 | val_highlight | 代码高亮（纯 Dart，ADR-0013） | P3 | 已用 |
 | flutter_markdown_plus | 显示 Markdown（样式要自己传，ADR-0013） | P3 | 已用 |
 | ~~re_highlight~~ | 代码高亮：大文件慢 100 倍以上（ADR-0013） | P3 | 不用 |
-| flutter_secure_storage | 安全存储 | P6 | 候选 |
-| local_auth | 生物识别 | P6 | 候选 |
-| mobile_scanner | 扫二维码 | P6 | 候选 |
-| crypto / cryptography | HMAC、备份加密 | P6 | 候选 |
+| flutter_secure_storage | 安全存储：密码模块的钥匙（ADR-0021，P6-2 先查再定） | P6 | 候选 |
+| ~~local_auth~~ | 生物识别：App 锁挪到想法池（ADR-0021） | 想法池 | 候选 |
+| mobile_scanner | 扫二维码（P6-7 先查再定） | P6 | 候选 |
+| crypto / cryptography / pointycastle | TOTP 的 HMAC、AES-256-GCM、PBKDF2（ADR-0021，P6-2 先查再定） | P6 | 候选 |
