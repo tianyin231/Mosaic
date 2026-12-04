@@ -169,13 +169,12 @@
 
 ## 6. 依赖的公共服务和第三方包
 
-- **新包**（P6-2 先查候选：Windows + 安卓、维护情况、许可、体积，结果给用户定了再加，写 ADR）：
-  - 加密：AES-256-GCM、PBKDF2-SHA256、HMAC-SHA1/256/512、安全随机数。候选 `cryptography`（加 `cryptography_flutter` 可以用系统自带的实现，更快）、`pointycastle`；只要 HMAC 的话 `crypto`（Dart 官方）就够
-  - 系统安全存储：`flutter_secure_storage`
+- **加密**（P6-2 定了，ADR-0022）：AES-256-GCM 用 `cryptography`（纯 Dart）；HMAC 用 `crypto`，PBKDF2 自己用它串（快一倍）；安全随机数用 `Random.secure()`。都包在 `core/services/secure/` 里，模块不直接用加密包
+- **系统安全存储**：`flutter_secure_storage` ^11.2.0（ADR-0022），P6-3 加
   - P6-9 再查：系统验证（App 锁）`local_auth`，Windows 上要能用 Windows Hello
   - P6-7 再查：扫二维码（`mobile_scanner` 等）、从图片里认二维码
 - **不加包，自己写一点原生代码**：复制时不进剪贴板历史（Windows C++、安卓 Kotlin，放进 `core/platform`）
-- 公共服务：`AppPaths`（数据目录）、`SettingsService`、命令和搜索的注册；新加 `core/services/secure/`：`SecureStore`（系统安全存储里的钥匙、加密文件的读写）。2FA 和密码的界面、格式都在模块里，`core` 只放加密和存储这种以后别的模块也可能用的
+- 公共服务：`AppPaths`（数据目录）、`SettingsService`、命令和搜索的注册；`core/services/secure/`：加密工具（P6-2 已有）、`SecureStore`（系统安全存储里的钥匙、加密文件的读写，P6-3）。2FA 和密码的界面、格式都在模块里，`core` 只放加密和存储这种以后别的模块也可能用的
 
 ## 7. 权限与平台差异
 

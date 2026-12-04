@@ -91,6 +91,7 @@
 - **Windows 上初始化系统通知之后，窗口的系统材质（云母 / 亚克力）会丢掉**，透明的地方露出黑底、浅色界面像蒙了一层深色（原因没查清）。`app/app.dart` 在 `SystemNotifications.initialized` 之后重新设一遍材质（`_refreshMaterial`），别删；以后别的「会卡住界面线程的原生初始化」出现同样的现象，也这样处理（ADR-0019）
 - **要出声的新代码（视频模块、插件……）不要直接用 `mediaSessionProvider` / `audioFocusProvider`**：经过 `PlaybackCoordinator`（实现 `PlaybackClient`，出声前 `claim`），不然会和音乐、插件抢通知栏和耳机键（ADR-0020）
 - **widget 测试里读打包的文件（`rootBundle.loadString`）要传 `cache: false`**：默认会把 Future 缓存起来，下一个测试再拿到的是上一个测试假时钟里的 Future，`await` 永远等不到（只单独跑一个测试时不出现，P4-5b 的「新建插件」踩了）
+- **加密只用 `core/services/secure/` 里的**（ADR-0022）：AES-GCM 是 `cryptography` 的 `DartAesGcm`（用 `encryptSync` / `decryptSync`，输出拼成「密文 + 16 字节标签」才和栖钥、WebCrypto 一样）；PBKDF2 是自己用 `crypto` 的 HMAC 串的（比 `cryptography` 自带的快一倍），60 万次要一两秒，经过 `password_seal.dart` 放进 `Isolate.run`。`crypto` 的 `sha1`、`sha256`、`sha512` 和 `OtpAlgorithm` 的枚举值同名，枚举里写 `sha1` 指的是枚举值
 - 发现新的「版本变化导致的坑」，就补充到这里
 
 ## 每次会话结束（必做）

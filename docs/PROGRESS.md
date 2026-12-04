@@ -6,12 +6,13 @@
 ## 当前状态
 
 - **当前阶段：** Phase 6 · 密码与验证码（2FA），**提前到 Phase 5 之前做**（2026-12-04 用户决定，ADR-0021）。Phase 4 的任务都做完了，阶段验收和 tag `phase-4` 用户说「以后再说」
-- **下一步：P6-2 加密底座**：先查加密库和系统安全存储的候选包（Windows + 安卓、维护、许可、体积），给用户定了再加、写 ADR；然后 TOTP（RFC 6238 测试向量）和 PBKDF2 + AES-GCM 加密备份（用栖钥自己的代码生成测试文件）
-- **会话状态：** 2026-12-04 做完 P6-1（用户确认），只改了文档（模块说明、ADR-0021、ROADMAP Phase 6 重排），没动代码、没加包。栖钥的源码克隆在 AI 的临时目录里看过（提交 `2fbd2bc`），没放进项目
+- **下一步：P6-3 保险库存储**：加 `flutter_secure_storage`（ADR-0022 已定）；钥匙存系统安全存储；加密的 `vault.bin`（不会写坏一半、留上一版、schema 迁移、不认识的字段原样留着）；条目的数据模型；安卓不进系统自动备份
+- **会话状态：** 2026-12-04 做完 P6-1（用户确认）和 P6-2（加密底座，纯逻辑）。**加了包**：`cryptography`、`crypto`（原来就是间接依赖），都是纯 Dart、没有原生代码：Windows 上先 `flutter pub get` 再运行。没有做到一半的代码。栖钥的源码克隆在 AI 的临时目录里看过（提交 `2fbd2bc`），没放进项目
 - **工作区：** 只有一个没提交的文件 `docs/plugins/examples/notes.zip`，是用户测试时压的，**不要提交、不要删**（用户自己处理）
 - **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境和 Windows 都已安装）
 - **用户现在怎么用：** Windows 上是安装包装的「Mosaic」，手机上是正式版「Mosaic」（版本 0.2.0+2）；开发时 `flutter run` 出来的是另一个「Mosaic Dev」，数据分开。发新版本：改版本号（`pubspec.yaml` 和 `lib/core/app_info.dart`，`+` 后面的编号要变大）→ 用户跑 `tools/release/` 下的脚本（docs/RELEASE.md、ADR-0012）
 - **最近一次验证：**
+  - 2026-12-04 P6-2：Linux 镜像目录 check 通过（analyze 0 个问题；新的 32 个测试 + 架构测试通过，没跑全量：其他代码没动）；和栖钥互相解开加密备份（栖钥的 Node 代码 ↔ 我们的 Dart 代码）；纯逻辑，没有要在真机上看的
   - 2026-12-02 P4-5b：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 775/775）；用户在 Windows 上试完说「都没有问题」（没有逐项反馈）
   - 2026-12-02 P4-5a：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 748/748）；用户说「都打勾吧」，没有单独报这一项怎么试的
   - 2026-12-02 修启动时发暗：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 731/731）；用户在 Windows 上确认「这次好了」
@@ -22,7 +23,7 @@
 
 ## 待用户决定 / 确认
 
-- 已经定下来的（理由在 ADR 里）：密码模块做成原生、Phase 6 提前、硬盘加密、App 锁做成开关默认关、界面叫「密码」、和栖钥双向兼容（ADR-0021，2026-12-04）；一切皆插件、路线图调整（ADR-0014）；JS 引擎换 jsf（ADR-0015）；zip 用 archive、卸载默认保留数据（ADR-0016）；P4-4 分三步、先定时器和剪贴板（ADR-0017）；文件只读亲手选的、图片只能显示（ADR-0018）；P4-4c 先做通知；通知用 flutter_local_notifications、安卓用装上就有的精确闹钟 USE_EXACT_ALARM（ADR-0019）；插件放声音：网址 + 选的文件、和音乐一次只放一个（ADR-0020）；P4-6 插件目录挪到想法池（2026-12-02）
+- 已经定下来的（理由在 ADR 里）：密码模块做成原生、Phase 6 提前、硬盘加密、App 锁做成开关默认关、界面叫「密码」、和栖钥双向兼容（ADR-0021，2026-12-04）；加密用 cryptography + crypto、安全存储用 flutter_secure_storage（ADR-0022，2026-12-04）；一切皆插件、路线图调整（ADR-0014）；JS 引擎换 jsf（ADR-0015）；zip 用 archive、卸载默认保留数据（ADR-0016）；P4-4 分三步、先定时器和剪贴板（ADR-0017）；文件只读亲手选的、图片只能显示（ADR-0018）；P4-4c 先做通知；通知用 flutter_local_notifications、安卓用装上就有的精确闹钟 USE_EXACT_ALARM（ADR-0019）；插件放声音：网址 + 选的文件、和音乐一次只放一个（ADR-0020）；P4-6 插件目录挪到想法池（2026-12-02）
 - [ ] （以后）Phase 4 阶段验收（照 `all-in-one.md` 写一个插件，电脑和手机上导入）和 tag `phase-4`：用户 2026-12-04 说以后再说
 - [ ] （可选）测安卓的冷启动和内存：手机连上电脑、屏幕亮着，再跑一次 `tools/perf/measure-baseline.ps1`（2026-12-02 只测了 Windows 和 APK 体积）
 - [ ] （可选）发新版本（现在装的 0.2.0+2 没有文件模块、没有插件系统）。**发之前要在正式版上试一遍脚本插件**（安卓正式版有代码压缩，没试过）；正式版现在要加 `--no-tree-shake-icons`，用 `tools/release/` 的脚本就行
@@ -163,6 +164,18 @@
 - 需要用户确认的：
 - 下一步：
 -->
+
+### 2026-12-04 · P6-2 · 加密底座：选包、TOTP、口令加密的备份（纯逻辑）
+
+- **选包**（用户选「cryptography + crypto（推荐）」，ADR-0022）：在 AI 的 Linux 上实测 60 万次 PBKDF2 / 加密 1 MB：`crypto` + 自己串 PBKDF2 1.6 秒；`cryptography` 3.4 秒 / 0.1 秒；`pointycastle` 8.5 秒 / 1.2 秒；`webcrypto` 要从源码编 BoringSSL、Windows 装 NASM，不选。系统安全存储定 `flutter_secure_storage` ^11.2.0（Windows DPAPI，`win32` 版本和我们一致），P6-3 用到时再加
+- **加了**：`cryptography` ^2.9.0、`crypto` ^3.0.8（原来是间接依赖）。都是纯 Dart
+- **代码**：
+  - `core/services/secure/`：`pbkdf2.dart`（PBKDF2-HMAC-SHA256）、`aes_gcm.dart`（AES-256-GCM，「密文 + 标签」和 WebCrypto 一样，钥匙不对 / 被改过抛 `DecryptFailure`）、`password_seal.dart`（口令加密的备份格式，和栖钥的加密备份一样；读文件时检查字段、长度、次数上限 1000 万；PBKDF2 在 `Isolate.run` 里算）、`secure_random.dart`
+  - `modules/authenticator/domain/`：`base32.dart`（规则和栖钥一样：去空格横线、长度、最后一位、至少 10 字节）、`totp.dart`（`OtpParams` 创建时就检查；6 / 8 位、15–120 秒；`toString` 不带密钥）、`otp_problem.dart`（哪里不对，界面以后按它显示文案）
+- **测试**：新加 32 个：RFC 6238 的 18 组、RFC 7914 的 PBKDF2 向量、OpenSSL 算的 AES-GCM、栖钥用自己的代码生成的加密备份（`test/fixtures/authenticator/quietkey_backup.json`，只有公开的测试密钥）。反过来：我们生成的栖钥格式备份，用栖钥的 `decryptVault` 在 Node 里解开了（一次性验证，没进测试）。临时改坏三处（TOTP 截取、Base32 最后一位、PBKDF2 的异或）测试都会红
+- 踩的坑：故意改坏时写成 `if (false)`，`flutter analyze` 报 dead_code 先挡住了，测试没跑；要用分析器看不出来的改法
+- 用户要做的：Windows 上 `flutter pub get`（加了包）。没有要在真机上看的
+- 下一步：P6-3 保险库存储
 
 ### 2026-12-04 · P6-1 · 密码 + 2FA 模块说明（Phase 6 提前，用户确认）
 
@@ -405,23 +418,11 @@
 - 验证分支留了 tag `archive/spike-plugins`（分支还在，P4-2 从它整理进主线）；项目文件夹切回 main，**Windows 上要先 `flutter pub get`**
 - 下一步：P4-1
 
-### 2026-11-26 · 插件化技术验证（用户试过，通过）
-
-- 起因：用户觉得「定制化、一切皆模块」越来越远，参考 DeepSeek Harness（dsh，TypeScript + Cordis，一切皆插件、网页界面、能让 AI 当场写插件）。Flutter 正式版不能运行时加载 Dart 代码，所以选路线 1：**插件 = plugin.json + ui.rfwtxt（rfw 文本格式的界面）+ main.js（QuickJS 跑的逻辑）**，界面用我们自己的设计组件画
-- 候选包（pub.dev 实时数据）：rfw 2.0.0（Flutter 官方，2026-10，已经用 material_ui）；flutter_js 0.8.7（QuickJS；Windows 带预编译的 quickjs_c_bridge.dll，安卓从源码编译，Linux 带 .so）。没选 fjs（Rust，要装 Rust 工具链）、js_interpreter（纯 Dart，太新）、dart_eval（解释 Dart，生态小）
-- 验证分支 `spike/plugins`：
-  - `lib/app/plugins/`：说明文件解析、插件存放（`<数据目录>/plugins/<id>/`，导入后**重启生效**）、运行时（rfw Runtime + DynamicContent + QuickJS，JS 只通过一个 `sendMessage('mosaic')` 通道和 App 说话，在这里检查权限）、组件库（PageFrame、Card、Label、Button、IconButton、ListTile、Switch、TextField、Icon、Gap、Divider；rfw 的基础排版去掉 Image、Container，防止绕过联网权限）、PluginModule（插件包装成普通模块：导航、首页小组件、命令面板、模块管理都通用，懒初始化）、插件实验室（开发页面：装示例、从文件夹导入、卸载、加载用时、速度测试）
-  - JS 接口 `mosaic`：setState、on、onCommand、storage.get/set（storage 权限）、fetch（network 权限，Dart 这边 HttpClient）、toast、log；错误显示在插件界面下面
-  - 示例：计数器、天气（open-meteo）、每日一句（打包在 assets）；便签在 `docs/plugins/examples/notes/`（试「从文件夹导入」）；写插件的说明 `docs/plugins/README.md`
-  - 测试 9 个：示例能解析、组件能画、事件能传；整个 App 里计数器的首页小组件 / 页面 / 命令 / 存储；没声明权限时联网和存储被拦住；脚本出错时显示错误不崩。QuickJS 在 Linux 测试里要 `LD_LIBRARY_PATH`（check.sh 在分支上加了）
-  - 发现：rfw 的 `v<T>` 只认 String / int / double / bool；QuickJS 的 `e.stack` 不带错误信息
-- 没验证：Windows / 安卓上能不能编译（Windows 用的是包里预编译的 dll）、安装包大多少、真机上的速度和样子
-- 用户在 Windows 和手机上试过：全部正常，速度测试约 15 ms
-
 ### 更早的记录（摘要）
 
-> 压缩前的原文：`git show 0653514:docs/PROGRESS.md --`（P3-1 那一条：`git show f110528:docs/PROGRESS.md --`；P3-2 那一条：`git show cca9088:docs/PROGRESS.md --`；P3-3 那一条：`git show 22bc650:docs/PROGRESS.md --`；P3-4 那一条：`git show 1b521d6:docs/PROGRESS.md --`；P3-5 那一条：`git show fae19f4:docs/PROGRESS.md --`；P3-6 那一条：`git show 1b4efd8:docs/PROGRESS.md --`）
+> 压缩前的原文：`git show 0653514:docs/PROGRESS.md --`（P3-1 那一条：`git show f110528:docs/PROGRESS.md --`；P3-2 那一条：`git show cca9088:docs/PROGRESS.md --`；P3-3 那一条：`git show 22bc650:docs/PROGRESS.md --`；P3-4 那一条：`git show 1b521d6:docs/PROGRESS.md --`；P3-5 那一条：`git show fae19f4:docs/PROGRESS.md --`；P3-6 那一条：`git show 1b4efd8:docs/PROGRESS.md --`；插件化技术验证那一条：`git show 9d432c3:docs/PROGRESS.md --`）
 
+- 2026-11-26 · 插件化技术验证（分支 `spike/plugins`，tag `archive/spike-plugins`）：rfw + QuickJS 的脚本插件能跑，用户在 Windows 和手机上试过，后来定了 ADR-0014
 - 2026-11-26 · P3-6：首页「最近文件」小组件、命令「最近的文件」「收藏这个文件夹」、命令面板搜收藏和最近（拼音），用户确认后打 tag `phase-3`
 - 2026-11-26 · P3-5：「用…打开」（模块协议加 `fileHandlers`，按优先级排；音乐接音频，曲库外的歌不写数据库；文件预览兜底），用户在 Windows 和手机上确认
 - 2026-11-26 · P3-4：文件预览（图片缩放切换、PDF 用 pdfrx、代码高亮在 isolate 里、Markdown 样式用设计 token；文本解码挪到 `core/utils/text_decode.dart`，ADR-0013），用户在 Windows 和手机上确认
