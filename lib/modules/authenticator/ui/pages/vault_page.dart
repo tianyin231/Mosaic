@@ -19,6 +19,7 @@ import 'package:mosaic/modules/authenticator/domain/vault_entry.dart';
 import 'package:mosaic/modules/authenticator/ui/controllers/vault_controller.dart';
 import 'package:mosaic/modules/authenticator/ui/vault_routes.dart';
 import 'package:mosaic/modules/authenticator/ui/widgets/entry_row.dart';
+import 'package:mosaic/modules/authenticator/ui/widgets/group_filter.dart';
 import 'package:mosaic/modules/authenticator/ui/widgets/vault_notice.dart';
 import 'package:mosaic/modules/authenticator/ui/widgets/vault_problem_view.dart';
 
@@ -56,9 +57,14 @@ class _VaultList extends StatefulWidget {
 class _VaultListState extends State<_VaultList> {
   String _query = '';
 
-  // 排序只在数据变了时重新算；搜索每次输入都过滤一遍（1000 条也很快）
+  /// 选的分组：null 是全部，空字符串是未分组（`filterByGroup`）
+  String? _group;
+
+  // 排序、分组只在数据变了时重新算；搜索每次输入都过滤一遍（1000 条也很快）
   VaultData? _sortedFrom;
   List<VaultEntry> _sorted = const [];
+  List<String> _groups = const [];
+  bool _hasUngrouped = false;
 
   @override
   Widget build(BuildContext context) {
@@ -68,8 +74,17 @@ class _VaultListState extends State<_VaultList> {
     if (!identical(_sortedFrom, widget.data)) {
       _sortedFrom = widget.data;
       _sorted = sortEntries(widget.data.active);
+      _groups = entryGroups(_sorted);
+      _hasUngrouped =
+          _groups.isNotEmpty && _sorted.any((e) => e.group.trim().isEmpty);
     }
-    final shown = searchEntries(_sorted, _query);
+    // 选的分组没了（最后一条删了、改了分组）：回到全部
+    final group = switch (_group) {
+      '' when _hasUngrouped => '',
+      final g? when _groups.contains(g) => g,
+      _ => null,
+    };
+    final shown = searchEntries(filterByGroup(_sorted, group), _query);
     final hasAny = _sorted.isNotEmpty;
 
     return CustomScrollView(
@@ -80,6 +95,14 @@ class _VaultListState extends State<_VaultList> {
             child: _Header(
               onQuery: (q) => setState(() => _query = q),
               trashCount: widget.data.trash.length,
+              groupFilter: _groups.isEmpty
+                  ? null
+                  : GroupFilterBar(
+                      groups: _groups,
+                      hasUngrouped: _hasUngrouped,
+                      selected: group,
+                      onSelected: (g) => setState(() => _group = g),
+                    ),
             ),
           ),
         ),
@@ -87,9 +110,14 @@ class _VaultListState extends State<_VaultList> {
           SliverFillRemaining(
             hasScrollBody: false,
             child: hasAny
-                ? EmptyState(
-                    icon: AppIcons.magnifyingGlass,
-                    title: l10n.authenticator_noResults(_query.trim()),
+                ? _NoResults(
+                    query: _query.trim(),
+                    group: group == null
+                        ? null
+                        : group.isEmpty
+                        ? l10n.authenticator_ungrouped
+                        : group,
+                    onSearchAll: () => setState(() => _group = null),
                   )
                 : EmptyState(
                     icon: AppIcons.key,
@@ -119,11 +147,53 @@ class _VaultListState extends State<_VaultList> {
   }
 }
 
+/// 搜不到：在某个分组里搜时，给一个「搜全部」
+class _NoResults extends StatelessWidget {
+  const _NoResults({
+    required this.query,
+    required this.group,
+    required this.onSearchAll,
+  });
+
+  final String query;
+
+  /// 正在筛选的分组（显示的名字），没有筛选时是 null
+  final String? group;
+  final VoidCallback onSearchAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final g = group;
+    if (g == null) {
+      return EmptyState(
+        icon: AppIcons.magnifyingGlass,
+        title: l10n.authenticator_noResults(query),
+      );
+    }
+    return EmptyState(
+      icon: AppIcons.magnifyingGlass,
+      title: l10n.authenticator_noResultsInGroup(g, query),
+      action: AppButton(
+        label: l10n.authenticator_searchAllGroups,
+        onPressed: onSearchAll,
+      ),
+    );
+  }
+}
+
 class _Header extends StatelessWidget {
-  const _Header({required this.onQuery, required this.trashCount});
+  const _Header({
+    required this.onQuery,
+    required this.trashCount,
+    required this.groupFilter,
+  });
 
   final ValueChanged<String> onQuery;
   final int trashCount;
+
+  /// 分组筛选；没有分组时是 null
+  final Widget? groupFilter;
 
   @override
   Widget build(BuildContext context) {
@@ -166,6 +236,10 @@ class _Header extends StatelessWidget {
             ),
           ],
         ),
+        if (groupFilter != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          groupFilter!,
+        ],
         const VaultNotices(),
       ],
     );

@@ -39,6 +39,27 @@ List<VaultEntry> sortEntries(Iterable<VaultEntry> entries) {
   return [for (final k in keyed) k.$1];
 }
 
+/// 列表上方的分组筛选里有哪些分组：去掉首尾空格、去重，按名字排（中文按拼音）。没填分组的不算。
+List<String> entryGroups(Iterable<VaultEntry> entries) {
+  final groups = {
+    for (final e in entries)
+      if (e.group.trim().isNotEmpty) e.group.trim(),
+  };
+  final keyed = [for (final g in groups) (g, sortKeyOf(g))]
+    ..sort((a, b) => a.$2.compareTo(b.$2));
+  return [for (final k in keyed) k.$1];
+}
+
+/// 按分组筛选：[group] 为 null 时是全部；空字符串是「未分组」（没填分组的）；其余是这个分组。
+/// 比较时去掉首尾空格（和 [entryGroups] 一样）。
+List<VaultEntry> filterByGroup(List<VaultEntry> entries, String? group) {
+  if (group == null) return entries;
+  return [
+    for (final e in entries)
+      if (e.group.trim() == group) e,
+  ];
+}
+
 /// 搜索：名称、用户名、网址、分组、备注、自定义字段的名字（中文能用拼音、首字母搜）。
 /// **不搜密码、验证码密钥、自定义字段的内容**（模块说明第 2 节）。空的搜索词返回全部。
 List<VaultEntry> searchEntries(List<VaultEntry> entries, String query) {

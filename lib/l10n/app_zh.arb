@@ -1146,6 +1146,21 @@
       }
     }
   },
+  "authenticator_noResultsInGroup": "「{group}」里没有找到「{query}」",
+  "@authenticator_noResultsInGroup": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      },
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "authenticator_searchAllGroups": "搜全部",
+  "authenticator_groupFilter": "按分组筛选",
+  "authenticator_allGroups": "全部",
+  "authenticator_ungrouped": "未分组",
   "authenticator_recoveredNotice": "保险库的正本坏了，打开的是上一版：最后一次改动可能没存上。",
   "authenticator_saveFailed": "刚才的改动没存上。",
   "authenticator_dismiss": "知道了",

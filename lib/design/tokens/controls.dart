@@ -162,6 +162,9 @@ class ControlSizes {
   /// 分段控件每一段的最小宽度
   static const double segmentMinWidth = 56;
 
+  /// 筛选标签（密码列表上方的分组）最宽多少，名字再长就截断。高度同分段控件
+  static const double filterChipMaxWidth = 200;
+
   /// 菜单的最小、最大宽度
   static const double menuMinWidth = 180;
   static const double menuMaxWidth = 280;

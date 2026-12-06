@@ -84,4 +84,34 @@ void main() {
     expect(ids('secretword'), isEmpty);
     expect(ids('zzz'), isEmpty);
   });
+
+  test('分组：去掉空格、去重，按拼音排；没填的不算', () {
+    final all = [
+      _e('1', group: '工作'),
+      _e('2', group: ' 工作 '),
+      _e('3', group: 'Bank'),
+      _e('4', group: '个人'),
+      _e('5'),
+      _e('6', group: '   '),
+    ];
+    expect(entryGroups(all), ['Bank', '个人', '工作']);
+    expect(entryGroups([_e('x')]), isEmpty);
+  });
+
+  test('按分组筛选：null 是全部，空字符串是未分组，其余按名字（去掉空格比）', () {
+    final all = [
+      _e('1', group: '工作'),
+      _e('2', group: ' 工作 '),
+      _e('3', group: '个人'),
+      _e('4'),
+      _e('5', group: '  '),
+    ];
+    List<String> ids(String? g) => [
+      for (final e in filterByGroup(all, g)) e.id,
+    ];
+    expect(ids(null), ['1', '2', '3', '4', '5']);
+    expect(ids('工作'), ['1', '2']);
+    expect(ids(''), ['4', '5']);
+    expect(ids('没有的分组'), isEmpty);
+  });
 }
