@@ -59,7 +59,8 @@ lib/
     authenticator/          密码和验证码（docs/modules/authenticator.md，ADR-0021；id 是历史原因，不改）：domain/ 里是 Base32、TOTP、
                             条目和保险库的数据格式（迁移）、验证链接、列表的排序和搜索；data/vault_store.dart 读写保险库；
                             ui/controllers/ 是保险库的状态（`vaultControllerProvider`，先改界面再存，存不进去时提醒）、
-                            每秒的时钟、复制；ui/pages/ 列表、条目（详情 ↔ 编辑）、新建、最近删除；ui/widgets/ 表单、验证码等
+                            每秒的时钟、复制；ui/pages/ 列表、条目（详情 ↔ 编辑）、新建、最近删除、导入导出；ui/widgets/ 表单、验证码等；
+                            data/backup_files.dart 选文件、另存为；domain/mosaic_backup.dart、vault_import.dart 备份格式和导入合并
 assets/
   fonts/inter/              Inter 字体和它的许可证（OFL.txt）
   fonts/phosphor/           Phosphor 图标字体和许可证（ADR-0005）

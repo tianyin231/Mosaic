@@ -110,12 +110,26 @@ class _VaultListState extends State<VaultList> {
                     icon: AppIcons.key,
                     title: l10n.authenticator_emptyTitle,
                     message: l10n.authenticator_emptyMessage,
-                    action: AppButton(
-                      label: l10n.authenticator_new,
-                      icon: AppIcons.plus,
-                      variant: AppButtonVariant.primary,
-                      onPressed: () =>
-                          unawaited(context.push(VaultRoutes.create)),
+                    action: Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        AppButton(
+                          label: l10n.authenticator_new,
+                          icon: AppIcons.plus,
+                          variant: AppButtonVariant.primary,
+                          onPressed: () =>
+                              unawaited(context.push(VaultRoutes.create)),
+                        ),
+                        // 换了设备、重装了系统：从备份恢复
+                        AppButton(
+                          label: l10n.authenticator_restoreFromBackup,
+                          icon: AppIcons.uploadSimple,
+                          onPressed: () =>
+                              unawaited(context.push(VaultRoutes.backup)),
+                        ),
+                      ],
                     ),
                   ),
           )
@@ -212,6 +226,12 @@ class _Header extends StatelessWidget {
                 onChanged: onQuery,
                 textInputAction: TextInputAction.search,
               ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            AppIconButton(
+              icon: AppIcons.arrowsDownUp,
+              tooltip: l10n.authenticator_backup,
+              onPressed: () => unawaited(context.push(VaultRoutes.backup)),
             ),
             const SizedBox(width: AppSpacing.sm),
             AppIconButton(

@@ -40,6 +40,10 @@ abstract final class AppIcons {
   static const IconData arrowUp = IconData(0xe08e, fontFamily: _regular);
   static const IconData arrowUpFill = IconData(0xe08e, fontFamily: _fill);
 
+  /// arrows-down-up
+  static const IconData arrowsDownUp = IconData(0xe098, fontFamily: _regular);
+  static const IconData arrowsDownUpFill = IconData(0xe098, fontFamily: _fill);
+
   /// bell
   static const IconData bell = IconData(0xe0ce, fontFamily: _regular);
   static const IconData bellFill = IconData(0xe0ce, fontFamily: _fill);

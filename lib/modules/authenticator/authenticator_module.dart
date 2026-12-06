@@ -8,6 +8,7 @@ import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/authenticator/data/vault_store.dart';
 import 'package:mosaic/modules/authenticator/data/vault_store_owner.dart';
+import 'package:mosaic/modules/authenticator/ui/pages/backup_page.dart';
 import 'package:mosaic/modules/authenticator/ui/pages/entry_page.dart';
 import 'package:mosaic/modules/authenticator/ui/pages/new_entry_page.dart';
 import 'package:mosaic/modules/authenticator/ui/pages/trash_page.dart';
@@ -65,7 +66,8 @@ class AuthenticatorModule extends AppModule implements VaultStoreOwner {
     await store?.flush();
   }
 
-  /// 地址（模块说明第 3 节）：列表 `/authenticator`，下面是条目 `entry?id=`、新建 `new`、最近删除 `trash`
+  /// 地址（模块说明第 3 节）：列表 `/authenticator`，下面是条目 `entry?id=`、新建 `new`、最近删除 `trash`、
+  /// 导入导出 `backup`
   @override
   List<RouteBase> get routes => [
     GoRoute(
@@ -79,6 +81,10 @@ class AuthenticatorModule extends AppModule implements VaultStoreOwner {
         ),
         GoRoute(path: 'new', builder: (context, state) => const NewEntryPage()),
         GoRoute(path: 'trash', builder: (context, state) => const TrashPage()),
+        GoRoute(
+          path: 'backup',
+          builder: (context, state) => const BackupPage(),
+        ),
       ],
     ),
   ];

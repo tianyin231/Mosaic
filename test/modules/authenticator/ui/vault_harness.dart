@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -10,9 +12,11 @@ import 'package:mosaic/core/platform/secure_clipboard.dart';
 import 'package:mosaic/core/services/app_paths.dart';
 import 'package:mosaic/design/components/text_field.dart';
 import 'package:mosaic/modules/authenticator/authenticator_module.dart';
+import 'package:mosaic/modules/authenticator/data/backup_files.dart';
 import 'package:mosaic/modules/authenticator/data/vault_store.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_data.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_entry.dart';
+import 'package:mosaic/modules/authenticator/ui/controllers/backup_prefs.dart';
 import 'package:mosaic/modules/authenticator/ui/controllers/vault_controller.dart';
 import 'package:mosaic/modules/home/home_module.dart';
 
@@ -35,6 +39,9 @@ class VaultHarness {
   /// 复制过的内容
   List<String> get copied => clipboard.copied;
 
+  /// 假的「选文件」「另存为」
+  final FakeBackupFiles files = FakeBackupFiles();
+
   /// 启动 App，打开 `/authenticator`。[seed] 先写进保险库；[beforeStart] 在启动前调用（比如删掉钥匙）
   Future<ProviderContainer> pumpApp(
     WidgetTester tester, {
@@ -55,6 +62,9 @@ class VaultHarness {
         ),
         authenticatorClockProvider.overrideWithValue(() => vaultTestNow),
         secureClipboardProvider.overrideWithValue(clipboard),
+        backupFilesProvider.overrideWithValue(files),
+        // 60 万次 PBKDF2 在测试里要算好几秒
+        backupIterationsProvider.overrideWithValue(vaultTestIterations),
         ...overrides,
       ],
     );
@@ -78,6 +88,42 @@ class VaultHarness {
     container.read(routerProvider).go('/authenticator');
     await settleIo(tester);
     return container;
+  }
+}
+
+/// 测试里加密备份的 PBKDF2 次数（平时 60 万次）
+const vaultTestIterations = 1000;
+
+/// 测试用的「选文件」「另存为」：选文件返回 [next]，另存为记在 [saved] 里
+class FakeBackupFiles implements BackupFiles {
+  /// 下一次「选文件」选到的（null = 用户取消）
+  PickedImportFile? next;
+
+  /// 存过的：（文件名，内容）
+  final List<(String, Uint8List)> saved = [];
+
+  /// 设成 true 时假装用户在另存为里点了取消
+  bool cancelSave = false;
+
+  /// 让下一次「选文件」选到 [bytes]
+  void pickNext(String name, List<int> bytes) => next = PickedImportFile(
+    name: name,
+    length: bytes.length,
+    read: () async => Uint8List.fromList(bytes),
+  );
+
+  @override
+  Future<PickedImportFile?> pick({required String title}) async => next;
+
+  @override
+  Future<bool> save({
+    required String title,
+    required String fileName,
+    required Uint8List bytes,
+  }) async {
+    if (cancelSave) return false;
+    saved.add((fileName, bytes));
+    return true;
   }
 }
 

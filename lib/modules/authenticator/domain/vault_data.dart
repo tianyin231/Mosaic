@@ -104,6 +104,16 @@ class VaultData {
     return _with(next);
   }
 
+  /// 原样加进 [more]（导入用，时间不改）。id 已经有了的不加
+  VaultData appendAll(Iterable<VaultEntry> more) {
+    final ids = {for (final e in entries) e.id};
+    return _with([
+      ...entries,
+      for (final e in more)
+        if (ids.add(e.id)) e,
+    ]);
+  }
+
   /// 放进「最近删除」。没有这个 id 时不变
   VaultData delete(String id, DateTime now) => _update(
     id,

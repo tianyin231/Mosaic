@@ -8,6 +8,7 @@ import 'package:mosaic/modules/authenticator/data/vault_store.dart';
 import 'package:mosaic/modules/authenticator/data/vault_store_owner.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_data.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_entry.dart';
+import 'package:mosaic/modules/authenticator/domain/vault_import.dart';
 
 /// 现在的时间。测试里换成固定的（验证码、删除时间要能算准）
 final authenticatorClockProvider = Provider<DateTime Function()>(
@@ -129,6 +130,10 @@ class VaultController extends AsyncNotifier<VaultState> {
     final e = d.byId(id);
     return e == null ? d : d.upsert(e.copyWith(favorite: !e.favorite), _now());
   });
+
+  /// 照导入前算好的 [plan] 加条目、补验证码（`domain/vault_import.dart`）。返回存没存上
+  Future<bool> importPlan(ImportPlan plan) =>
+      _commit((d) => applyImport(d, plan, _now()));
 
   /// 上次没存上：把现在的内容再存一次
   Future<bool> retrySave() => _commit((d) => d);

@@ -29,6 +29,7 @@ copy
 pencil-simple
 share-network
 download-simple
+arrows-down-up
 upload-simple
 arrow-left
 arrow-clockwise

@@ -19,6 +19,10 @@ abstract final class AuthenticatorSettingKeys {
 
   /// 复制后多久清空剪贴板：秒数，0 是不清空（`entry_clipboard.dart`）
   static const copyClearSeconds = 'copyClearSeconds';
+
+  /// 上次导出 Mosaic 加密备份的时间、备份提醒点了「以后再说」的时间（UTC 毫秒，`backup_prefs.dart`）
+  static const lastBackupAt = 'lastBackupAt';
+  static const backupSnoozedAt = 'backupSnoozedAt';
 }
 
 /// 生成密码用的随机数：平时是系统的安全随机数，测试里换成固定种子的

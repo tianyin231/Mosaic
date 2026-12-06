@@ -1328,6 +1328,145 @@
   "authenticator_clear30s": "30 秒",
   "authenticator_clear1m": "1 分钟",
   "authenticator_clearNever": "不清空",
+  "authenticator_backup": "导入导出",
+  "authenticator_backupSubtitle": "备份到别处，换设备、重装系统时恢复",
+  "authenticator_backupGroup": "备份",
+  "authenticator_lastBackup": "上次备份",
+  "authenticator_lastBackupNever": "还没备份过",
+  "authenticator_lastBackupToday": "{date}（今天）",
+  "@authenticator_lastBackupToday": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "authenticator_lastBackupDaysAgo": "{date}（{days} 天前）",
+  "@authenticator_lastBackupDaysAgo": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticator_exportBackup": "导出加密备份",
+  "authenticator_exportBackupHint": "全部内容（「最近删除」里的除外），用你设的备份密码加密。钥匙丢了（重装系统、清除 App 数据）只能靠它恢复",
+  "authenticator_exportEllipsis": "导出…",
+  "authenticator_importGroup": "导入",
+  "authenticator_importFile": "从文件导入",
+  "authenticator_importFileHint": "Mosaic 加密备份。只加新的，不会改掉已有的；导入前先看预览",
+  "authenticator_chooseFile": "选择文件…",
+  "authenticator_exportFailed": "备份没存上，换个地方再试",
+  "authenticator_exported": "已导出：{name}",
+  "@authenticator_exported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "authenticator_imported": "导入了 {count} 条",
+  "@authenticator_imported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticator_importedWithFills": "导入了 {added} 条，补上 {fills} 个验证码",
+  "@authenticator_importedWithFills": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "fills": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticator_importFailed": "导入不了",
+  "authenticator_restoreFromBackup": "从备份恢复",
+  "authenticator_backupReminderNever": "还没备份过。钥匙丢了（重装系统、清除 App 数据）这些密码就打不开了，备份一份放到别处吧",
+  "authenticator_backupReminderStale": "已经超过 {days} 天没备份了，最近加的、改的还不在备份里",
+  "@authenticator_backupReminderStale": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticator_later": "以后再说",
+  "authenticator_goBackup": "去备份",
+  "authenticator_backupPasswordTooShort": "备份密码至少要 {count} 位",
+  "@authenticator_backupPasswordTooShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticator_backupPasswordMismatch": "两次输的不一样",
+  "authenticator_exportBackupMessage": "{count} 条会用这个密码加密（「最近删除」里的不带）。",
+  "@authenticator_exportBackupMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticator_encrypting": "正在加密…",
+  "authenticator_exportAction": "导出",
+  "authenticator_backupPassword": "备份密码",
+  "authenticator_backupPasswordAgain": "再输一遍",
+  "authenticator_backupPasswordWarning": "备份密码不会保存在任何地方。忘了它，这份备份就打不开了",
+  "authenticator_enterBackupPassword": "输入备份密码",
+  "authenticator_enterBackupPasswordMessage": "「{file}」是 Mosaic 加密备份，输入导出它时设的备份密码。",
+  "@authenticator_enterBackupPasswordMessage": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "authenticator_decrypting": "正在解开…",
+  "authenticator_openBackup": "打开",
+  "authenticator_importPreview": "导入预览",
+  "authenticator_importAdds": "新加 {count} 条",
+  "@authenticator_importAdds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticator_importFills": "给 {count} 条已有的补上验证码",
+  "@authenticator_importFills": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticator_importSkips": "跳过 {count} 条（已经有了）",
+  "@authenticator_importSkips": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticator_importSkipsHint": "已有的条目不会被改掉（只会补上缺的验证码）",
+  "authenticator_importNothing": "这份备份里的都已经有了，没有要导入的。",
+  "authenticator_importAction": "导入",
+  "authenticator_importNotRecognized": "不认识这个文件。现在只能导入 Mosaic 加密备份（「Mosaic 密码备份」开头的 .json 文件）",
+  "authenticator_importTooLarge": "文件超过 10 MB，多半选错了",
+  "authenticator_importUnreadable": "读不了这个文件：可能没有权限，或者被别的程序占着",
+  "authenticator_importDamaged": "备份文件坏了：内容不完整或者被改过，导入不了",
+  "authenticator_importTooNew": "这份备份是更新版本的 Mosaic 做的，先把 Mosaic 升到最新再导入",
+  "authenticator_importWrongPassword": "备份密码不对，或者文件被改过",
   "settings_title": "设置",
   "settings_description": "外观、背景与透明、插件管理",
   "settings_appearance": "外观",
