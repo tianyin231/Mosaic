@@ -1275,6 +1275,25 @@
   "authenticator_startOver": "重新开始",
   "authenticator_startOverTitle": "重新开始？",
   "authenticator_startOverMessage": "打不开的文件会改名留在数据文件夹里，不会删，钥匙找回来了还能救。重新开始后「密码」是空的。",
+  "authenticator_generate": "生成密码",
+  "authenticator_regenerate": "换一个",
+  "authenticator_genLength": "长度",
+  "authenticator_genLengthValue": "{count} 位",
+  "@authenticator_genLengthValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticator_genUpper": "大写字母（A–Z）",
+  "authenticator_genLower": "小写字母（a–z）",
+  "authenticator_genDigits": "数字（0–9）",
+  "authenticator_genSymbols": "符号（!@#$ 等）",
+  "authenticator_genNoLookalikes": "去掉容易看错的字符",
+  "authenticator_genNoLookalikesHint": "不用 0、O、1、l、I",
+  "authenticator_genKeepOne": "至少要留一种字符",
+  "authenticator_usePassword": "使用这个密码",
   "settings_title": "设置",
   "settings_description": "外观、背景与透明、插件管理",
   "settings_appearance": "外观",

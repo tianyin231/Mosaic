@@ -239,6 +239,10 @@ abstract final class AppIcons {
   static const IconData lockSimple = IconData(0xe308, fontFamily: _regular);
   static const IconData lockSimpleFill = IconData(0xe308, fontFamily: _fill);
 
+  /// magic-wand
+  static const IconData magicWand = IconData(0xe6b6, fontFamily: _regular);
+  static const IconData magicWandFill = IconData(0xe6b6, fontFamily: _fill);
+
   /// magnifying-glass
   static const IconData magnifyingGlass = IconData(
     0xe30c,

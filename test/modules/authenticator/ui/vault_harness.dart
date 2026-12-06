@@ -1,0 +1,132 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:logging/logging.dart';
+
+import 'package:mosaic/app/app.dart';
+import 'package:mosaic/app/router.dart';
+import 'package:mosaic/core/services/app_paths.dart';
+import 'package:mosaic/design/components/text_field.dart';
+import 'package:mosaic/modules/authenticator/authenticator_module.dart';
+import 'package:mosaic/modules/authenticator/data/vault_store.dart';
+import 'package:mosaic/modules/authenticator/domain/vault_data.dart';
+import 'package:mosaic/modules/authenticator/domain/vault_entry.dart';
+import 'package:mosaic/modules/authenticator/ui/controllers/entry_clipboard.dart';
+import 'package:mosaic/modules/authenticator/ui/controllers/vault_controller.dart';
+import 'package:mosaic/modules/home/home_module.dart';
+
+import '../../../helpers/app_harness.dart';
+import '../../../helpers/io_harness.dart';
+import '../../../helpers/memory_key_store.dart';
+
+/// 密码模块界面测试里「现在」的时间
+final vaultTestNow = DateTime.utc(2026, 12, 4, 8, 0, 10);
+
+/// 密码模块界面测试的公共部分：内存里的系统安全存储、记下复制了什么、启动 App 进「密码」。
+/// 每个测试新建一个（`setUp`）。
+class VaultHarness {
+  final MemoryKeyStore keys = MemoryKeyStore();
+
+  /// 复制过的内容（不碰系统剪贴板）
+  final List<String> copied = [];
+
+  /// 启动 App，打开 `/authenticator`。[seed] 先写进保险库；[beforeStart] 在启动前调用（比如删掉钥匙）
+  Future<ProviderContainer> pumpApp(
+    WidgetTester tester, {
+    VaultData? seed,
+    void Function()? beforeStart,
+    Size size = const Size(1280, 900),
+    List<Override> overrides = const [],
+  }) async {
+    tester.view.physicalSize = size * tester.view.devicePixelRatio;
+    addTearDown(tester.view.resetPhysicalSize);
+    final container = ProviderContainer(
+      overrides: [
+        ...testAppOverrides(
+          modules: [
+            const HomeModule(),
+            AuthenticatorModule(keyStore: keys),
+          ],
+        ),
+        authenticatorClockProvider.overrideWithValue(() => vaultTestNow),
+        entryClipboardProvider.overrideWithValue((t) async => copied.add(t)),
+        ...overrides,
+      ],
+    );
+    addTearDown(container.dispose);
+    if (seed != null) {
+      await tester.runAsync(() async {
+        final store = VaultStore(
+          dir: container.read(appPathsProvider).moduleDir('authenticator'),
+          keys: keys,
+          log: Logger('test.seed'),
+        );
+        await store.load();
+        await store.save(seed);
+      });
+    }
+    beforeStart?.call();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const MosaicApp()),
+    );
+    await settleIo(tester);
+    container.read(routerProvider).go('/authenticator');
+    await settleIo(tester);
+    return container;
+  }
+}
+
+/// 占位文字是 [placeholder] 的输入框
+Finder vaultField(String placeholder) => find.descendant(
+  of: find.widgetWithText(AppTextField, placeholder),
+  matching: find.byType(EditableText),
+);
+
+/// 往输入框里打字：先滚到看得见的地方（在窗口外面时，测试工具打的字会丢）
+Future<void> typeInto(WidgetTester tester, Finder f, String text) async {
+  await tester.ensureVisible(f);
+  await tester.pumpAndSettle();
+  await tester.enterText(f, text);
+  await tester.pumpAndSettle();
+}
+
+/// 表单比窗口长：先滚到看得见的地方再点
+Future<void> tapFinder(WidgetTester tester, Finder f) async {
+  await tester.ensureVisible(f);
+  await tester.pumpAndSettle();
+  await tester.tap(f);
+  await settleIo(tester);
+}
+
+Future<void> tapText(WidgetTester tester, String text) =>
+    tapFinder(tester, find.text(text).last);
+
+/// 图标按钮按读屏文字找（我们的 Tooltip 来自 material_ui，find.byTooltip 认不出）
+Future<void> tapTooltip(WidgetTester tester, String tooltip) =>
+    tapFinder(tester, find.bySemanticsLabel(tooltip).last);
+
+/// 轻提示 2 秒后才消失，等它走完（不然测试结束时还有定时器没走完）
+Future<void> letToastsGo(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 3));
+  await tester.pumpAndSettle();
+}
+
+/// 保险库现在的内容
+VaultData vaultData(ProviderContainer c) =>
+    c.read(vaultControllerProvider).value!.data!;
+
+/// 一条测试用的条目
+VaultEntry testEntry(
+  String id, {
+  String title = '',
+  bool favorite = false,
+  String group = '',
+}) => VaultEntry(
+  id: id,
+  createdAt: vaultTestNow,
+  updatedAt: vaultTestNow,
+  title: title,
+  favorite: favorite,
+  group: group,
+);

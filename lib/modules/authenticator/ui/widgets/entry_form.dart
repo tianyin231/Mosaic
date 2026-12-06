@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart' show TextInputAction;
 import 'package:flutter/widgets.dart';
 
@@ -11,6 +13,7 @@ import 'package:mosaic/modules/authenticator/domain/otp_uri.dart';
 import 'package:mosaic/modules/authenticator/ui/widgets/entry_draft.dart';
 import 'package:mosaic/modules/authenticator/ui/widgets/fields_editor.dart';
 import 'package:mosaic/modules/authenticator/ui/widgets/form_parts.dart';
+import 'package:mosaic/modules/authenticator/ui/widgets/generator_sheet.dart';
 import 'package:mosaic/modules/authenticator/ui/widgets/otp_editor.dart';
 
 /// 新建、编辑共用的表单（模块说明第 3 节）：名称、用户名、密码、网址在上面；
@@ -50,6 +53,16 @@ class _EntryFormState extends State<EntryForm> {
   }
 
   void _changed(String _) => widget.onChanged();
+
+  /// 打开密码生成器，选了「使用这个密码」就填进密码框（显示出来，刚才已经看过了）
+  Future<void> _generate() async {
+    final password = await showGeneratorSheet(context);
+    if (password == null || !mounted) return;
+    _change(() {
+      _d.password.text = password;
+      _showPassword = true;
+    });
+  }
 
   /// 验证链接里有服务名、账号：名称、用户名还空着就填上
   void _onLink(OtpUri link) {
@@ -99,13 +112,23 @@ class _EntryFormState extends State<EntryForm> {
                 sensitive: true,
                 textInputAction: TextInputAction.next,
                 onChanged: _changed,
-                trailing: AppIconButton(
-                  icon: _showPassword ? AppIcons.eyeSlash : AppIcons.eye,
-                  tooltip: _showPassword
-                      ? l10n.authenticator_hide
-                      : l10n.authenticator_show,
-                  onPressed: () =>
-                      setState(() => _showPassword = !_showPassword),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AppIconButton(
+                      icon: AppIcons.magicWand,
+                      tooltip: l10n.authenticator_generate,
+                      onPressed: () => unawaited(_generate()),
+                    ),
+                    AppIconButton(
+                      icon: _showPassword ? AppIcons.eyeSlash : AppIcons.eye,
+                      tooltip: _showPassword
+                          ? l10n.authenticator_hide
+                          : l10n.authenticator_show,
+                      onPressed: () =>
+                          setState(() => _showPassword = !_showPassword),
+                    ),
+                  ],
                 ),
               ),
             ),

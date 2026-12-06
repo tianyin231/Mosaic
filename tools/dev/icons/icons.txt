@@ -118,3 +118,6 @@ textbox
 arrow-counter-clockwise
 shield-warning
 lock-key
+
+# 密码生成器（P6-4b）
+magic-wand
