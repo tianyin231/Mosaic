@@ -1,0 +1,4 @@
+otpauth://totp/GitHub:me%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=GitHub&algorithm=SHA1&digits=6&period=30
+otpauth://totp/%E6%94%AF%E4%BB%98%E5%AE%9D:138%200000%200000?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=%E6%94%AF%E4%BB%98%E5%AE%9D&algorithm=SHA256&digits=8&period=60
+otpauth://totp/Example%3A%20Inc:a%2Bb%40example.com?secret=MFRGGZDFMZTWQ2LK&issuer=Example%3A+Inc&algorithm=SHA512&digits=6&period=30
+otpauth://totp/NoAccount:?secret=ONSWG4TFOQYTEMZU&issuer=NoAccount&algorithm=SHA1&digits=6&period=30

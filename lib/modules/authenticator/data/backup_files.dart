@@ -29,6 +29,7 @@ abstract interface class BackupFiles {
     required String title,
     required String fileName,
     required Uint8List bytes,
+    String mimeType = 'application/json',
   });
 }
 
@@ -56,12 +57,13 @@ class SystemBackupFiles implements BackupFiles {
     required String title,
     required String fileName,
     required Uint8List bytes,
+    String mimeType = 'application/json',
   }) async {
     final uri = await FilePicker.saveFile(
       dialogTitle: title,
       fileName: fileName,
       bytes: bytes,
-      mimeType: 'application/json',
+      mimeType: mimeType,
     );
     return uri != null;
   }

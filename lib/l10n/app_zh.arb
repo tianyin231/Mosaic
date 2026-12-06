@@ -1357,9 +1357,9 @@
   "authenticator_exportEllipsis": "导出…",
   "authenticator_importGroup": "导入",
   "authenticator_importFile": "从文件导入",
-  "authenticator_importFileHint": "Mosaic 加密备份。只加新的，不会改掉已有的；导入前先看预览",
+  "authenticator_importFileHint": "Mosaic 加密备份；栖钥导出的加密备份、明文账号、验证链接、密钥；CSV。只加新的，不会改掉已有的；导入前先看预览",
   "authenticator_chooseFile": "选择文件…",
-  "authenticator_exportFailed": "备份没存上，换个地方再试",
+  "authenticator_exportFailed": "文件没存上，换个地方再试",
   "authenticator_exported": "已导出：{name}",
   "@authenticator_exported": {
     "placeholders": {
@@ -1459,14 +1459,121 @@
     }
   },
   "authenticator_importSkipsHint": "已有的条目不会被改掉（只会补上缺的验证码）",
-  "authenticator_importNothing": "这份备份里的都已经有了，没有要导入的。",
+  "authenticator_importNothing": "要导入的都已经有了，没有新的。",
   "authenticator_importAction": "导入",
-  "authenticator_importNotRecognized": "不认识这个文件。现在只能导入 Mosaic 加密备份（「Mosaic 密码备份」开头的 .json 文件）",
+  "authenticator_importNotRecognized": "不认识这个文件。能导入的有：Mosaic 加密备份；栖钥的加密备份、明文账号（JSON）、验证链接、CSV、密钥",
   "authenticator_importTooLarge": "文件超过 10 MB，多半选错了",
   "authenticator_importUnreadable": "读不了这个文件：可能没有权限，或者被别的程序占着",
   "authenticator_importDamaged": "备份文件坏了：内容不完整或者被改过，导入不了",
   "authenticator_importTooNew": "这份备份是更新版本的 Mosaic 做的，先把 Mosaic 升到最新再导入",
   "authenticator_importWrongPassword": "备份密码不对，或者文件被改过",
+  "authenticator_pasteImport": "粘贴文字导入",
+  "authenticator_pasteImportHint": "验证链接（每行一个 otpauth://）、栖钥的明文账号、CSV 或密钥",
+  "authenticator_pasteEllipsis": "粘贴…",
+  "authenticator_pasteImportMessage": "粘贴验证链接（每行一个）、栖钥导出的明文账号（JSON）、CSV（服务名称,账号,密钥）或密钥（每行一个）。",
+  "authenticator_pastePlaceholder": "otpauth://totp/…",
+  "authenticator_next": "下一步",
+  "authenticator_pastedContent": "粘贴的内容",
+  "authenticator_exportOtpGroup": "导出验证码（给栖钥等验证器 App）",
+  "authenticator_exportQuietKey": "栖钥加密备份",
+  "authenticator_exportQuietKeyHint": "有验证码的 {count} 条，密码、备注不带。到栖钥里导入，输入这次设的密码",
+  "@authenticator_exportQuietKeyHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticator_exportQuietKeyMessage": "有验证码的 {count} 条会用这个密码加密（只带验证码，密码、备注不带）。到栖钥里导入时输入它。",
+  "@authenticator_exportQuietKeyMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticator_exportUris": "验证链接（明文）",
+  "authenticator_exportUrisHint": "有验证码的 {count} 条，每行一个 otpauth:// 链接，几乎所有验证器 App 都认。没有加密",
+  "@authenticator_exportUrisHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticator_exportUrisConfirmTitle": "导出没有加密的验证链接？",
+  "authenticator_exportUrisConfirmMessage": "这个文件没有加密：谁拿到它，就能生成你的验证码。导入到别的 App 后记得把它删掉。",
+  "authenticator_exportAnyway": "仍然导出",
+  "authenticator_quietKeyFileName": "Mosaic 栖钥加密备份 {date}.json",
+  "@authenticator_quietKeyFileName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "authenticator_urisFileName": "Mosaic 验证链接 {date}.txt",
+  "@authenticator_urisFileName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "authenticator_newAccount": "新账号",
+  "authenticator_newAccountN": "新账号 {n}",
+  "@authenticator_newAccountN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticator_quietKeyGroup": "栖钥",
+  "authenticator_enterQuietKeyPassword": "输入栖钥的密码",
+  "authenticator_enterQuietKeyPasswordMessage": "「{file}」是栖钥加密备份，输入导出它时栖钥的主密码。",
+  "@authenticator_enterQuietKeyPasswordMessage": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "authenticator_importCsvColumns": "CSV 每行要是「服务名称,账号,密钥」",
+  "authenticator_importCsvQuote": "CSV 的引号没有配对",
+  "authenticator_importNotTotp": "只支持基于时间的验证码（TOTP），不支持 HOTP",
+  "authenticator_importNotAccount": "不是账号",
+  "authenticator_importBadLine": "第 {line} 行：{reason}",
+  "@authenticator_importBadLine": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "authenticator_importBadAccount": "第 {n} 个账号：{reason}",
+  "@authenticator_importBadAccount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "authenticator_importEmpty": "是空的，没有要导入的",
+  "authenticator_importTooMany": "一次最多导入 {count} 个",
+  "@authenticator_importTooMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "settings_title": "设置",
   "settings_description": "外观、背景与透明、插件管理",
   "settings_appearance": "外观",

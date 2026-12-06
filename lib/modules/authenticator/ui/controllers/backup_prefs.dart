@@ -6,6 +6,7 @@ import 'package:mosaic/core/services/secure/password_seal.dart';
 import 'package:mosaic/core/services/settings/settings.dart';
 import 'package:mosaic/modules/authenticator/data/vault_store_owner.dart';
 import 'package:mosaic/modules/authenticator/domain/backup_reminder.dart';
+import 'package:mosaic/modules/authenticator/domain/quietkey.dart';
 import 'package:mosaic/modules/authenticator/ui/controllers/generator_prefs.dart';
 import 'package:mosaic/modules/authenticator/ui/controllers/vault_controller.dart';
 
@@ -13,6 +14,9 @@ import 'package:mosaic/modules/authenticator/ui/controllers/vault_controller.dar
 final backupIterationsProvider = Provider<int>(
   (ref) => defaultPbkdf2Iterations,
 );
+
+/// 导出栖钥加密备份时 PBKDF2 算多少次：栖钥只认 60 万次。测试里换小的
+final quietKeyIterationsProvider = Provider<int>((ref) => QuietKey.iterations);
 
 /// 上次备份的时间、「以后再说」的时间。只是时间，不敏感，放普通设置
 @immutable

@@ -2,9 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:mosaic/core/services/secure/password_seal.dart';
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/sheet.dart';
 import 'package:mosaic/design/components/sheet_body.dart';
@@ -13,33 +11,47 @@ import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/l10n/l10n.dart';
-import 'package:mosaic/modules/authenticator/domain/mosaic_backup.dart';
-import 'package:mosaic/modules/authenticator/domain/vault_data.dart';
+import 'package:mosaic/modules/authenticator/domain/quietkey.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_entry.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_import.dart';
-import 'package:mosaic/modules/authenticator/ui/controllers/backup_prefs.dart';
+import 'package:mosaic/modules/authenticator/ui/vault_texts.dart';
 
 /// 备份密码最短几位（模块说明 5.3：备份文件被别人拿到时，全靠它别太简单）
 const int minBackupPasswordLength = 8;
 
-/// 弹出「导出加密备份」：备份密码输两遍 → 加密（一两秒）。返回文件内容，取消返回 null
-Future<Uint8List?> showExportBackupSheet(
+/// 弹出「导出加密备份」这类：密码输两遍 → [encrypt]（PBKDF2 一两秒）。返回文件内容，取消返回 null。
+/// [count] 是要导出几条，0 时「导出」点不了
+Future<Uint8List?> showEncryptExportSheet(
   BuildContext context, {
-  required VaultData data,
+  required String title,
+  required String message,
+  required int count,
+  required Future<List<int>> Function(String password) encrypt,
 }) => showAppSheet<Uint8List>(
   context,
-  builder: (context) => _ExportSheet(data: data),
+  builder: (context) => _ExportSheet(
+    title: title,
+    message: message,
+    count: count,
+    encrypt: encrypt,
+  ),
 );
 
-/// 弹出「输入备份密码」：解开 [sealed]。密码不对时留在弹窗里重输。返回里面的条目，取消返回 null
-Future<List<VaultEntry>?> showBackupPasswordSheet(
+/// 弹出「输入密码」：用 [open] 解开。密码不对时留在弹窗里重输。返回里面的条目，取消返回 null
+Future<List<VaultEntry>?> showImportPasswordSheet(
   BuildContext context, {
-  required PasswordSealed sealed,
-  required String fileName,
+  required String title,
+  required String message,
+  required Future<List<VaultEntry>> Function(String password) open,
 }) => showAppSheet<List<VaultEntry>>(
   context,
-  builder: (context) => _PasswordSheet(sealed: sealed, fileName: fileName),
+  builder: (context) =>
+      _PasswordSheet(title: title, message: message, open: open),
 );
+
+/// 弹出「粘贴要导入的文字」。返回粘贴的文字，取消返回 null
+Future<String?> showPasteImportSheet(BuildContext context) =>
+    showAppSheet<String>(context, builder: (context) => const _PasteSheet());
 
 /// 弹出导入预览：新加几条、补上验证码几条、跳过几条。点「导入」返回 true
 Future<bool> showImportPreviewSheet(
@@ -76,16 +88,24 @@ class _Note extends StatelessWidget {
   }
 }
 
-class _ExportSheet extends ConsumerStatefulWidget {
-  const _ExportSheet({required this.data});
+class _ExportSheet extends StatefulWidget {
+  const _ExportSheet({
+    required this.title,
+    required this.message,
+    required this.count,
+    required this.encrypt,
+  });
 
-  final VaultData data;
+  final String title;
+  final String message;
+  final int count;
+  final Future<List<int>> Function(String password) encrypt;
 
   @override
-  ConsumerState<_ExportSheet> createState() => _ExportSheetState();
+  State<_ExportSheet> createState() => _ExportSheetState();
 }
 
-class _ExportSheetState extends ConsumerState<_ExportSheet> {
+class _ExportSheetState extends State<_ExportSheet> {
   final _password = TextEditingController();
   final _again = TextEditingController();
   bool _busy = false;
@@ -117,21 +137,17 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
       _busy = true;
       _error = null;
     });
-    final bytes = await MosaicBackup.export(
-      widget.data,
-      password,
-      iterations: ref.read(backupIterationsProvider),
-    );
+    final bytes = await widget.encrypt(password);
     if (mounted) Navigator.of(context).pop(Uint8List.fromList(bytes));
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final count = widget.data.active.length;
+    final count = widget.count;
     return AppSheetBody(
-      title: l10n.authenticator_exportBackup,
-      message: l10n.authenticator_exportBackupMessage(count),
+      title: widget.title,
+      message: widget.message,
       scrollable: true,
       actions: [
         AppButton(
@@ -183,10 +199,15 @@ class _ExportSheetState extends ConsumerState<_ExportSheet> {
 }
 
 class _PasswordSheet extends StatefulWidget {
-  const _PasswordSheet({required this.sealed, required this.fileName});
+  const _PasswordSheet({
+    required this.title,
+    required this.message,
+    required this.open,
+  });
 
-  final PasswordSealed sealed;
-  final String fileName;
+  final String title;
+  final String message;
+  final Future<List<VaultEntry>> Function(String password) open;
 
   @override
   State<_PasswordSheet> createState() => _PasswordSheetState();
@@ -195,7 +216,7 @@ class _PasswordSheet extends StatefulWidget {
 class _PasswordSheetState extends State<_PasswordSheet> {
   final _password = TextEditingController();
   bool _busy = false;
-  ImportProblem? _problem;
+  ImportException? _problem;
 
   @override
   void dispose() {
@@ -210,13 +231,13 @@ class _PasswordSheetState extends State<_PasswordSheet> {
       _problem = null;
     });
     try {
-      final entries = await MosaicBackup.open(widget.sealed, _password.text);
+      final entries = await widget.open(_password.text);
       if (mounted) Navigator.of(context).pop(entries);
     } on ImportException catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _problem = e.problem;
+          _problem = e;
         });
       }
     }
@@ -227,8 +248,8 @@ class _PasswordSheetState extends State<_PasswordSheet> {
     final l10n = context.l10n;
     final problem = _problem;
     return AppSheetBody(
-      title: l10n.authenticator_enterBackupPassword,
-      message: l10n.authenticator_enterBackupPasswordMessage(widget.fileName),
+      title: widget.title,
+      message: widget.message,
       scrollable: true,
       actions: [
         AppButton(
@@ -328,10 +349,81 @@ class _PreviewSheet extends StatelessWidget {
   }
 }
 
-/// 导入不了的说明（[ImportProblem]）
-String importProblemMessage(BuildContext context, ImportProblem problem) {
+class _PasteSheet extends StatefulWidget {
+  const _PasteSheet();
+
+  @override
+  State<_PasteSheet> createState() => _PasteSheetState();
+}
+
+class _PasteSheetState extends State<_PasteSheet> {
+  final _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AppSheetBody(
+      title: l10n.authenticator_pasteImport,
+      message: l10n.authenticator_pasteImportMessage,
+      scrollable: true,
+      actions: [
+        AppButton(
+          label: l10n.common_cancel,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        ListenableBuilder(
+          listenable: _text,
+          builder: (context, _) => AppButton(
+            label: l10n.authenticator_next,
+            variant: AppButtonVariant.primary,
+            onPressed: _text.text.trim().isEmpty
+                ? null
+                : () => Navigator.of(context).pop(_text.text),
+          ),
+        ),
+      ],
+      child: AppTextField(
+        controller: _text,
+        placeholder: l10n.authenticator_pastePlaceholder,
+        maxLines: 8,
+        sensitive: true,
+        autofocus: true,
+        keyboardType: TextInputType.multiline,
+      ),
+    );
+  }
+}
+
+/// 导入不了的说明（[ImportException]）：哪一行、哪一个不对时带上第几行和原因
+String importProblemMessage(BuildContext context, ImportException e) {
   final l10n = context.l10n;
-  return switch (problem) {
+  String reason() => switch ((e.lineProblem, e.otpProblem)) {
+    (ImportLineProblem.csvColumns, _) => l10n.authenticator_importCsvColumns,
+    (ImportLineProblem.csvQuote, _) => l10n.authenticator_importCsvQuote,
+    (ImportLineProblem.notTotp, _) => l10n.authenticator_importNotTotp,
+    (ImportLineProblem.notAccount, _) => l10n.authenticator_importNotAccount,
+    (null, final p?) => otpProblemText(context, p),
+    (null, null) => l10n.authenticator_importDamaged,
+  };
+  return switch (e.problem) {
+    ImportProblem.badLine => l10n.authenticator_importBadLine(
+      e.position ?? 0,
+      reason(),
+    ),
+    ImportProblem.badAccount => l10n.authenticator_importBadAccount(
+      e.position ?? 0,
+      reason(),
+    ),
+    ImportProblem.empty => l10n.authenticator_importEmpty,
+    ImportProblem.tooMany => l10n.authenticator_importTooMany(
+      QuietKey.maxAccounts,
+    ),
     ImportProblem.notRecognized => l10n.authenticator_importNotRecognized,
     ImportProblem.tooLarge => l10n.authenticator_importTooLarge,
     ImportProblem.unreadable => l10n.authenticator_importUnreadable,

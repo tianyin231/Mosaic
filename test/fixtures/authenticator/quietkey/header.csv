@@ -1,0 +1,3 @@
+issuer,account,secret,algorithm,digits,period,group
+GitHub,me@example.com,JBSWY3DPEHPK3PXP,SHA1,6,30,工作
+"Quoted, Inc","say ""hi""",GEZDGNBVGY3TQOJQ,sha-256,8,60,

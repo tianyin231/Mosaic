@@ -65,6 +65,7 @@ class VaultHarness {
         backupFilesProvider.overrideWithValue(files),
         // 60 万次 PBKDF2 在测试里要算好几秒
         backupIterationsProvider.overrideWithValue(vaultTestIterations),
+        quietKeyIterationsProvider.overrideWithValue(vaultTestIterations),
         ...overrides,
       ],
     );
@@ -102,6 +103,9 @@ class FakeBackupFiles implements BackupFiles {
   /// 存过的：（文件名，内容）
   final List<(String, Uint8List)> saved = [];
 
+  /// 存过的文件类型（和 [saved] 一一对应）
+  final List<String> savedTypes = [];
+
   /// 设成 true 时假装用户在另存为里点了取消
   bool cancelSave = false;
 
@@ -120,9 +124,11 @@ class FakeBackupFiles implements BackupFiles {
     required String title,
     required String fileName,
     required Uint8List bytes,
+    String mimeType = 'application/json',
   }) async {
     if (cancelSave) return false;
     saved.add((fileName, bytes));
+    savedTypes.add(mimeType);
     return true;
   }
 }

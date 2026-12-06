@@ -1,0 +1,215 @@
+{
+  "password": "quietkey-test 主密码",
+  "encrypted.json": [
+    {
+      "issuer": "GitHub",
+      "account": "me@example.com",
+      "secret": "JBSWY3DPEHPK3PXP",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "group": "工作",
+      "favorite": true
+    },
+    {
+      "issuer": "支付宝",
+      "account": "138 0000 0000",
+      "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "algorithm": "SHA256",
+      "digits": 8,
+      "period": 60,
+      "group": "个人",
+      "favorite": false
+    },
+    {
+      "issuer": "Example: Inc",
+      "account": "a+b@example.com",
+      "secret": "MFRGGZDFMZTWQ2LK",
+      "algorithm": "SHA512",
+      "digits": 6,
+      "period": 30,
+      "group": "个人",
+      "favorite": false
+    },
+    {
+      "issuer": "NoAccount",
+      "account": "",
+      "secret": "ONSWG4TFOQYTEMZU",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "group": "个人",
+      "favorite": false
+    }
+  ],
+  "plain.json": [
+    {
+      "issuer": "GitHub",
+      "account": "me@example.com",
+      "secret": "JBSWY3DPEHPK3PXP",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "group": "工作",
+      "favorite": true
+    },
+    {
+      "issuer": "支付宝",
+      "account": "138 0000 0000",
+      "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "algorithm": "SHA256",
+      "digits": 8,
+      "period": 60,
+      "group": "个人",
+      "favorite": false
+    },
+    {
+      "issuer": "Example: Inc",
+      "account": "a+b@example.com",
+      "secret": "MFRGGZDFMZTWQ2LK",
+      "algorithm": "SHA512",
+      "digits": 6,
+      "period": 30,
+      "group": "个人",
+      "favorite": false
+    },
+    {
+      "issuer": "NoAccount",
+      "account": "",
+      "secret": "ONSWG4TFOQYTEMZU",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "group": "个人",
+      "favorite": false
+    }
+  ],
+  "uris.txt": [
+    {
+      "issuer": "GitHub",
+      "account": "me@example.com",
+      "secret": "JBSWY3DPEHPK3PXP",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "group": "个人",
+      "favorite": false
+    },
+    {
+      "issuer": "支付宝",
+      "account": "138 0000 0000",
+      "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "algorithm": "SHA256",
+      "digits": 8,
+      "period": 60,
+      "group": "个人",
+      "favorite": false
+    },
+    {
+      "issuer": "Example: Inc",
+      "account": "a+b@example.com",
+      "secret": "MFRGGZDFMZTWQ2LK",
+      "algorithm": "SHA512",
+      "digits": 6,
+      "period": 30,
+      "group": "个人",
+      "favorite": false
+    },
+    {
+      "issuer": "NoAccount",
+      "account": "",
+      "secret": "ONSWG4TFOQYTEMZU",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "group": "个人",
+      "favorite": false
+    }
+  ],
+  "secrets.txt": [
+    {
+      "issuer": "新账号 1",
+      "account": "",
+      "secret": "JBSWY3DPEHPK3PXP",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "group": "个人",
+      "favorite": false
+    },
+    {
+      "issuer": "新账号 2",
+      "account": "",
+      "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "group": "个人",
+      "favorite": false
+    },
+    {
+      "issuer": "新账号 3",
+      "account": "",
+      "secret": "MFRGGZDFMZTWQ2LK",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "group": "个人",
+      "favorite": false
+    },
+    {
+      "issuer": "新账号 4",
+      "account": "",
+      "secret": "ONSWG4TFOQYTEMZU",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "group": "个人",
+      "favorite": false
+    }
+  ],
+  "header.csv": [
+    {
+      "issuer": "GitHub",
+      "account": "me@example.com",
+      "secret": "JBSWY3DPEHPK3PXP",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "group": "工作",
+      "favorite": false
+    },
+    {
+      "issuer": "Quoted, Inc",
+      "account": "say \"hi\"",
+      "secret": "GEZDGNBVGY3TQOJQ",
+      "algorithm": "SHA256",
+      "digits": 8,
+      "period": 60,
+      "group": "个人",
+      "favorite": false
+    }
+  ],
+  "plain.csv": [
+    {
+      "issuer": "GitHub",
+      "account": "me@example.com",
+      "secret": "JBSWY3DPEHPK3PXP",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "group": "个人",
+      "favorite": false
+    },
+    {
+      "issuer": "支付宝",
+      "account": "",
+      "secret": "GEZDGNBVGY3TQOJQ",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "group": "个人",
+      "favorite": false
+    }
+  ]
+}

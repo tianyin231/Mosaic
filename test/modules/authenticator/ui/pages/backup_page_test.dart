@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
@@ -8,8 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:logging/logging.dart';
 
 import 'package:mosaic/core/module/module_providers.dart';
+import 'package:mosaic/modules/authenticator/data/backup_files.dart';
 import 'package:mosaic/modules/authenticator/data/vault_store_owner.dart';
 import 'package:mosaic/modules/authenticator/domain/mosaic_backup.dart';
+import 'package:mosaic/modules/authenticator/domain/quietkey.dart';
 import 'package:mosaic/modules/authenticator/domain/totp.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_data.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_entry.dart';
@@ -21,8 +24,12 @@ import '../vault_harness.dart';
 
 const _backupPassword = 'backup-pass 备份';
 
-/// 导入导出页（P6-6a）：导出 Mosaic 加密备份（备份密码输两遍）、导入（输密码 → 预览 → 导入）、
-/// 导入不了的说明；列表顶上的备份提醒
+/// 测试用的验证码密钥（不能进日志）
+const _secretA = 'JBSWY3DPEHPK3PXP';
+const _secretB = 'GEZDGNBVGY3TQOJQ';
+
+/// 导入导出页（P6-6a、6b）：导出 Mosaic 加密备份（备份密码输两遍）、导入（输密码 → 预览 → 导入）、
+/// 导入不了的说明；列表顶上的备份提醒。栖钥：粘贴导入、加密备份导入、导出栖钥加密备份和验证链接
 void main() {
   late VaultHarness h;
   late List<LogRecord> logs;
@@ -41,6 +48,8 @@ void main() {
     for (final r in logs) {
       expect(r.message, isNot(contains(_backupPassword)));
       expect(r.message, isNot(contains('wrong password')));
+      expect(r.message, isNot(contains(_secretA)));
+      expect(r.message, isNot(contains(_secretB)));
     }
   });
 
@@ -82,7 +91,7 @@ void main() {
     await openBackupPage(tester);
     expect(find.text('还没备份过'), findsOneWidget);
 
-    await tapText(tester, '导出…');
+    await tapFinder(tester, find.text('导出…').first);
     expect(find.text('2 条会用这个密码加密（「最近删除」里的不带）。'), findsOneWidget);
     await typeInto(tester, vaultField('备份密码'), 'short');
     await typeInto(tester, vaultField('再输一遍'), 'short');
@@ -103,7 +112,10 @@ void main() {
     final (savedName, bytes) = h.files.saved.single;
     expect(savedName, name);
     final entries = await tester.runAsync(
-      () => MosaicBackup.open(MosaicBackup.fromFile(bytes), _backupPassword),
+      () => MosaicBackup.open(
+        MosaicBackup.recognize(jsonDecode(utf8.decode(bytes)))!,
+        _backupPassword,
+      ),
     );
     expect(entries!.map((e) => e.title), ['Alpha', 'GitHub']);
 
@@ -119,7 +131,7 @@ void main() {
     h.files.cancelSave = true;
     final c = await h.pumpApp(tester, seed: seed);
     await openBackupPage(tester);
-    await tapText(tester, '导出…');
+    await tapFinder(tester, find.text('导出…').first);
     await typeInto(tester, vaultField('备份密码'), _backupPassword);
     await typeInto(tester, vaultField('再输一遍'), _backupPassword);
     await tapText(tester, '导出');
@@ -177,14 +189,14 @@ void main() {
     await tapText(tester, '选择文件…');
     await typeInto(tester, vaultField('备份密码'), _backupPassword);
     await tapText(tester, '打开');
-    await waitFor(tester, find.text('这份备份里的都已经有了，没有要导入的。'));
+    await waitFor(tester, find.text('要导入的都已经有了，没有新的。'));
     await tapText(tester, '知道了');
     expect(find.text('导入预览'), findsNothing);
     expect(vaultData(c).entries, hasLength(2));
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('不认识的文件、更新版本的备份：说明为什么导入不了', (tester) async {
-    h.files.pickNext('notes.txt', utf8.encode('hello'));
+  testWidgets('不认识的文件、更新版本的备份、哪一行不对：说明为什么导入不了', (tester) async {
+    h.files.pickNext('photo.png', [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0xff]);
     await h.pumpApp(tester, seed: seed);
     await openBackupPage(tester);
     await tapText(tester, '选择文件…');
@@ -199,8 +211,183 @@ void main() {
     await tapText(tester, '选择文件…');
     expect(find.textContaining('更新版本的 Mosaic 做的'), findsOneWidget);
     await tapText(tester, '知道了');
+
+    // 读文件出错（没权限……）
+    h.files.next = PickedImportFile(
+      name: 'locked.json',
+      length: 10,
+      read: () async => throw const FileSystemException('denied'),
+    );
+    await tapText(tester, '选择文件…');
+    expect(find.textContaining('读不了这个文件'), findsOneWidget);
+    await tapText(tester, '知道了');
+
+    // 文字文件按栖钥的「一行一个」读：说第几行哪里不对
+    h.files.pickNext('notes.txt', utf8.encode('\nhello'));
+    await tapText(tester, '选择文件…');
+    expect(find.textContaining('第 2 行：'), findsOneWidget);
+    await tapText(tester, '知道了');
     expect(find.text('导入不了'), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  group('栖钥', () {
+    Future<void> paste(WidgetTester tester, String text) async {
+      await tapText(tester, '粘贴…');
+      expect(find.text('下一步'), findsOneWidget);
+      await typeInto(tester, vaultField('otpauth://totp/…'), text);
+      await tapText(tester, '下一步');
+    }
+
+    testWidgets('粘贴验证链接、CSV：预览 → 导入；没写分组的放进「栖钥」', (tester) async {
+      final c = await h.pumpApp(tester, seed: seed);
+      await openBackupPage(tester);
+      await paste(
+        tester,
+        'otpauth://totp/Mail:me%40example.com?secret=$_secretA&issuer=Mail\n'
+        'issuer,account,secret,group\n',
+      );
+      // 第二行是表头（没在第一行），按「服务名称,账号,密钥」读，四格不对
+      await waitFor(tester, find.text('导入不了'));
+      expect(find.text('第 2 行：CSV 每行要是「服务名称,账号,密钥」'), findsOneWidget);
+      await tapText(tester, '知道了');
+
+      await paste(
+        tester,
+        'otpauth://totp/Mail:me%40example.com?secret=$_secretA&issuer=Mail\n'
+        'Bank,me,$_secretB',
+      );
+      await waitFor(tester, find.text('导入预览'));
+      expect(find.text('新加 2 条'), findsOneWidget);
+      await tapText(tester, '导入');
+      expect(find.text('导入了 2 条'), findsOneWidget);
+
+      final added = vaultData(c).entries.where((e) => e.otp != null).toList();
+      expect(added.map((e) => e.title), ['Mail', 'Bank']);
+      expect(added.first.username, 'me@example.com');
+      expect(added.map((e) => e.group), ['栖钥', '栖钥']);
+      expect(added.last.otp, OtpParams(secret: _secretB));
+      await letToastsGo(tester);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+    testWidgets('栖钥加密备份：要栖钥的密码，密码不对留在弹窗里；分组、常用带过来', (tester) async {
+      final bytes = await tester.runAsync(
+        () => QuietKey.exportEncrypted(
+          [
+            testEntry('q', title: 'GitHub').copyWith(
+              otp: OtpParams(secret: _secretA),
+              group: '工作',
+              favorite: true,
+            ),
+          ],
+          _backupPassword,
+          iterations: vaultTestIterations,
+        ),
+      );
+      h.files.pickNext('QuietKey-加密备份-2026-12-01.json', bytes!);
+      final c = await h.pumpApp(tester, seed: seed);
+      await openBackupPage(tester);
+
+      await tapText(tester, '选择文件…');
+      expect(find.text('输入栖钥的密码'), findsOneWidget);
+      expect(find.textContaining('是栖钥加密备份'), findsOneWidget);
+      await typeInto(tester, vaultField('备份密码'), 'wrong password');
+      await tapText(tester, '打开');
+      await waitFor(tester, find.text('备份密码不对，或者文件被改过'));
+
+      await typeInto(tester, vaultField('备份密码'), _backupPassword);
+      await tapText(tester, '打开');
+      await waitFor(tester, find.text('导入预览'));
+      // 已经有一个叫 GitHub、没有验证码的：补上，不新加
+      expect(find.text('给 1 条已有的补上验证码'), findsOneWidget);
+      await tapText(tester, '导入');
+      expect(vaultData(c).byId('g')!.otp, OtpParams(secret: _secretA));
+      expect(vaultData(c).entries, hasLength(2));
+      await letToastsGo(tester);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+    testWidgets('导出栖钥加密备份：只带有验证码的；不算备份过', (tester) async {
+      final c = await h.pumpApp(
+        tester,
+        seed: VaultData(
+          entries: [
+            ...seed.entries,
+            testEntry('m', title: 'Mail').copyWith(
+              otp: OtpParams(secret: _secretA),
+              password: 'login-pw',
+            ),
+          ],
+        ),
+      );
+      await openBackupPage(tester);
+      expect(find.textContaining('有验证码的 1 条'), findsNWidgets(2));
+
+      await tapFinder(tester, find.text('导出…').at(1));
+      expect(find.text('栖钥加密备份'), findsWidgets);
+      await typeInto(tester, vaultField('备份密码'), _backupPassword);
+      await typeInto(tester, vaultField('再输一遍'), _backupPassword);
+      await tapText(tester, '导出');
+      final name = 'Mosaic 栖钥加密备份 ${today()}.json';
+      await waitFor(tester, find.text('已导出：$name'));
+
+      final (savedName, bytes) = h.files.saved.single;
+      expect(savedName, name);
+      final json = jsonDecode(utf8.decode(bytes)) as Map<String, Object?>;
+      expect(json['format'], 'quietkey');
+      final accounts = await tester.runAsync(
+        () => QuietKey.open(QuietKey.recognize(json)!, _backupPassword),
+      );
+      expect(accounts!.map((a) => a.title), ['Mail']);
+      expect(utf8.decode(bytes), isNot(contains('login-pw')));
+      // 栖钥的不带密码，不算备份
+      expect(find.text('还没备份过'), findsOneWidget);
+      expect(setting(c, AuthenticatorSettingKeys.lastBackupAt), isNull);
+      await letToastsGo(tester);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+    testWidgets('导出验证链接：先提醒没有加密；取消不存，仍然导出存成 txt', (tester) async {
+      await h.pumpApp(
+        tester,
+        seed: VaultData(
+          entries: [
+            ...seed.entries,
+            testEntry(
+              'm',
+              title: 'Mail',
+            ).copyWith(otp: OtpParams(secret: _secretA)),
+          ],
+        ),
+      );
+      await openBackupPage(tester);
+      await tapFinder(tester, find.text('导出…').at(2));
+      expect(find.text('导出没有加密的验证链接？'), findsOneWidget);
+      await tapText(tester, '取消');
+      expect(h.files.saved, isEmpty);
+
+      await tapFinder(tester, find.text('导出…').at(2));
+      await tapText(tester, '仍然导出');
+      final name = 'Mosaic 验证链接 ${today()}.txt';
+      await waitFor(tester, find.text('已导出：$name'));
+      final (savedName, bytes) = h.files.saved.single;
+      expect(savedName, name);
+      expect(h.files.savedTypes.single, 'text/plain');
+      expect(
+        utf8.decode(bytes),
+        'otpauth://totp/Mail:?secret=$_secretA&issuer=Mail'
+        '&algorithm=SHA1&digits=6&period=30\n',
+      );
+      await letToastsGo(tester);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+    testWidgets('没有验证码的条目：两个导出都点不了', (tester) async {
+      await h.pumpApp(tester, seed: seed);
+      await openBackupPage(tester);
+      expect(find.textContaining('有验证码的 0 条'), findsNWidgets(2));
+      await tapFinder(tester, find.text('导出…').at(1));
+      await tapFinder(tester, find.text('导出…').at(2));
+      expect(find.text('再输一遍'), findsNothing);
+      expect(find.text('导出没有加密的验证链接？'), findsNothing);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+  });
 
   testWidgets('列表顶上的备份提醒：以后再说就收起；去备份打开导入导出页', (tester) async {
     final c = await h.pumpApp(tester, seed: seed);

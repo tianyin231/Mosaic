@@ -1,0 +1,44 @@
+{
+  "accounts": [
+    {
+      "issuer": "GitHub",
+      "account": "me@example.com",
+      "secret": "JBSWY3DPEHPK3PXP",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "group": "工作",
+      "favorite": true
+    },
+    {
+      "issuer": "支付宝",
+      "account": "138 0000 0000",
+      "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "algorithm": "SHA256",
+      "digits": 8,
+      "period": 60,
+      "group": "个人",
+      "favorite": false
+    },
+    {
+      "issuer": "Example: Inc",
+      "account": "a+b@example.com",
+      "secret": "MFRGGZDFMZTWQ2LK",
+      "algorithm": "SHA512",
+      "digits": 6,
+      "period": 30,
+      "group": "个人",
+      "favorite": false
+    },
+    {
+      "issuer": "NoAccount",
+      "account": "",
+      "secret": "ONSWG4TFOQYTEMZU",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "group": "个人",
+      "favorite": false
+    }
+  ]
+}

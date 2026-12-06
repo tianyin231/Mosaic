@@ -72,6 +72,10 @@ abstract final class AppIcons {
   static const IconData checkCircle = IconData(0xe184, fontFamily: _regular);
   static const IconData checkCircleFill = IconData(0xe184, fontFamily: _fill);
 
+  /// clipboard-text
+  static const IconData clipboardText = IconData(0xe198, fontFamily: _regular);
+  static const IconData clipboardTextFill = IconData(0xe198, fontFamily: _fill);
+
   /// clock-counter-clockwise
   static const IconData clockCounterClockwise = IconData(
     0xe1a0,

@@ -58,22 +58,6 @@ abstract final class MosaicBackup {
     }
   }
 
-  /// 读选好的文件：是 Mosaic 加密备份就返回它（还没解开）；不是 JSON、不是这个格式抛
-  /// [ImportException]（[ImportProblem.notRecognized]）。P6-6b 加了栖钥等格式后改成先认格式再分派
-  static PasswordSealed fromFile(List<int> bytes) {
-    if (bytes.length > maxImportFileBytes) {
-      throw const ImportException(ImportProblem.tooLarge);
-    }
-    final Object? json;
-    try {
-      json = jsonDecode(utf8.decode(bytes));
-    } on FormatException {
-      throw const ImportException(ImportProblem.notRecognized);
-    }
-    return recognize(json) ??
-        (throw const ImportException(ImportProblem.notRecognized));
-  }
-
   /// 用 [password] 解开，返回里面没删的条目。密码不对（或者文件被改过）、内容不对、
   /// 更新版本的 Mosaic 做的，都抛 [ImportException]
   static Future<List<VaultEntry>> open(

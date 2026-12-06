@@ -3,11 +3,21 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mosaic/core/services/secure/password_seal.dart';
+import 'package:mosaic/modules/authenticator/domain/import_formats.dart';
 import 'package:mosaic/modules/authenticator/domain/mosaic_backup.dart';
 import 'package:mosaic/modules/authenticator/domain/totp.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_data.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_entry.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_import.dart';
+
+final _context = ImportContext(
+  newId: () => 'new-id',
+  now: DateTime.utc(2026, 12, 5),
+  newName: (n) => n == null ? '新账号' : '新账号 $n',
+);
+
+PasswordSealed _sealed(List<int> bytes) =>
+    MosaicBackup.recognize(jsonDecode(utf8.decode(bytes)))!;
 
 /// Mosaic 加密备份（模块说明 5.3）：导出、认格式、解开；各种导入不了的情况
 void main() {
@@ -60,9 +70,7 @@ void main() {
 
     // 解开的原文里就没有「最近删除」的（不是导入时才筛掉）
     final plain = jsonDecode(
-      utf8.decode(
-        await openWithPassword(MosaicBackup.fromFile(bytes), password),
-      ),
+      utf8.decode(await openWithPassword(_sealed(bytes), password)),
     ) as Map<String, Object?>;
     expect(plain['schema'], currentVaultSchema);
     expect(
@@ -70,10 +78,7 @@ void main() {
       ['a', 'b'],
     );
 
-    final entries = await MosaicBackup.open(
-      MosaicBackup.fromFile(bytes),
-      password,
-    );
+    final entries = await MosaicBackup.open(_sealed(bytes), password);
     expect(entries.map((e) => e.toJson()), [
       data.byId('a')!.toJson(),
       data.byId('b')!.toJson(),
@@ -86,7 +91,7 @@ void main() {
       password,
       iterations: iterations,
     );
-    final sealed = MosaicBackup.fromFile(bytes);
+    final sealed = _sealed(bytes);
     expect(
       await problemOf(() => MosaicBackup.open(sealed, 'wrong password')),
       ImportProblem.wrongPassword,
@@ -96,50 +101,47 @@ void main() {
     final cipher = base64.decode(json['data']! as String);
     cipher[0] ^= 1;
     json['data'] = base64.encode(cipher);
-    final tampered = MosaicBackup.fromFile(utf8.encode(jsonEncode(json)));
+    final tampered = _sealed(utf8.encode(jsonEncode(json)));
     expect(
       await problemOf(() => MosaicBackup.open(tampered, password)),
       ImportProblem.wrongPassword,
     );
   });
 
-  test('认格式：不是 JSON、别的格式、版本不对、字段坏了、太大', () async {
+  test('认格式：Mosaic 备份认得出；别的 JSON、版本不对、字段坏了、太大', () async {
     ImportProblem fromFile(Object content) {
       final bytes = content is String
           ? utf8.encode(content)
           : utf8.encode(jsonEncode(content));
       try {
-        MosaicBackup.fromFile(bytes);
+        detectImportFile(bytes, _context);
       } on ImportException catch (e) {
         return e.problem;
       }
       fail('应该认不出');
     }
 
-    final good = jsonDecode(
-      utf8.decode(
-        await MosaicBackup.export(data, password, iterations: iterations),
-      ),
-    ) as Map<String, Object?>;
+    final goodBytes = await MosaicBackup.export(
+      data,
+      password,
+      iterations: iterations,
+    );
+    final detected = detectImportFile(goodBytes, _context);
+    expect(detected, isA<SealedImport>());
+    expect(detected.source, ImportSource.mosaicBackup);
+    final good = jsonDecode(utf8.decode(goodBytes)) as Map<String, Object?>;
 
-    expect(fromFile('not json'), ImportProblem.notRecognized);
-    expect(fromFile([1, 2, 3]), ImportProblem.notRecognized);
+    expect(fromFile('{not json'), ImportProblem.notRecognized);
     expect(
-      fromFile({...good, 'format': 'quietkey'}),
+      fromFile({...good, 'format': 'something-else'}),
       ImportProblem.notRecognized,
     );
     expect(fromFile({...good, 'version': 2}), ImportProblem.unknownVersion);
     expect(fromFile({...good}..remove('salt')), ImportProblem.damaged);
     expect(fromFile({...good, 'iv': 'not base64!'}), ImportProblem.damaged);
     expect(
-      () => MosaicBackup.fromFile(List.filled(maxImportFileBytes + 1, 32)),
-      throwsA(
-        isA<ImportException>().having(
-          (e) => e.problem,
-          'problem',
-          ImportProblem.tooLarge,
-        ),
-      ),
+      fromFile(String.fromCharCodes(List.filled(maxImportFileBytes + 1, 32))),
+      ImportProblem.tooLarge,
     );
   });
 

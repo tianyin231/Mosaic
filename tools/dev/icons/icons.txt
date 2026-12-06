@@ -30,6 +30,7 @@ pencil-simple
 share-network
 download-simple
 arrows-down-up
+clipboard-text
 upload-simple
 arrow-left
 arrow-clockwise

@@ -1,3 +1,4 @@
+import 'package:mosaic/modules/authenticator/domain/otp_problem.dart';
 import 'package:mosaic/modules/authenticator/domain/totp.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_data.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_entry.dart';
@@ -7,8 +8,20 @@ const int maxImportFileBytes = 10 * 1024 * 1024;
 
 /// 导入不了的原因（界面上各有说明）。**不带文件内容**，可以放心记日志
 enum ImportProblem {
-  /// 不认识这个文件（P6-6a 只认 Mosaic 加密备份）
+  /// 不认识这个文件（不是文字、不是认识的 JSON）
   notRecognized,
+
+  /// 是空的
+  empty,
+
+  /// 一次超过 5000 个（和栖钥一样）
+  tooMany,
+
+  /// 一行一个的文字里，第 [ImportException.position] 行不对
+  badLine,
+
+  /// JSON 的账号数组里，第 [ImportException.position] 个不对
+  badAccount,
 
   /// 超过 [maxImportFileBytes]
   tooLarge,
@@ -30,12 +43,45 @@ enum ImportProblem {
 }
 
 class ImportException implements Exception {
-  const ImportException(this.problem);
+  const ImportException(
+    this.problem, {
+    this.position,
+    this.lineProblem,
+    this.otpProblem,
+  });
 
   final ImportProblem problem;
 
+  /// [ImportProblem.badLine]：第几行（文件里真正的行号）；[ImportProblem.badAccount]：第几个
+  final int? position;
+
+  /// 那一行哪里不对（和 [otpProblem] 只有一个）
+  final ImportLineProblem? lineProblem;
+
+  /// 那一行的验证码设置哪里不对
+  final OtpProblem? otpProblem;
+
   @override
-  String toString() => 'ImportException(${problem.name})';
+  String toString() =>
+      'ImportException(${problem.name}'
+      '${position == null ? '' : ' #$position'}'
+      '${lineProblem == null ? '' : ' ${lineProblem!.name}'}'
+      '${otpProblem == null ? '' : ' ${otpProblem!.name}'})';
+}
+
+/// 一行（一个账号）哪里不对；验证码设置本身的问题用 [OtpProblem]
+enum ImportLineProblem {
+  /// 没有表头的 CSV，每行要是「服务名称,账号,密钥」三格
+  csvColumns,
+
+  /// CSV 的双引号没配对
+  csvQuote,
+
+  /// 不是基于时间的验证码（HOTP 等）
+  notTotp,
+
+  /// JSON 里这一项不是账号（不是对象）
+  notAccount,
 }
 
 /// 为什么跳过
