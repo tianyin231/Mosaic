@@ -57,6 +57,10 @@ abstract final class AppLayout {
   /// 阅读类页面的内容最大宽度
   static const double readableMaxWidth = 720;
 
+  /// 列表 + 详情两栏（密码，P6-4b）：页面至少这么宽时分两栏，左边列表这么宽；再窄就只有列表，点进去推入详情
+  static const double twoPaneMinWidth = 760;
+  static const double listPaneWidth = 340;
+
   /// 宽屏上居中弹窗的最大宽度
   static const double dialogMaxWidth = 480;
 

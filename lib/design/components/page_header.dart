@@ -16,6 +16,7 @@ class AppPageHeader extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.actions = const [],
+    this.showBack = true,
   });
 
   final String title;
@@ -23,6 +24,9 @@ class AppPageHeader extends StatelessWidget {
 
   /// 标题右边的按钮，从左到右排
   final List<Widget> actions;
+
+  /// 为 false 时不放返回按钮（比如两栏右边的详情：它不是推进来的页面，返回会把整个模块关掉）
+  final bool showBack;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +37,7 @@ class AppPageHeader extends StatelessWidget {
       children: [
         Row(
           children: [
-            if (navigator.canPop()) ...[
+            if (showBack && navigator.canPop()) ...[
               AppIconButton(
                 icon: AppIcons.caretLeft,
                 tooltip: context.l10n.common_back,

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:mosaic/design/components/context_menu.dart';
 import 'package:mosaic/design/components/list_tile.dart';
@@ -17,17 +16,26 @@ import 'package:mosaic/modules/authenticator/domain/totp.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_entry.dart';
 import 'package:mosaic/modules/authenticator/ui/controllers/otp_now.dart';
 import 'package:mosaic/modules/authenticator/ui/vault_actions.dart';
-import 'package:mosaic/modules/authenticator/ui/vault_routes.dart';
 import 'package:mosaic/modules/authenticator/ui/vault_texts.dart';
 import 'package:mosaic/modules/authenticator/ui/widgets/entry_avatar.dart';
 import 'package:mosaic/modules/authenticator/ui/widgets/otp_code.dart';
 
 /// 列表里的一条：头像、名字、用户名（没有时是分组）；有验证码的右边直接显示，点一下复制。
-/// 点整行打开条目；右键（手机长按）有复制、常用、删除。
+/// 点整行打开条目（[onOpen]：窄的时候推入条目页，宽屏两栏时在右边显示）；
+/// 右键（手机长按）有复制、常用、删除。
 class EntryRow extends ConsumerWidget {
-  const EntryRow({super.key, required this.entry});
+  const EntryRow({
+    super.key,
+    required this.entry,
+    required this.onOpen,
+    this.selected = false,
+  });
 
   final VaultEntry entry;
+  final VoidCallback onOpen;
+
+  /// 宽屏两栏时，右边显示的就是这一条
+  final bool selected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -98,7 +106,8 @@ class EntryRow extends ConsumerWidget {
         trailing: otp == null
             ? (e.favorite ? const _FavoriteMark() : null)
             : _CopyCode(otp: otp, onCopy: () => _copyCode(context, ref, otp)),
-        onTap: () => unawaited(context.push(VaultRoutes.entry(e.id))),
+        selected: selected,
+        onTap: onOpen,
       ),
     );
   }

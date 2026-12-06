@@ -17,10 +17,14 @@ import 'vault_harness.dart';
 const _secret = 'JBSWY3DPEHPK3PXP';
 const _password = 'hunter2-密码';
 
+// 1280 宽时是两栏（pages/vault_page_test.dart）；这里测窄窗口：点了推入条目页
+const _narrow = Size(700, 900);
+
 String _codeNow() =>
     formatOtpCode(totpCode(OtpParams(secret: _secret), vaultTestNow));
 
 /// 密码模块的界面（P6-4a）：新建（粘贴验证链接）、详情、复制、编辑、删除和恢复、打不开时重新开始。
+/// 电脑上窄窗口（一栏）的样子；宽屏两栏见 pages/vault_page_test.dart。
 void main() {
   late VaultHarness h;
   late List<LogRecord> logs;
@@ -44,7 +48,7 @@ void main() {
   });
 
   testWidgets('新建：粘贴验证链接自动填名称、用户名；存好后是详情，验证码和复制', (tester) async {
-    final container = await h.pumpApp(tester);
+    final container = await h.pumpApp(tester, size: _narrow);
     expect(find.text('还没有密码'), findsOneWidget);
     await tapText(tester, '新建');
     expect(find.text('新建密码'), findsOneWidget);
@@ -92,7 +96,7 @@ void main() {
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('新建：什么都没填不能存；验证码不对时说哪里不对、不存', (tester) async {
-    final container = await h.pumpApp(tester);
+    final container = await h.pumpApp(tester, size: _narrow);
     await tapText(tester, '新建');
     await tapText(tester, '完成'); // 不能点
     expect(find.text('新建密码'), findsOneWidget);
@@ -152,6 +156,7 @@ void main() {
   testWidgets('编辑：补一个自定义字段；改了又取消会问「放弃修改？」', (tester) async {
     final container = await h.pumpApp(
       tester,
+      size: _narrow,
       seed: VaultData(entries: [testEntry('a', title: 'Email')]),
     );
     await tapText(tester, 'Email');
@@ -183,6 +188,7 @@ void main() {
   testWidgets('删除进「最近删除」，能恢复、彻底删除', (tester) async {
     final container = await h.pumpApp(
       tester,
+      size: _narrow,
       seed: VaultData(
         entries: [
           testEntry('a', title: 'Alpha'),

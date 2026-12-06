@@ -1158,6 +1158,7 @@
     }
   },
   "authenticator_searchAllGroups": "搜全部",
+  "authenticator_noSelection": "选一条看看",
   "authenticator_groupFilter": "按分组筛选",
   "authenticator_allGroups": "全部",
   "authenticator_ungrouped": "未分组",

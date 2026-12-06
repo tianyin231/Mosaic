@@ -27,11 +27,15 @@ class EntryDetail extends ConsumerStatefulWidget {
     required this.entry,
     required this.onEdit,
     required this.onDelete,
+    this.showBack = true,
   });
 
   final VaultEntry entry;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+
+  /// 宽屏两栏的右边是 false：不放返回按钮
+  final bool showBack;
 
   @override
   ConsumerState<EntryDetail> createState() => _EntryDetailState();
@@ -98,6 +102,7 @@ class _EntryDetailState extends ConsumerState<EntryDetail> {
       header: AppPageHeader(
         title: entryTitle(context, e),
         subtitle: e.group.isEmpty ? null : e.group,
+        showBack: widget.showBack,
         actions: [
           AppIconButton(
             icon: AppIcons.star,
