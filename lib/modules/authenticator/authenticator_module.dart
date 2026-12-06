@@ -12,10 +12,11 @@ import 'package:mosaic/modules/authenticator/ui/pages/entry_page.dart';
 import 'package:mosaic/modules/authenticator/ui/pages/new_entry_page.dart';
 import 'package:mosaic/modules/authenticator/ui/pages/trash_page.dart';
 import 'package:mosaic/modules/authenticator/ui/pages/vault_page.dart';
+import 'package:mosaic/modules/authenticator/ui/widgets/authenticator_settings_section.dart';
 
 /// 密码模块（密码 + 两步验证码，docs/modules/authenticator.md，ADR-0021）。界面上叫「密码」。
 ///
-/// P6-3 保险库（[vaultStore]）；P6-4a 列表、详情、编辑、最近删除。
+/// P6-3 保险库（[vaultStore]）；P6-4 列表、详情、编辑、最近删除、生成器、两栏；P6-5 安全的复制。
 /// id `authenticator` 是正式的，以后不改（原来叫「验证器」，Phase 6 扩成了密码 + 验证码）。
 class AuthenticatorModule extends AppModule implements VaultStoreOwner {
   /// [keyStore] 只在测试里传（测试环境没有系统安全存储），平时用系统的。
@@ -81,6 +82,11 @@ class AuthenticatorModule extends AppModule implements VaultStoreOwner {
       ],
     ),
   ];
+
+  /// 复制后多久清空剪贴板（P6-5）；App 锁到 P6-9 再加
+  @override
+  Widget? buildSettingsSection(BuildContext context) =>
+      const AuthenticatorSettingsSection();
 }
 
 class _Runtime {

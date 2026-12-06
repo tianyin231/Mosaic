@@ -6,12 +6,13 @@
 ## 当前状态
 
 - **当前阶段：** Phase 6 · 密码与验证码（2FA），**提前到 Phase 5 之前做**（2026-12-04 用户决定，ADR-0021）。Phase 4 的任务都做完了，阶段验收和 tag `phase-4` 用户说「以后再说」
-- **P6-4 做完了**（2026-12-05 用户在 Windows、手机上试完 P6-4b 和「输入框点一下就能打字」：「都没问题」）。下一步 **P6-5**（安全的复制：不进剪贴板历史和云剪贴板，到时间自动清空）
-- **会话状态：** 2026-12-05 做完 P6-4b（生成器 `fa97421`、分组筛选 `55970b4`、两栏 `add9752`），用户确认。没有做到一半的代码
+- **P6-5 做完了，等用户在 Windows、手机上试**（2026-12-05）：安全的复制（不进剪贴板历史和云剪贴板，到时间只清自己复制的那条；设置里选 30 秒 / 1 分钟 / 不清空）。**原生代码（Windows C++、安卓 Kotlin）AI 端编译不了，第一次编译可能报错**。试的步骤见会话日志「P6-5」。用户确认后勾掉 ROADMAP 的 P6-5，下一步 **P6-6**（导入导出）
+- **会话状态：** 2026-12-05 P6-4 用户确认（「都没问题」）；接着做完 P6-5，一次提交。没有做到一半的代码
 - **工作区：** 只有一个没提交的文件 `docs/plugins/examples/notes.zip`，是用户测试时压的，**不要提交、不要删**（用户自己处理）
 - **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境和 Windows 都已安装）
 - **用户现在怎么用：** Windows 上是安装包装的「Mosaic」，手机上是正式版「Mosaic」（版本 0.2.0+2）；开发时 `flutter run` 出来的是另一个「Mosaic Dev」，数据分开。发新版本：改版本号（`pubspec.yaml` 和 `lib/core/app_info.dart`，`+` 后面的编号要变大）→ 用户跑 `tools/release/` 下的脚本（docs/RELEASE.md、ADR-0012）
 - **最近一次验证：**
+  - 2026-12-05 P6-5：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 901/901）；Dart 这一层临时改坏五处，测试都会红。Windows 的 C++ 用 Windows 那边留下的 Flutter 头文件（`windows/flutter/ephemeral/`）+ 自己写的 Windows 函数替身做过语法检查；**安卓 Kotlin 完全没编译过**。还没在 Windows、手机上试
   - 2026-12-05 P6-4b：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 888/888）；生成器、分组筛选、两栏各自临时改坏关键的几处，测试都会红。用户照会话日志的步骤在 Windows、手机上试完：「都没问题」（没有逐项反馈）
   - 2026-12-04 修输入框要点两下：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 859/859）；新加的测试在改回旧写法时会红。2026-12-05 用户在 Windows、手机上试了：「都没问题」
   - 2026-12-04 P6-4a：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 857/857）；临时改坏「搜索不搜密码」测试会红。用户在 Windows 和手机上试完：「其他没问题」，只报了输入框要点两下（老问题，记进已知问题）
@@ -28,6 +29,7 @@
 ## 待用户决定 / 确认
 
 - 已经定下来的（理由在 ADR 里）：密码模块做成原生、Phase 6 提前、硬盘加密、App 锁做成开关默认关、界面叫「密码」、和栖钥双向兼容（ADR-0021，2026-12-04）；加密用 cryptography + crypto、安全存储用 flutter_secure_storage（ADR-0022，2026-12-04）；一切皆插件、路线图调整（ADR-0014）；JS 引擎换 jsf（ADR-0015）；zip 用 archive、卸载默认保留数据（ADR-0016）；P4-4 分三步、先定时器和剪贴板（ADR-0017）；文件只读亲手选的、图片只能显示（ADR-0018）；P4-4c 先做通知；通知用 flutter_local_notifications、安卓用装上就有的精确闹钟 USE_EXACT_ALARM（ADR-0019）；插件放声音：网址 + 选的文件、和音乐一次只放一个（ADR-0020）；P4-6 插件目录挪到想法池（2026-12-02）
+- [ ] 在 Windows 和手机上试 P6-5（步骤见会话日志「P6-5」），**先看能不能编译过**
 - [ ] （以后）Phase 4 阶段验收（照 `all-in-one.md` 写一个插件，电脑和手机上导入）和 tag `phase-4`：用户 2026-12-04 说以后再说
 - [ ] （可选）测安卓的冷启动和内存：手机连上电脑、屏幕亮着，再跑一次 `tools/perf/measure-baseline.ps1`（2026-12-02 只测了 Windows 和 APK 体积）
 - [ ] （可选）发新版本（现在装的 0.2.0+2 没有文件模块、没有插件系统）。**发之前要在正式版上试一遍脚本插件**（安卓正式版有代码压缩，没试过）；正式版现在要加 `--no-tree-shake-icons`，用 `tools/release/` 的脚本就行
@@ -79,7 +81,11 @@
 
 ### 密码（Phase 6）
 
-- **复制现在用的是普通剪贴板**（`entryClipboardProvider`）：会进 Windows 的剪贴板历史（Win+V）、云剪贴板，安卓的剪贴板预览会显示内容，也不会自动清空。P6-5 换成安全复制
+- 安全的复制（P6-5，ADR-0023）：
+  - 安卓上一直待在别的 App 里，密码会留在剪贴板里，直到回到 Mosaic 才清（用户选的）；这期间 App 被系统杀掉或被划掉就不清了（安卓 13 起系统一小时后自己清）
+  - 安卓 12 及以下没有系统的「敏感内容」，只有认这个标记的输入法（Gboard 等）会跳过
+  - Windows 上不认这几个标记的剪贴板软件还是看得到
+  - 原生代码在 AI 端编译不了，只能靠用户在 Windows、手机上试
 - 两栏（P6-4b）：
   - 列表不能用键盘上下键换一条（要用鼠标点，或者 Tab 过去按回车）
   - 「新建」在两栏里还是整页表单（存好后回到两栏）；以后可以考虑在右边新建
@@ -89,7 +95,7 @@
   - 新建、编辑的表单里，「编辑」打开后焦点放在表单上（不在哪个输入框里），要打字得先点一下输入框（和以前一样）
 - 密码生成器（P6-4b）：符号只有 `!@#$%^&*-_=+?` 这几个，不能自己加减；没有强度提示（想法池）
 - 填分组时没有「选已有的分组」：手打的「工作」和「工作 」会算一个（去掉空格），但打错字就成了新分组。以后可以在分组输入框下面列出已有的分组点选
-- 设置分区（复制后多久清空、App 锁）还没有，分别跟着 P6-5、P6-9 做。生成器的默认值不放设置页：生成器自己记住上次用的（P6-4b 定的）
+- 设置分区现在只有「复制后清空剪贴板」（P6-5）；App 锁跟着 P6-9 加。生成器的默认值不放设置页：生成器自己记住上次用的（P6-4b 定的）
 - 拼音搜索：多音字只认一个读音（`core/utils/pinyin.dart`），「工商银行」用 `gsyh` 搜不到（「行」当成 xing），`gsyx` 才行；用汉字或者名称里别的字搜没问题。音乐、文件的排序和搜索也一样
 - 列表里的验证码每秒刷新是整行重画（只有看得见的行），1000 条时流畅不流畅还没测（模块说明第 8 节）
 - 钥匙丢了（重装 Windows、清除 App 数据、卸载）保险库就打不开，只能靠加密备份恢复（备份是 P6-6）。P6-6 之前别往里存真东西
@@ -188,6 +194,27 @@
 - 下一步：
 -->
 
+### 2026-12-05 · P6-5 · 安全的复制（等用户试）
+
+- 用户确认 P6-4b 和上次的输入框修复（「都没问题」），勾掉 P6-4
+- **用户选的**：安卓上到时间时 Mosaic 在后台（安卓 10 起后台读不到剪贴板，判断不了还是不是自己那条），**回到 Mosaic 时再查再清**，不要「到时间不管是谁的都清」
+- **做了**：
+  - `core/platform/secure_clipboard.dart`：`SecureClipboard`（通道 `mosaic/secure_clipboard`）；计时在 Dart 里，到时间把记号交回原生，对得上才清；再复制一次时上一次的清除取消。别的系统（Linux）用普通剪贴板，到时间读一下还是它才清
+  - Windows `windows/runner/secure_clipboard.cpp`：复制时加上 `ExcludeClipboardContentFromMonitorProcessing`、`CanIncludeInClipboardHistory = 0`、`CanUploadToCloudClipboard = 0`，不进 Win+V 历史、不同步到云剪贴板；比剪贴板的改动编号判断是不是自己那条（不读内容）；关掉 App 时还没到点的也清
+  - 安卓 `SecureClipboard.kt` + `MainActivity`：标成敏感内容（`IS_SENSITIVE`），剪贴板描述里放随机记号；有窗口焦点才查、才清，没有就等拿回焦点
+  - 密码模块：复制都经过它，提示「已复制密码，30 秒后清空」，复制不上提示「没复制上，再试一次」；设置页多了「密码」分区：复制后清空剪贴板（30 秒 / 1 分钟 / 不清空，存在 `authenticator.copyClearSeconds`）
+  - ADR-0023；AGENTS.md 加了两条坑（testWidgets 里没 mock 的通道会一直等；安卓原生通道接在 `configureFlutterEngine`）
+- **没验证到的**：原生代码 AI 端编译不了。C++ 借 Windows 那边留下的 Flutter 头文件做了语法检查；Kotlin 没编译过
+- 测试：新增 13 个（安全剪贴板 8、复制 4（含读设置的规则）、设置分区 1），全部 901 个通过
+- **请用户试**（这次改了原生代码，Windows 上 `flutter run -d windows` 会重新编译 C++；手机上 `flutter run` 会重新编译 Kotlin。不用 `pub get`）：
+  1. **先看编译**：Windows、手机各编一次，报错就把红字发给我
+  2. **Windows 剪贴板历史**：先确认「设置 → 系统 → 剪贴板 → 剪贴板历史记录」开着。在「密码」里复制一个密码 → 按 Win+V，历史里**没有**它；在记事本里 Ctrl+V 能粘贴出来。对比：复制一段普通文字，Win+V 里有
+  3. **Windows 自动清空**：复制密码，等 30 秒，再到记事本 Ctrl+V，什么都粘贴不出来。再试一次：复制密码后 10 秒内在记事本里复制一段别的字，等过了 30 秒再粘贴，还是那段字（没被清掉）
+  4. **Windows 关掉 App**：复制密码后马上关掉 Mosaic，再粘贴：什么都没有
+  5. **手机**：复制密码，底部的「已复制」预览里显示圆点、不显示密码（安卓 13 及以上）；输入法的剪贴板里没有它（Gboard 的话）。切到浏览器粘贴能粘上；在浏览器里待 1 分钟，回到 Mosaic，再去浏览器粘贴，粘不出来了
+  6. **设置**：设置页最下面「密码」分区，选「1 分钟」后复制，提示说「1 分钟后清空」；选「不清空」，提示只说「已复制密码」，过了很久也还能粘贴
+- 下一步：用户确认后 P6-6
+
 ### 2026-12-05 · P6-4b · 密码生成器、按分组筛选、电脑宽屏两栏（用户确认）
 
 - 用户同意按这个顺序做、分三次提交：生成器 → 分组筛选 → 两栏（顺带编辑的快捷键）
@@ -227,7 +254,7 @@
   - 最近删除 `/authenticator/trash`：还剩几天、恢复、彻底删除、全部清空（都先问）
   - 保险库打不开：五种情况各有说明页，能「重试」，三种能「重新开始」（旧文件改名留着）
   - 名字改成「密码」，说明「密码和两步验证码，加密保存在本机，不联网」
-- **状态**：`vaultControllerProvider`（先改界面再存，存不进去时提示、能重试；打开时清掉超过 30 天的最近删除）；`otpNowProvider` 对齐整秒的时钟；复制经过 `entryClipboardProvider`（P6-5 换掉）
+- **状态**：`vaultControllerProvider`（先改界面再存，存不进去时提示、能重试；打开时清掉超过 30 天的最近删除）；`otpNowProvider` 对齐整秒的时钟；复制经过 `entryClipboardProvider`（P6-5 换成了安全剪贴板）
 - **纯逻辑**：`domain/otp_uri.dart`（解析验证链接，规则和栖钥一样：只认 totp、issuer 参数优先、空参数用默认值）、`domain/entry_list.dart`（显示名、排序、搜索；不搜密码、密钥、字段内容）
 - **设计组件**：`AppTextField` 加了多行、`sensitive`（关自动更正和联想）、右侧 `trailing`；`AppPageHeader` 加了右边的按钮；`AppProgressRing` 能传粗细和颜色；新 token：验证码倒计时圈的大小（DESIGN 14.2）；新图标 9 个
 - **测试**：`otp_uri_test`、`entry_list_test`、`vault_controller_test`、`vault_ui_test`（电脑：新建 + 粘贴链接 + 复制、填错验证码、列表和搜索、编辑和放弃修改、删除和恢复、钥匙没了重新开始；手机：新建）。界面测试结束时检查日志里没有密码、密钥、验证码
@@ -425,29 +452,11 @@
   7. 相框放很多张（十几张）后滚动、切页面流不流畅
 - 用户：「都没问题」。下一步：P4-4c-1
 
-### 2026-12-01 · P4-4a · 定时器、写剪贴板、进度条和网格（用户确认）
-
-- 脚本插件接口第 2 版（ADR-0017）：`setTimeout` / `setInterval`（权限 `timer`）、`mosaic.copy`（权限 `clipboardWrite`）；组件 `ProgressBar`、`ProgressRing`、`Grid`，`Label` 加 `tabular`（数字等宽）
-- 按版本检查：写 `api: 1` 却用了第 2 版的权限、组件，导入时就说清楚；第 1 版的插件里 `setTimeout` 不存在，老插件不受影响
-- 防滥用：剪贴板只能写、只能在用户点了之后 5 秒内；定时器最多 32 个，10 秒里跑了 5 秒以上就停；插件关掉、卡住时全部取消
-- 例子：`docs/plugins/examples/pomodoro`（番茄钟，真能用）
-- `EqualHeightRow` 从首页挪到 `design/` 共用；新的设计组件 `AppProgressBar`、`AppProgressRing`、`AdaptiveGrid`
-- 差点把用户测试用的 `notes.zip` 提交进去（`git add docs` 带上了），已从本地提交里拿掉，文件没动；以后按具体路径添加
-- 测试：全部 660 个通过
-- **请用户试：**（`flutter run -d windows`，不用 `pub get`）
-  1. 管理插件 →「导入文件夹…」选 `E:\codexwork\new\docs\plugins\examples\pomodoro`：权限弹窗里有存储、定时运行、写剪贴板
-  2. 番茄钟页面：点开始，时间走、环慢慢长、数字不左右晃；暂停、重来、跳过；首页小组件一起走
-  3. 走着的时候切到别的页面再回来、最小化一会儿再回来：时间是对的
-  4. 「复制今天的记录」→ 到记事本里粘贴
-  5. 窗口拖窄、拖宽：下面三个格子自动变列数，一样高
-  6. 关掉番茄钟（管理插件里的开关）再打开：接着走
-  7. 手机上也试一遍（zip 导入）；深色、浅色都看看环和格子的样子
-- 用户：「没问题」。下一步：P4-4b
-
 ### 更早的记录（摘要）
 
-> 压缩前的原文：`git show 0653514:docs/PROGRESS.md --`（P4-1、P4-2、P4-3 那三条：`git show add9752:docs/PROGRESS.md --`；P3-1 那一条：`git show f110528:docs/PROGRESS.md --`；P3-2 那一条：`git show cca9088:docs/PROGRESS.md --`；P3-3 那一条：`git show 22bc650:docs/PROGRESS.md --`；P3-4 那一条：`git show 1b521d6:docs/PROGRESS.md --`；P3-5 那一条：`git show fae19f4:docs/PROGRESS.md --`；P3-6 那一条：`git show 1b4efd8:docs/PROGRESS.md --`；插件化技术验证那一条：`git show 9d432c3:docs/PROGRESS.md --`；方向调整那一条：`git show 528a2bb:docs/PROGRESS.md --`）
+> 压缩前的原文：`git show 0653514:docs/PROGRESS.md --`（P4-4a 那一条：`git show 8a4f767:docs/PROGRESS.md --`；P4-1、P4-2、P4-3 那三条：`git show add9752:docs/PROGRESS.md --`；P3-1 那一条：`git show f110528:docs/PROGRESS.md --`；P3-2 那一条：`git show cca9088:docs/PROGRESS.md --`；P3-3 那一条：`git show 22bc650:docs/PROGRESS.md --`；P3-4 那一条：`git show 1b521d6:docs/PROGRESS.md --`；P3-5 那一条：`git show fae19f4:docs/PROGRESS.md --`；P3-6 那一条：`git show 1b4efd8:docs/PROGRESS.md --`；插件化技术验证那一条：`git show 9d432c3:docs/PROGRESS.md --`；方向调整那一条：`git show 528a2bb:docs/PROGRESS.md --`）
 
+- 2026-12-01 · P4-4a：脚本插件接口第 2 版（定时器、写剪贴板，ADR-0017；组件进度条、进度环、网格），例子番茄钟，用户确认
 - 2026-12-01 · P4-3：安装管理（导入压缩包 / 文件夹，看权限再装；更新、卸载时保留或删数据；zip 用 archive 但不用 `ZipDecoder`，防解压炸弹，ADR-0016），用户确认
 - 2026-12-01 · P4-2：脚本插件宿主正式版（JS 引擎换成 jsf，死循环、内存、递归都能拦住，ADR-0015；装 / 换 / 卸不用重启），用户在 Windows 和手机上确认
 - 2026-12-01 · P4-1：统一插件模型（`PluginInfo`、插件管理页、隐藏 / 恢复，界面上「模块」改叫「插件」；接口文档 `docs/plugins/`），用户确认

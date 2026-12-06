@@ -6,6 +6,7 @@
 
 #include <memory>
 
+#include "secure_clipboard.h"
 #include "win32_window.h"
 #include "window_effect.h"
 
@@ -32,6 +33,9 @@ class FlutterWindow : public Win32Window {
 
   // Window materials (mica / acrylic / transparent), see window_effect.h.
   std::unique_ptr<WindowEffect> window_effect_;
+
+  // Clipboard for passwords and one-time codes, see secure_clipboard.h.
+  std::unique_ptr<SecureClipboard> secure_clipboard_;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

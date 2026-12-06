@@ -75,7 +75,11 @@
 - 存：界面先变，再在后台写文件；写不进去时列表上方提示「没存上」，内容留在界面上，点「重试」再存
 - 打开时把「最近删除」里超过 30 天的清掉
 - 保险库打不开（`VaultProblem` 五种）：每种一页说明 +「重试」；钥匙没了、解不开、内容不对这三种还有「重新开始」（先问一下），旧文件改名 `vault.bin.unreadable-<时间>` 留着，不删
-- 复制：P6-4a 先用普通剪贴板（会进剪贴板历史），P6-5 换成安全复制
+- 复制（P6-5，ADR-0023）：都经过 `entryClipboardProvider` → `core/platform/secure_clipboard.dart`
+  - Windows 带「不进剪贴板历史、不同步到云剪贴板」的标记；安卓标成敏感内容
+  - 到了设置的时间（默认 30 秒），**剪贴板里还是它才清**：用户后来复制的别的东西不动。Windows 比剪贴板的改动编号；安卓比放在剪贴板描述里的随机记号（不读内容）
+  - 安卓上到时间时 Mosaic 在后台（安卓 10 起后台读不到剪贴板）：回到 Mosaic 时再查再清（用户选的）
+  - 提示「已复制密码，30 秒后清空」（不清空时只说「已复制密码」）；复制不上提示「没复制上，再试一次」
 **P6-4b 的两栏**（实现时定的细节，DESIGN 第 9 节）：
 
 - 按页面宽度决定（不按平台）：页面宽 ≥ 760 时左边列表（宽 340）、右边详情；再窄就和手机一样，点进去推入条目页。还没有任何条目时不分栏
@@ -111,7 +115,7 @@
 - 全局搜索：条目的名称、用户名、网址（`searchable = true`）；结果能打开条目、复制密码、复制验证码。**搜索结果里不出现密码和验证码本身**
 - 能打开的文件类型：MVP 不做（以后可以让 Mosaic 备份文件在「文件」里点开就导入）
 - 外壳挂件：没有
-- 设置分区：App 锁开关和重新上锁的时间、复制后多久清空（30 秒 / 1 分钟 / 不清空）。密码生成器的默认值不放这里：生成器自己记住上次用的（P6-4b 定的）
+- 设置分区：复制后多久清空（30 秒 / 1 分钟 / 不清空，P6-5 做了）；App 锁开关和重新上锁的时间（P6-9）。密码生成器的默认值不放这里：生成器自己记住上次用的（P6-4b 定的）
 
 ## 5. 数据
 
@@ -160,6 +164,7 @@
 - **钥匙**：**第一次存的时候**随机生成 32 字节，存在**系统的安全存储**里（`flutter_secure_storage`，名字 `authenticator.vaultKey`；Windows：当前用户的 DPAPI，文件在应用数据目录的 `flutter_secure_storage.dat`；安卓：Keystore），不和加密文件放在一起。存进去后读回来对一遍。没有文件时系统里已经有一把就接着用，读不出来（安卓从备份恢复的旧钥匙）就删掉重建
 - `schema` 变了要写迁移（铁律 6，`domain/vault_data.dart` 的 `vaultMigrations`），迁移前先把旧文件留一份 `vault.bin.schema<N>`
 - 不敏感的设置（复制后清空的秒数、列表排序）放 shared_preferences：`authenticator.*`
+  - 复制后多久清空（P6-5）：`copyClearSeconds`（30 / 60 / 0 = 不清空；别的值当 30）
   - 密码生成器上次用的选项（P6-4b）：`genLength`（整数 8–64）、`genUpper`、`genLower`、`genDigits`、`genSymbols`、`genNoLookalikes`（真假）。只是偏好，不是密码；读到的长度超出范围时拉回范围里，一种字符都没选时用默认的
 - 安卓：`modules/authenticator/` 和 `flutter_secure_storage` 自己的几个设置文件（`FlutterSecureStorage.xml` 等）**不进系统备份和换机迁移**（`res/xml/data_extraction_rules.xml`、`backup_rules.xml`，P6-3）。钥匙在 Keystore 里不会跟着备份走，恢复出来的文件反正打不开。App 别的数据照旧备份。以后密码模块加了别的文件，放在 `modules/authenticator/` 里就自动排除了
 - **钥匙丢了，数据就打不开**（重装 Windows、清除 App 数据、卸载 App）。只能靠 Mosaic 加密备份恢复，所以：第一次存了条目后提醒做一次备份；导入导出页显示「上次备份是哪天」，超过 30 天在列表顶上提醒一句
@@ -215,7 +220,7 @@
 - **系统安全存储**：`flutter_secure_storage` ^11.2.0（ADR-0022），P6-3 加了
   - P6-9 再查：系统验证（App 锁）`local_auth`，Windows 上要能用 Windows Hello
   - P6-7 再查：扫二维码（`mobile_scanner` 等）、从图片里认二维码
-- **不加包，自己写一点原生代码**：复制时不进剪贴板历史（Windows C++、安卓 Kotlin，放进 `core/platform`）
+- **不加包，自己写一点原生代码**：复制时不进剪贴板历史（Windows C++、安卓 Kotlin，Dart 这边在 `core/platform/secure_clipboard.dart`，ADR-0023）
 - 公共服务：`AppPaths`（数据目录）、`SettingsService`、命令和搜索的注册；`core/services/secure/`：加密工具（P6-2 已有）、`key_store.dart`（系统安全存储里的钥匙）、`encrypted_file.dart`（加密文件的读写），P6-3 已有。2FA 和密码的界面、格式都在模块里，`core` 只放加密和存储这种以后别的模块也可能用的
 
 ## 7. 权限与平台差异
@@ -274,7 +279,7 @@
 - [ ] 它们只在 `vault.bin`（加密的）、备份文件（加密的）和内存里；不进 shared_preferences、drift 数据库
 - [ ] 每次写 `vault.bin` 都换新 IV；钥匙不写进任何文件
 - [ ] 钥匙不对、文件被改过：报错，不会读出或导入半份
-- [ ] 复制带「不进历史」的标记，到时间清空（只清自己复制的那条）
+- [x] 复制带「不进历史」的标记，到时间清空（只清自己复制的那条）（P6-5，原生部分要真机确认）
 - [ ] 模块里没有任何联网的代码
 - [ ] 脚本插件的接口、命令面板的搜索结果里拿不到密码和验证码；App 锁上锁时命令面板也搜不到条目
 - [ ] 安卓 `vault.bin` 不进系统自动备份

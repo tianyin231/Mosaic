@@ -6,30 +6,34 @@ import 'package:logging/logging.dart';
 
 import 'package:mosaic/app/app.dart';
 import 'package:mosaic/app/router.dart';
+import 'package:mosaic/core/platform/secure_clipboard.dart';
 import 'package:mosaic/core/services/app_paths.dart';
 import 'package:mosaic/design/components/text_field.dart';
 import 'package:mosaic/modules/authenticator/authenticator_module.dart';
 import 'package:mosaic/modules/authenticator/data/vault_store.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_data.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_entry.dart';
-import 'package:mosaic/modules/authenticator/ui/controllers/entry_clipboard.dart';
 import 'package:mosaic/modules/authenticator/ui/controllers/vault_controller.dart';
 import 'package:mosaic/modules/home/home_module.dart';
 
 import '../../../helpers/app_harness.dart';
+import '../../../helpers/fake_secure_clipboard.dart';
 import '../../../helpers/io_harness.dart';
 import '../../../helpers/memory_key_store.dart';
 
 /// 密码模块界面测试里「现在」的时间
 final vaultTestNow = DateTime.utc(2026, 12, 4, 8, 0, 10);
 
-/// 密码模块界面测试的公共部分：内存里的系统安全存储、记下复制了什么、启动 App 进「密码」。
+/// 密码模块界面测试的公共部分：内存里的系统安全存储、假的安全剪贴板、启动 App 进「密码」。
 /// 每个测试新建一个（`setUp`）。
 class VaultHarness {
   final MemoryKeyStore keys = MemoryKeyStore();
 
-  /// 复制过的内容（不碰系统剪贴板）
-  final List<String> copied = [];
+  /// 假的安全剪贴板（不碰系统剪贴板）
+  final FakeSecureClipboard clipboard = FakeSecureClipboard();
+
+  /// 复制过的内容
+  List<String> get copied => clipboard.copied;
 
   /// 启动 App，打开 `/authenticator`。[seed] 先写进保险库；[beforeStart] 在启动前调用（比如删掉钥匙）
   Future<ProviderContainer> pumpApp(
@@ -50,7 +54,7 @@ class VaultHarness {
           ],
         ),
         authenticatorClockProvider.overrideWithValue(() => vaultTestNow),
-        entryClipboardProvider.overrideWithValue((t) async => copied.add(t)),
+        secureClipboardProvider.overrideWithValue(clipboard),
         ...overrides,
       ],
     );

@@ -1310,6 +1310,24 @@
   "authenticator_genNoLookalikesHint": "不用 0、O、1、l、I",
   "authenticator_genKeepOne": "至少要留一种字符",
   "authenticator_usePassword": "使用这个密码",
+  "authenticator_copiedThenClear": "已复制{what}，{after}后清空",
+  "@authenticator_copiedThenClear": {
+    "description": "复制后的提示；after 是 authenticator_clear30s / authenticator_clear1m",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "authenticator_copyFailed": "没复制上，再试一次",
+  "authenticator_copyClear": "复制后清空剪贴板",
+  "authenticator_copyClearHint": "只清 Mosaic 复制的那条，你后来复制的别的东西不动。手机上要回到 Mosaic 时才清。复制的内容都不进剪贴板历史",
+  "authenticator_clear30s": "30 秒",
+  "authenticator_clear1m": "1 分钟",
+  "authenticator_clearNever": "不清空",
   "settings_title": "设置",
   "settings_description": "外观、背景与透明、插件管理",
   "settings_appearance": "外观",

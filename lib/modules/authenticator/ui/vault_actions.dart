@@ -16,7 +16,8 @@ import 'package:mosaic/modules/authenticator/ui/controllers/vault_controller.dar
 BuildContext _stable(BuildContext context) =>
     Navigator.of(context, rootNavigator: true).context;
 
-/// 复制条目里的一项，提示「已复制 xx」。[what] 是这一项的名字（「密码」「恢复码」）
+/// 复制条目里的一项（安全的剪贴板，[entryClipboardProvider]），提示「已复制 xx，30 秒后清空」。
+/// [what] 是这一项的名字（「密码」「恢复码」）
 Future<void> copyEntryText(
   BuildContext context,
   WidgetRef ref,
@@ -24,10 +25,26 @@ Future<void> copyEntryText(
   String what,
 ) async {
   final toastAt = _stable(context);
-  final message = context.l10n.authenticator_copied(what);
-  await ref.read(entryClipboardProvider)(text);
+  final l10n = context.l10n;
+  final message = switch (ref.read(copyClearAfterProvider)) {
+    CopyClearAfter.seconds30 => l10n.authenticator_copiedThenClear(
+      what,
+      l10n.authenticator_clear30s,
+    ),
+    CopyClearAfter.minute1 => l10n.authenticator_copiedThenClear(
+      what,
+      l10n.authenticator_clear1m,
+    ),
+    CopyClearAfter.never => l10n.authenticator_copied(what),
+  };
+  final failed = l10n.authenticator_copyFailed;
+  final ok = await ref.read(entryClipboardProvider)(text);
   if (toastAt.mounted) {
-    AppToast.show(toastAt, message, icon: AppIcons.copy);
+    AppToast.show(
+      toastAt,
+      ok ? message : failed,
+      icon: ok ? AppIcons.copy : AppIcons.warningCircle,
+    );
   }
 }
 

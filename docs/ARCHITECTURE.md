@@ -38,7 +38,8 @@ lib/
                             加密 secure/（AES-GCM、PBKDF2、口令加密的备份格式、安全随机数、系统安全存储、加密文件，ADR-0022）、背景图……
     platform/               平台差异封装（唯一允许出现 Platform.isXxx 的地方）：设备形态 form_factor.dart、
                             系统判断 platform_info.dart、桌面窗口 window/（ADR-0006）、读音频的权限 audio_access.dart、
-                            所有文件访问权限 storage_access.dart、常用位置和磁盘 file_places.dart、交给系统打开 file_launcher.dart（P3-3）
+                            所有文件访问权限 storage_access.dart、常用位置和磁盘 file_places.dart、交给系统打开 file_launcher.dart（P3-3）、
+                            放密码的剪贴板 secure_clipboard.dart（不进剪贴板历史，到时间只清自己那条，ADR-0023）
     log/                    日志
     dev/                    devToolsProvider：调试版登记的开发页面（模块不用 import app/ 也能打开）
     app_info.dart           App 名字和版本号（测试检查它和 pubspec.yaml 一致）
@@ -65,6 +66,8 @@ assets/
 test/                       目录结构和 lib/ 一一对应
 docs/
 windows/runner/window_effect.cpp   Windows 窗口材质（云母、亚克力、透明），Dart 通过 mosaic/window_effect 通道调用
+windows/runner/secure_clipboard.cpp  Windows 安全剪贴板（不进剪贴板历史、云剪贴板），通道 mosaic/secure_clipboard（ADR-0023）
+android/app/src/main/kotlin/com/mosaic/mosaic/SecureClipboard.kt  安卓安全剪贴板（标成敏感内容，回到 App 时再清），同一个通道
 ```
 
 每个模块内部的结构：

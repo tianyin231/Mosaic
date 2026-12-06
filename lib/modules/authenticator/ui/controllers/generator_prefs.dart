@@ -16,6 +16,9 @@ abstract final class AuthenticatorSettingKeys {
   static const genDigits = 'genDigits';
   static const genSymbols = 'genSymbols';
   static const genNoLookalikes = 'genNoLookalikes';
+
+  /// 复制后多久清空剪贴板：秒数，0 是不清空（`entry_clipboard.dart`）
+  static const copyClearSeconds = 'copyClearSeconds';
 }
 
 /// 生成密码用的随机数：平时是系统的安全随机数，测试里换成固定种子的
