@@ -18,6 +18,36 @@ class OtpUri {
 bool looksLikeOtpUri(String text) =>
     text.trimLeft().toLowerCase().startsWith('otpauth');
 
+/// 二维码里的文字是什么（P6-7，ADR-0024）
+enum OtpQrKind {
+  /// 验证链接（`otpauth://`）
+  link,
+
+  /// 只有密钥（少见）
+  secret,
+
+  /// 谷歌身份验证器「转移账号」的（`otpauth-migration://`），不支持
+  migration,
+
+  /// 别的（网址之类）
+  other,
+}
+
+/// 认出来的二维码文字是哪一种：验证链接、密钥能填进密钥框，别的不填
+OtpQrKind otpQrKindOf(String text) {
+  final t = text.trim();
+  if (t.toLowerCase().startsWith('otpauth-migration:')) {
+    return OtpQrKind.migration;
+  }
+  if (looksLikeOtpUri(t)) return OtpQrKind.link;
+  try {
+    OtpParams(secret: t);
+    return OtpQrKind.secret;
+  } on OtpFormatException {
+    return OtpQrKind.other;
+  }
+}
+
 /// 读 `otpauth://totp/<服务>:<账号>?secret=…&issuer=…&algorithm=…&digits=…&period=…`。
 ///
 /// 规则和栖钥的 `parseUri` 一样：

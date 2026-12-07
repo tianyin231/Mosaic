@@ -82,12 +82,20 @@
   - 提示「已复制密码，30 秒后清空」（不清空时只说「已复制密码」）；复制不上提示「没复制上，再试一次」
 **P6-7a 认二维码**（实现时定的细节，ADR-0024）：
 
-- 验证码卡片下面的按钮：「粘贴截图」（只在 Windows：Win+Shift+S 截完直接点）、「从图片识别…」（电脑、手机都有，手机上是系统的照片选择器）；7b 再加手机的「扫码」
+- 验证码卡片下面的按钮：「扫码」（只在安卓，P6-7b）、「粘贴截图」（只在 Windows：Win+Shift+S 截完直接点）、「从图片识别…」（电脑、手机都有，手机上是系统的照片选择器）
 - 认出来的是验证链接：和粘贴一样填进密钥框、换成密钥，名称、用户名还空着时填上；只有密钥的二维码（少见）：填进密钥框
 - 谷歌身份验证器「转移账号」的二维码（`otpauth-migration://`）：提示「暂时还不支持」，不填；别的二维码（网址之类）：提示「不是验证码」，不填
 - 没找到二维码、读不了图片（不是图片、格式不支持）、剪贴板里没有图片、剪贴板被占着：各提示一句
 - 图片文件最大 30 MB；超过约 5000 万像素的按比例缩小再认
 - 认的时候按钮变成「正在识别…」点不了；认出来的内容不进日志
+
+**P6-7b 相机扫码**（实现时定的细节，ADR-0024）：
+
+- 「扫码」盖住整个屏幕（深色）：后置相机的取景铺满，中间一个方框（框外变暗），下面写「把二维码放进框里」；左上角关闭，右上角手电筒（没有闪光灯时点了不变）
+- 扫到验证链接（或只有密钥的）：轻震一下、关掉、填好（和从图片认出来一样）。扫到别的二维码不关，下面的提示换成「不是验证码」「暂时还不支持」，移开 2 秒后变回来
+- 第一次点「扫码」时问相机权限。拒绝了：说明（「画面不保存、不上传」，也可以截图用「从图片识别」）+「重试」；选了「不再询问」：「去设置」，从设置回来自动再开。没有相机、打不开（被别的 App 占着）：各说一句，打不开的有「重试」
+- 切到后台就关相机（手电筒也灭），回来再开；系统的权限弹框不算切到后台
+- 一次只认一帧，认完再拿下一帧（720p，一帧几十毫秒）；画面不保存
 
 **P6-4b 的两栏**（实现时定的细节，DESIGN 第 9 节）：
 
@@ -261,7 +269,7 @@
 - **加密**（P6-2 定了，ADR-0022）：AES-256-GCM 用 `cryptography`（纯 Dart）；HMAC 用 `crypto`，PBKDF2 自己用它串（快一倍）；安全随机数用 `Random.secure()`。都包在 `core/services/secure/` 里，模块不直接用加密包
 - **系统安全存储**：`flutter_secure_storage` ^11.2.0（ADR-0022），P6-3 加了
   - P6-9 再查：系统验证（App 锁）`local_auth`，Windows 上要能用 Windows Hello
-  - 认二维码（P6-7 定了，ADR-0024）：纯 Dart 的 `zxing2`（`core/utils/qr_reader.dart`）；手机相机用官方 `camera` 包（P6-7b 加）；Windows 读剪贴板里的截图自己写原生代码（`core/platform/clipboard_image.dart`）
+  - 认二维码（P6-7，ADR-0024）：纯 Dart 的 `zxing2`（`core/utils/qr_reader.dart`）；手机相机用官方 `camera` 包（`core/platform/qr_camera.dart`）；Windows 读剪贴板里的截图自己写原生代码（`core/platform/clipboard_image.dart`）
 - **不加包，自己写一点原生代码**：复制时不进剪贴板历史（Windows C++、安卓 Kotlin，Dart 这边在 `core/platform/secure_clipboard.dart`，ADR-0023）
 - 公共服务：`AppPaths`（数据目录）、`SettingsService`、命令和搜索的注册；`core/services/secure/`：加密工具（P6-2 已有）、`key_store.dart`（系统安全存储里的钥匙）、`encrypted_file.dart`（加密文件的读写），P6-3 已有。2FA 和密码的界面、格式都在模块里，`core` 只放加密和存储这种以后别的模块也可能用的
 
@@ -270,7 +278,7 @@
 | 平台 | 需要的权限 / 特殊处理 |
 |---|---|
 | Windows | 钥匙用 DPAPI 保护（只有当前 Windows 用户能解开）。App 锁用 Windows Hello（没设 Hello 的电脑开不了）。复制时加上「不进剪贴板历史、不同步到云剪贴板」的标记 |
-| Android | 钥匙用 Keystore。App 锁用指纹、面容或锁屏密码（`local_auth` 要求 `FlutterFragmentActivity`，P6-9 查清楚）。复制时标记成敏感内容（安卓 13 起剪贴板的预览不显示内容）。扫码时才问相机权限。`vault.bin` 不进系统自动备份 |
+| Android | 钥匙用 Keystore。App 锁用指纹、面容或锁屏密码（`local_auth` 要求 `FlutterFragmentActivity`，P6-9 查清楚）。复制时标记成敏感内容（安卓 13 起剪贴板的预览不显示内容）。扫码时才问相机权限（camera 插件顺带声明的麦克风、写存储权限在 `AndroidManifest.xml` 里去掉了）。`vault.bin` 不进系统自动备份 |
 | macOS | Phase 7：钥匙放钥匙串 |
 | iOS | Phase 7：钥匙放钥匙串；相机权限说明 |
 
@@ -291,6 +299,7 @@
 - 密码生成器：长度、每种字符至少一个、去掉容易看错的、整个打乱（固定种子的随机数）；界面里生成、换一个、记住选项、最后一种关不掉（P6-4b）
 - 分组筛选：分组列表、未分组、和搜索一起用、分组没了回到全部（P6-4b）
 - 浏览器 CSV（P6-6c）：`domain/browser_csv_test`（Chrome 的引号和多行备注、老表头、Firefox、BOM、不是浏览器的、引号没配对的行号、空的、太多、按文件名分 Chrome / Edge）、`domain/vault_import_test` 的「规则 3」一组、`ui/pages/backup_page_test` 的「浏览器」一组（选文件：跳过、可能重复、提醒删文件、分组；粘贴 Firefox：不提醒删文件；日志里没有测试用的密码）
+- 相机扫码（P6-7b）：`ui/widgets/otp_scan_test`（假相机：扫到别的提示、接着扫，扫到验证链接关掉、填好；关闭、手电筒；没权限、不再询问、打不开、没有相机；切到后台关、回来开；没有相机的系统没有「扫码」；日志里没有密钥）、`domain/otp_uri_test` 的 `otpQrKindOf`。真的相机、取景、认码速度只能在手机上试
 - 认二维码（P6-7a）：`core/utils/qr_reader_test`（zxing2 的编码器现场生成二维码：白底、深色底、不在中间、中文（带不带 UTF-8 标记）、Latin-1、没有二维码；PNG 白底和透明底；剪贴板 DIB 的 24 / 32 位、上下顺序、颜色掩码、不支持的、不完整的）、`ui/widgets/otp_qr_test`（粘贴截图、从图片识别的各种结果；安卓上没有「粘贴截图」；日志里没有密钥）
 - 栖钥（P6-6b）：`domain/quietkey_test`（上面的文件、行号和原因、空的、太多、不认识、导出）、`ui/pages/backup_page_test` 的「栖钥」一组（粘贴导入和分组、加密备份要栖钥密码、导出不算备份、验证链接先提醒、没有验证码时点不了；日志里没有密钥）
 - 导入导出（P6-6a）：`domain/mosaic_backup_test`（导出再解开、密码不对、被改过、认格式、版本、太大）、`domain/vault_import_test`（合并规则）、`domain/backup_reminder_test`、`ui/pages/backup_page_test`（导出两遍密码、另存为取消、导入预览、导入不了的说明、备份提醒；日志里没有备份密码）。PBKDF2 在测试里只算 1000 次（`backupIterationsProvider`），弹窗里的加密、解开在后台 isolate 里，要用 `waitFor` 等

@@ -19,6 +19,10 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
     <!-- 文件模块浏览整个存储（P3-3，ADR-0013）：安卓 11 及以上的「所有文件访问权限」，用户要在系统设置里打开 -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage"/>
+    <!-- 密码模块扫码（P6-7b，ADR-0024）：相机权限（CAMERA）是 camera 插件自己声明的，第一次扫码时申请。
+         它还声明了录像用的麦克风、存照片用的写存储，我们不录像、不存照片：去掉，App 的权限列表里不出现「麦克风」 -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove"/>
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove"/>
     <application
         android:label="${appLabel}"
         android:name="${applicationName}"

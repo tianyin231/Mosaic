@@ -28,6 +28,14 @@ P6-7：密码模块（ADR-0021）加验证码时，除了粘贴密钥、验证�
 4. **手机相机扫码（P6-7b）用 Flutter 官方的 camera 包**（flutter.dev 维护，安卓是 CameraX），取景画面的亮度（Y 平面）直接交给同一个 `readQrCode`。要到 7b 才加
 5. 认出来的内容可能是密钥：**不记日志**（只记「没找到」「是链接」这种结果的种类）
 
+### P6-7b 实现时定的（2026-12-07）
+
+- camera 0.12.2（安卓 camera_android_camerax 0.7.6+4，CameraX 1.6.2）：`ResolutionPreset.high`（720p）、`enableAudio: false`、`ImageFormatGroup.yuv420`，取每帧的第一个平面（亮度，按 `bytesPerRow` 去掉每行的补位）交给 `readQrFromLuminance`。一次只认一帧，认完再拿下一帧。二维码转多少度都认得，不用管画面方向
+- 权限用 permission_handler 先问（和读音频一样，能知道「不再询问」，好让用户去设置）；camera 包自己也会再查一次
+- camera 插件的清单里声明了 `RECORD_AUDIO`（录像）、`WRITE_EXTERNAL_STORAGE`（存照片，安卓 9 及以下）：我们不用，在 `android/app/src/main/AndroidManifest.xml` 里 `tools:node="remove"` 去掉，App 的权限列表里不出现「麦克风」。以后真要录音、录像的功能，要把这两行拿掉
+- camera 包不替 App 管前后台：扫码页切到后台（hidden / paused）就关相机，回来再开
+- 界面不直接用 camera 包：经过 `QrCamera` / `QrCameraSession` 接口，测试里换成假的
+
 ## 理由
 
 - 不联网是这个模块最硬的原则，ML Kit 的使用数据上报和它冲突；而且 mobile_scanner 不支持 Windows，电脑上本来就要另找办法
@@ -38,7 +46,9 @@ P6-7：密码模块（ADR-0021）加验证码时，除了粘贴密钥、验证�
 ## 后果
 
 - **zxing2 0.2.4 的毛病**：二维码里「字节模式」的内容，它拿有符号的字节去解码，0x80 以上的每个字节都变成一个 `�`（中文全坏了，带不带 UTF-8 标记都一样）。`qr_reader.dart` 的 `_repairText` 拿结果里的原始字节段把 `�` 换回去，再按 UTF-8（不行就 Latin-1）解，有测试。以后升级 zxing2 时看看修了没有，修了就把这段删掉
-- 纯 Dart 解码比原生慢，模糊、反光、歪得厉害的照片认得没有 ML Kit 准；手机相机扫码（7b）要在真机上看效果，不行再议
+- 纯 Dart 解码比原生慢，模糊、反光、歪得厉害的照片认得没有 ML Kit 准；手机相机扫码要在真机上看效果，不行再议（比如先缩小一半再认、只认取景框里那一块）
+- APK 多了 CameraX（约 1–2 MB）
+- 安卓正式版有 R8 代码压缩，相机在正式版上要单独试一次（CameraX 自带保留规则，应该没问题）
 - Windows 原生代码 AI 端编译不了，只用 Windows 那边留下的 Flutter 头文件和自己写的系统函数替身做过语法检查
 - 谷歌身份验证器「转移账号」的二维码（`otpauth-migration://`）认得出来但不支持导入，提示一句（想法池）
-- 苹果（Phase 7）：macOS 读剪贴板图片用 `NSPasteboard`，iOS、macOS 相机扫码要看 camera 包在 macOS 上的支持，到时候照这个接口补
+- 苹果（Phase 7）：macOS 读剪贴板图片用 `NSPasteboard`；iOS 相机扫码 camera 包支持（camera_avfoundation），**要先在 `ios/Runner/Info.plist` 里写 `NSCameraUsageDescription`**（不写一开相机就闪退），再让 `qrCameraProvider` 在 iOS 上也选 `CameraQrCamera`；camera 包没有 macOS 实现，Mac 上用截图

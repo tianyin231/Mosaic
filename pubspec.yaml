@@ -33,6 +33,7 @@ dependencies:
   audio_service: ^0.18.19
   audio_service_win: ^0.0.6
   audio_session: ^0.2.4
+  camera: ^0.12.2
   charset: ^2.0.1
   crypto: ^3.0.8
   cryptography: ^2.9.0

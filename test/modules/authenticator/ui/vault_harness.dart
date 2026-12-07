@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
@@ -9,6 +10,7 @@ import 'package:logging/logging.dart';
 import 'package:mosaic/app/app.dart';
 import 'package:mosaic/app/router.dart';
 import 'package:mosaic/core/platform/clipboard_image.dart';
+import 'package:mosaic/core/platform/qr_camera.dart';
 import 'package:mosaic/core/platform/secure_clipboard.dart';
 import 'package:mosaic/core/services/app_paths.dart';
 import 'package:mosaic/design/components/text_field.dart';
@@ -45,6 +47,7 @@ class VaultHarness {
 
   /// 假的剪贴板图片（默认像 Windows 一样能读；`supported = false` 像安卓）
   final FakeClipboardImage clipboardImage = FakeClipboardImage();
+  final FakeQrCamera camera = FakeQrCamera();
 
   /// 启动 App，打开 `/authenticator`。[seed] 先写进保险库；[beforeStart] 在启动前调用（比如删掉钥匙）
   Future<ProviderContainer> pumpApp(
@@ -68,6 +71,7 @@ class VaultHarness {
         secureClipboardProvider.overrideWithValue(clipboard),
         backupFilesProvider.overrideWithValue(files),
         clipboardImageProvider.overrideWithValue(clipboardImage),
+        qrCameraProvider.overrideWithValue(camera),
         // 60 万次 PBKDF2 在测试里要算好几秒
         backupIterationsProvider.overrideWithValue(vaultTestIterations),
         quietKeyIterationsProvider.overrideWithValue(vaultTestIterations),
@@ -219,5 +223,66 @@ class FakeClipboardImage implements ClipboardImage {
   Future<Uint8List?> readDib() async {
     if (busy) throw const ClipboardImageException();
     return dib;
+  }
+}
+
+/// 假的相机（P6-7b）：默认没有相机（[supported] 是 false），测扫码时打开。
+/// [failures] 里排着下几次打开的结果（null 是打开成功）；[see] 让相机「看到」一个二维码
+class FakeQrCamera implements QrCamera {
+  @override
+  bool supported = false;
+
+  final List<QrCameraError?> failures = [];
+  int opens = 0;
+  int settingsOpened = 0;
+
+  /// 最近一次打开的
+  FakeQrSession? session;
+
+  @override
+  Future<QrCameraSession> open() async {
+    opens++;
+    if (failures.isNotEmpty) {
+      final error = failures.removeAt(0);
+      if (error != null) throw QrCameraException(error);
+    }
+    return session = FakeQrSession();
+  }
+
+  @override
+  Future<bool> openSettings() async {
+    settingsOpened++;
+    return true;
+  }
+
+  void see(String text) => session!._codes.add(text);
+}
+
+class FakeQrSession implements QrCameraSession {
+  final _codes = StreamController<String>.broadcast();
+  bool closed = false;
+  bool torch = false;
+
+  /// 设成 false：这台设备没有闪光灯
+  bool torchWorks = true;
+
+  @override
+  Stream<String> get codes => _codes.stream;
+
+  @override
+  Widget buildPreview() => const SizedBox.expand(key: ValueKey('camera'));
+
+  @override
+  Future<bool> setTorch(bool on) async {
+    if (!torchWorks) return false;
+    torch = on;
+    return true;
+  }
+
+  @override
+  Future<void> close() async {
+    closed = true;
+    torch = false;
+    await _codes.close();
   }
 }

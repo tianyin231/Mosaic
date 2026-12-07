@@ -123,3 +123,7 @@ lock-key
 
 # 密码生成器（P6-4b）
 magic-wand
+
+# 扫二维码（P6-7b）
+qr-code
+flashlight

@@ -9,7 +9,7 @@ import 'package:zxing2/qrcode.dart';
 /// 从图片里认二维码（ADR-0024）：纯 Dart 的 zxing2，不联网、不用谷歌的组件。
 ///
 /// 图片先变成灰度（[GrayImage]），再交给 [readQrCode]。一张 4K 截图要几十毫秒，
-/// 所以 [readQrFromImageFile]、[readQrFromDib] 都放到后台 isolate 里算。
+/// 所以 [readQrFromImageFile]、[readQrFromDib]、[readQrFromLuminance]（相机）都放到后台 isolate 里算。
 ///
 /// **认出来的文字可能是密钥**（验证码的二维码）：调用方不要记进日志。
 
@@ -119,6 +119,27 @@ class GrayImage {
     return GrayImage(width, height, out);
   }
 
+  /// 相机一帧的亮度（YUV 的 Y 平面，P6-7b）：一行占 [rowStride] 个字节（可能比宽度多出补位），
+  /// 最后一行可以不带补位。尺寸不对、数据不够抛 [FormatException]
+  factory GrayImage.fromLuminance(
+    Uint8List plane,
+    int width,
+    int height,
+    int rowStride,
+  ) {
+    if (width <= 0 || height <= 0 || rowStride < width) {
+      throw const FormatException('亮度数据的尺寸不对');
+    }
+    if (plane.length < rowStride * (height - 1) + width) {
+      throw const FormatException('亮度数据不完整');
+    }
+    final out = Uint8List(width * height);
+    for (var y = 0; y < height; y++) {
+      out.setRange(y * width, (y + 1) * width, plane, y * rowStride);
+    }
+    return GrayImage(width, height, out);
+  }
+
   /// 再大的图（超过约 5000 万像素）多半不是截图、二维码照片，不读，免得吃掉几百 MB 内存
   static const maxPixels = 50 * 1000 * 1000;
 
@@ -207,6 +228,24 @@ Future<String?> readQrFromImageFile(Uint8List encoded) async {
 Future<String?> readQrFromDib(Uint8List dib) async {
   try {
     return await Isolate.run(() => readQrCode(GrayImage.fromDib(dib)));
+  } on FormatException {
+    throw const QrImageException();
+  }
+}
+
+/// 相机一帧的亮度（[GrayImage.fromLuminance]）里的二维码。
+/// 数据不对抛 [QrImageException]；没有二维码返回 null
+Future<String?> readQrFromLuminance(
+  Uint8List plane,
+  int width,
+  int height,
+  int rowStride,
+) async {
+  try {
+    return await Isolate.run(
+      () =>
+          readQrCode(GrayImage.fromLuminance(plane, width, height, rowStride)),
+    );
   } on FormatException {
     throw const QrImageException();
   }

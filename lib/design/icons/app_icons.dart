@@ -173,6 +173,10 @@ abstract final class AppIcons {
   static const IconData filmStrip = IconData(0xe792, fontFamily: _regular);
   static const IconData filmStripFill = IconData(0xe792, fontFamily: _fill);
 
+  /// flashlight
+  static const IconData flashlight = IconData(0xe246, fontFamily: _regular);
+  static const IconData flashlightFill = IconData(0xe246, fontFamily: _fill);
+
   /// folder-open
   static const IconData folderOpen = IconData(0xe256, fontFamily: _regular);
   static const IconData folderOpenFill = IconData(0xe256, fontFamily: _fill);
@@ -318,6 +322,10 @@ abstract final class AppIcons {
   /// plus
   static const IconData plus = IconData(0xe3d4, fontFamily: _regular);
   static const IconData plusFill = IconData(0xe3d4, fontFamily: _fill);
+
+  /// qr-code
+  static const IconData qrCode = IconData(0xe3e6, fontFamily: _regular);
+  static const IconData qrCodeFill = IconData(0xe3e6, fontFamily: _fill);
 
   /// question
   static const IconData question = IconData(0xe3e8, fontFamily: _regular);

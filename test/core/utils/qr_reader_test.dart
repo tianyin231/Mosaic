@@ -129,6 +129,42 @@ void main() {
     });
   });
 
+  group('GrayImage.fromLuminance（相机的一帧，P6-7b）', () {
+    final qr = grayWithQr(_link, width: 300, height: 220, left: 60, top: 30);
+
+    test('每行带补位（最后一行可以不带）、不带补位：都和原图一样，认得出', () async {
+      // 一行 320 字节，前 300 是画面
+      final plane = Uint8List(320 * 219 + 300)..fillRange(0, 320 * 219, 7);
+      for (var y = 0; y < 220; y++) {
+        plane.setRange(y * 320, y * 320 + 300, qr.pixels, y * 300);
+      }
+      expect(GrayImage.fromLuminance(plane, 300, 220, 320).pixels, qr.pixels);
+      expect(await readQrFromLuminance(plane, 300, 220, 320), _link);
+      expect(
+        GrayImage.fromLuminance(qr.pixels, 300, 220, 300).pixels,
+        qr.pixels,
+      );
+    });
+
+    test('数据不够、尺寸不对：FormatException（后台认时是 QrImageException）', () async {
+      for (final (length, width, height, stride) in [
+        (100, 10, 11, 10), // 少一行
+        (100, 10, 10, 9), // 一行比宽度还短
+        (100, 0, 10, 10),
+      ]) {
+        expect(
+          () =>
+              GrayImage.fromLuminance(Uint8List(length), width, height, stride),
+          throwsFormatException,
+        );
+      }
+      await expectLater(
+        readQrFromLuminance(Uint8List(10), 10, 10, 10),
+        throwsA(isA<QrImageException>()),
+      );
+    });
+  });
+
   group('图片文件（引擎解码，后台 isolate 里认）', () {
     test('PNG：白底、透明底都认得', () async {
       expect(await readQrFromImageFile(await pngWithQr(_link)), _link);

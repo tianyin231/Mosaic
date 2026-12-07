@@ -101,4 +101,16 @@ void main() {
     expect(looksLikeOtpUri(' OTPAUTH://totp/x'), isTrue);
     expect(looksLikeOtpUri(secret), isFalse);
   });
+
+  test('otpQrKindOf：二维码里的文字是哪一种', () {
+    expect(otpQrKindOf(' otpauth://totp/x?secret=$secret\n'), OtpQrKind.link);
+    expect(otpQrKindOf('GEZD GNBV GY3T QOJQ'), OtpQrKind.secret);
+    // 也以 otpauth 开头，但不是验证链接
+    expect(
+      otpQrKindOf('OTPAUTH-MIGRATION://offline?data=abc'),
+      OtpQrKind.migration,
+    );
+    expect(otpQrKindOf('https://example.com/login'), OtpQrKind.other);
+    expect(otpQrKindOf('x'), OtpQrKind.other);
+  });
 }

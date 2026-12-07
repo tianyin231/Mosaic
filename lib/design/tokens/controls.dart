@@ -129,6 +129,10 @@ class ControlSizes {
   /// 裁剪框最小占图片短边的比例
   static const double cropMinFraction = 0.15;
 
+  /// 扫码的取景框（P6-7b）：边长占屏幕短边的比例、边框粗细
+  static const double qrViewfinderFraction = 0.68;
+  static const double qrViewfinderBorder = 3;
+
   /// 取色器色相条的粗细（比普通滑块轨道粗，才看得清颜色）
   static const double hueTrack = 12;
 
