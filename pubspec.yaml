@@ -64,6 +64,7 @@ dependencies:
   uuid: ^4.6.0
   val_highlight: ^0.1.1
   window_manager: ^0.5.2
+  zxing2: ^0.2.4
 
 dev_dependencies:
   flutter_test:

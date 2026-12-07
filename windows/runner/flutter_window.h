@@ -6,6 +6,7 @@
 
 #include <memory>
 
+#include "clipboard_image.h"
 #include "secure_clipboard.h"
 #include "win32_window.h"
 #include "window_effect.h"
@@ -36,6 +37,9 @@ class FlutterWindow : public Win32Window {
 
   // Clipboard for passwords and one-time codes, see secure_clipboard.h.
   std::unique_ptr<SecureClipboard> secure_clipboard_;
+
+  // Reads screenshots from the clipboard, see clipboard_image.h.
+  std::unique_ptr<ClipboardImage> clipboard_image_;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

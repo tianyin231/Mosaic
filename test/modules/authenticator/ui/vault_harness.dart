@@ -8,6 +8,7 @@ import 'package:logging/logging.dart';
 
 import 'package:mosaic/app/app.dart';
 import 'package:mosaic/app/router.dart';
+import 'package:mosaic/core/platform/clipboard_image.dart';
 import 'package:mosaic/core/platform/secure_clipboard.dart';
 import 'package:mosaic/core/services/app_paths.dart';
 import 'package:mosaic/design/components/text_field.dart';
@@ -39,8 +40,11 @@ class VaultHarness {
   /// 复制过的内容
   List<String> get copied => clipboard.copied;
 
-  /// 假的「选文件」「另存为」
+  /// 假的「选文件」「选图片」「另存为」
   final FakeBackupFiles files = FakeBackupFiles();
+
+  /// 假的剪贴板图片（默认像 Windows 一样能读；`supported = false` 像安卓）
+  final FakeClipboardImage clipboardImage = FakeClipboardImage();
 
   /// 启动 App，打开 `/authenticator`。[seed] 先写进保险库；[beforeStart] 在启动前调用（比如删掉钥匙）
   Future<ProviderContainer> pumpApp(
@@ -63,6 +67,7 @@ class VaultHarness {
         authenticatorClockProvider.overrideWithValue(() => vaultTestNow),
         secureClipboardProvider.overrideWithValue(clipboard),
         backupFilesProvider.overrideWithValue(files),
+        clipboardImageProvider.overrideWithValue(clipboardImage),
         // 60 万次 PBKDF2 在测试里要算好几秒
         backupIterationsProvider.overrideWithValue(vaultTestIterations),
         quietKeyIterationsProvider.overrideWithValue(vaultTestIterations),
@@ -118,6 +123,21 @@ class FakeBackupFiles implements BackupFiles {
 
   @override
   Future<PickedImportFile?> pick({required String title}) async => next;
+
+  /// 下一次「选图片」选到的（null = 用户取消）
+  PickedImportFile? nextImage;
+
+  /// 让下一次「选图片」选到 [bytes]
+  void pickImageNext(String name, List<int> bytes) =>
+      nextImage = PickedImportFile(
+        name: name,
+        length: bytes.length,
+        read: () async => Uint8List.fromList(bytes),
+      );
+
+  @override
+  Future<PickedImportFile?> pickImage({required String title}) async =>
+      nextImage;
 
   @override
   Future<bool> save({
@@ -186,3 +206,18 @@ VaultEntry testEntry(
   favorite: favorite,
   group: group,
 );
+
+/// 测试用的剪贴板图片：[dib] 是剪贴板里的位图（null = 没有图片），[busy] 时打不开剪贴板
+class FakeClipboardImage implements ClipboardImage {
+  @override
+  bool supported = true;
+
+  Uint8List? dib;
+  bool busy = false;
+
+  @override
+  Future<Uint8List?> readDib() async {
+    if (busy) throw const ClipboardImageException();
+    return dib;
+  }
+}

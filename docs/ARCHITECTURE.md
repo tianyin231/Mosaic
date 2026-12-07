@@ -39,11 +39,12 @@ lib/
     platform/               平台差异封装（唯一允许出现 Platform.isXxx 的地方）：设备形态 form_factor.dart、
                             系统判断 platform_info.dart、桌面窗口 window/（ADR-0006）、读音频的权限 audio_access.dart、
                             所有文件访问权限 storage_access.dart、常用位置和磁盘 file_places.dart、交给系统打开 file_launcher.dart（P3-3）、
-                            放密码的剪贴板 secure_clipboard.dart（不进剪贴板历史，到时间只清自己那条，ADR-0023）
+                            放密码的剪贴板 secure_clipboard.dart（不进剪贴板历史，到时间只清自己那条，ADR-0023）、
+                            读剪贴板里的截图 clipboard_image.dart（Windows，ADR-0024）
     log/                    日志
     dev/                    devToolsProvider：调试版登记的开发页面（模块不用 import app/ 也能打开）
     app_info.dart           App 名字和版本号（测试检查它和 pubspec.yaml 一致）
-    utils/                  通用小工具
+    utils/                  通用小工具；qr_reader.dart 从图片、截图里认二维码（zxing2，ADR-0024）
   design/
     tokens/                 颜色、字体、间距、圆角、阴影、动效、毛玻璃、布局断点
     theme/                  AppTheme（生成主题）、AppTokens（ThemeExtension）、外观设置
@@ -70,6 +71,7 @@ test/                       目录结构和 lib/ 一一对应
 docs/
 windows/runner/window_effect.cpp   Windows 窗口材质（云母、亚克力、透明），Dart 通过 mosaic/window_effect 通道调用
 windows/runner/secure_clipboard.cpp  Windows 安全剪贴板（不进剪贴板历史、云剪贴板），通道 mosaic/secure_clipboard（ADR-0023）
+windows/runner/clipboard_image.cpp   读剪贴板里的位图（截图），通道 mosaic/clipboard_image（ADR-0024）
 android/app/src/main/kotlin/com/mosaic/mosaic/SecureClipboard.kt  安卓安全剪贴板（标成敏感内容，回到 App 时再清），同一个通道
 ```
 
@@ -312,7 +314,9 @@ class ModuleContext {
 | ~~re_highlight~~ | 代码高亮：大文件慢 100 倍以上（ADR-0013） | P3 | 不用 |
 | flutter_secure_storage | 安全存储：密码模块的钥匙（^11.2.0，Windows 用 DPAPI，ADR-0022）。Windows 上会编一个用 ATL 的 C++ 插件；安卓上它的设置文件不进备份（`res/xml/`） | P6 | 已用 |
 | local_auth | 系统验证：密码模块的 App 锁（开关，默认关；ADR-0021，P6-9 先查再定） | P6 | 候选 |
-| mobile_scanner | 扫二维码（P6-7 先查再定） | P6 | 候选 |
+| zxing2 | 认二维码（纯 Dart，只在 `core/utils/qr_reader.dart` 里用；0.2.4 的中文毛病在那里补了，ADR-0024） | P6 | 已用 |
+| camera | 手机相机扫码（官方包，安卓 CameraX；ADR-0024，P6-7b 加） | P6 | 候选 |
+| ~~mobile_scanner~~、~~flutter_zxing~~ | 扫二维码：ML Kit 会把使用数据发给谷歌、没有 Windows；刚发的大版本、依赖多、编译时现编 C++（ADR-0024） | P6 | 不用 |
 | cryptography | AES-256-GCM（只用纯 Dart 的 `DartAesGcm`，ADR-0022） | P6 | 已用 |
 | crypto | HMAC（TOTP）、PBKDF2 自己用它串（比 cryptography 自带的快一倍，ADR-0022）；原来就是间接依赖 | P6 | 已用 |
 | ~~pointycastle~~、~~webcrypto~~、~~cryptography_flutter~~ | 加密：太慢；要从源码编 BoringSSL、Windows 装 NASM；不支持 Windows（ADR-0022） | P6 | 不用 |

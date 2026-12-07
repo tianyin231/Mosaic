@@ -96,6 +96,7 @@
 - **flutter_test 的 `find.byTooltip` 找不到我们的提示**：它只认旧 `package:flutter/material.dart` 里的 `Tooltip`，和 material_ui 的不是一个类型。图标按钮用 `find.bySemanticsLabel` 找（CONVENTIONS 第 6 节）
 - **testWidgets 里调一个没设替身（mock）的 MethodChannel 会一直等**：消息发给测试引擎，回复不在假时钟里，`await` 永远回不来（测试 10 分钟超时）。要测「原生代码没编进来」，就让替身抛 `MissingPluginException`（`test/core/platform/secure_clipboard_test.dart`）
 - **安卓自己的原生通道在 `MainActivity.configureFlutterEngine` 里接**：引擎是 audio_service 缓存的（`AudioServiceActivity`），界面重建时会再调一次，引擎却还是原来那个。要跨界面重建保留的状态（比如安全剪贴板没清的记号）放在整个进程共用的对象里，不要放在 Activity 上（ADR-0023）
+- **认二维码只用 `core/utils/qr_reader.dart`，不要直接用 zxing2**：zxing2 0.2.4 拿有符号的字节解码，二维码里的中文全变成 `�`，`qr_reader.dart` 里补了（ADR-0024）。它的编码器默认按 Latin-1 编，测试里要编中文得传 `EncodeHintType.characterSet`
 - 发现新的「版本变化导致的坑」，就补充到这里
 
 ## 每次会话结束（必做）

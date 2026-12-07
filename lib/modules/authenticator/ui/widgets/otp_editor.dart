@@ -1,25 +1,38 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:mosaic/core/module/module_providers.dart';
+import 'package:mosaic/core/platform/clipboard_image.dart';
 import 'package:mosaic/core/platform/form_factor.dart';
-
+import 'package:mosaic/core/utils/qr_reader.dart';
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/segmented_control.dart';
 import 'package:mosaic/design/components/settings_rows.dart';
 import 'package:mosaic/design/components/text_field.dart';
+import 'package:mosaic/design/components/toast.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/l10n/l10n.dart';
+import 'package:mosaic/modules/authenticator/data/backup_files.dart';
+import 'package:mosaic/modules/authenticator/data/vault_store_owner.dart';
+import 'package:mosaic/modules/authenticator/domain/otp_problem.dart';
 import 'package:mosaic/modules/authenticator/domain/otp_uri.dart';
 import 'package:mosaic/modules/authenticator/domain/totp.dart';
 import 'package:mosaic/modules/authenticator/ui/vault_texts.dart';
 import 'package:mosaic/modules/authenticator/ui/widgets/entry_draft.dart';
 import 'package:mosaic/modules/authenticator/ui/widgets/form_parts.dart';
 
-/// 表单里的「验证码」卡片：密钥（或验证链接）、高级参数、去掉验证码。
+/// 选的图片最大多少：再大的多半不是截图、二维码照片
+const int maxQrImageFileBytes = 30 * 1024 * 1024;
+
+/// 表单里的「验证码」卡片：密钥（或验证链接）、从图片里认二维码、高级参数、去掉验证码。
 ///
-/// 粘贴了验证链接就马上换成密钥、填好参数，并把链接里的服务名、账号交给 [onLink]
-/// （名称、用户名还空着时填进去）。
-class OtpEditor extends StatefulWidget {
+/// 粘贴了验证链接（或者从二维码里认出来）就马上换成密钥、填好参数，并把链接里的服务名、账号交给
+/// [onLink]（名称、用户名还空着时填进去）。二维码：「从图片识别…」（电脑、手机都有）、
+/// 「粘贴截图」（只在能读剪贴板图片的系统上，现在是 Windows，ADR-0024）
+class OtpEditor extends ConsumerStatefulWidget {
   const OtpEditor({
     super.key,
     required this.draft,
@@ -34,10 +47,13 @@ class OtpEditor extends StatefulWidget {
   final VoidCallback onChanged;
 
   @override
-  State<OtpEditor> createState() => _OtpEditorState();
+  ConsumerState<OtpEditor> createState() => _OtpEditorState();
 }
 
-class _OtpEditorState extends State<OtpEditor> {
+class _OtpEditorState extends ConsumerState<OtpEditor> {
+  /// 正在认二维码（按钮点不了）
+  bool _reading = false;
+
   void _secretChanged(String _) {
     final d = widget.draft;
     d.error = null;
@@ -48,11 +64,118 @@ class _OtpEditorState extends State<OtpEditor> {
     widget.onChanged();
   }
 
+  /// 「从图片识别…」：选一张图片
+  Future<void> _fromImage() => _readQr((l10n) async {
+    final file = await ref
+        .read(backupFilesProvider)
+        .pickImage(title: l10n.authenticator_qrPickTitle);
+    if (file == null) return const _QrCancelled();
+    if ((file.length ?? 0) > maxQrImageFileBytes) {
+      throw const QrImageException();
+    }
+    final bytes = await file.read();
+    if (bytes.length > maxQrImageFileBytes) throw const QrImageException();
+    return _QrText(await readQrFromImageFile(bytes));
+  });
+
+  /// 「粘贴截图」：剪贴板里的图片
+  Future<void> _fromClipboard() => _readQr((l10n) async {
+    final dib = await ref.read(clipboardImageProvider).readDib();
+    if (dib == null) return const _QrNoClipboardImage();
+    return _QrText(await readQrFromDib(dib));
+  });
+
+  /// 认二维码：认出验证链接（或密钥）就填进去；别的情况提示一句。**认出来的内容不进日志**
+  Future<void> _readQr(
+    Future<_QrRead> Function(AppLocalizations l10n) read,
+  ) async {
+    if (_reading) return;
+    final l10n = context.l10n;
+    final log = ref.read(moduleContextProvider(authenticatorModuleId)).log;
+    final toastAt = Navigator.of(context, rootNavigator: true).context;
+    void toast(String message) {
+      if (toastAt.mounted) {
+        AppToast.show(toastAt, message, icon: AppIcons.warningCircle);
+      }
+    }
+
+    setState(() => _reading = true);
+    _QrRead result;
+    try {
+      result = await read(l10n);
+    } on QrImageException {
+      log.info('认二维码：读不了这张图片');
+      result = const _QrUnreadable();
+    } on ClipboardImageException {
+      result = const _QrClipboardBusy();
+    } on Exception catch (e) {
+      // 选文件、读文件出错：只记类型（信息里可能有路径）
+      log.warning('认二维码出错：${e.runtimeType}');
+      result = const _QrUnreadable();
+    } finally {
+      if (mounted) setState(() => _reading = false);
+    }
+    if (!mounted) return;
+    switch (result) {
+      case _QrCancelled():
+        return;
+      case _QrNoClipboardImage():
+        toast(l10n.authenticator_qrNoClipboardImage);
+      case _QrClipboardBusy():
+        toast(l10n.authenticator_qrClipboardBusy);
+      case _QrUnreadable():
+        toast(l10n.authenticator_qrUnreadable);
+      case _QrText(text: null):
+        log.info('认二维码：没找到');
+        toast(l10n.authenticator_qrNotFound);
+      case _QrText(:final text?):
+        final kind = _applyQr(text.trim());
+        // 只记是哪一种，不记内容
+        log.info('认二维码：${kind.name}');
+        switch (kind) {
+          case _QrKind.link || _QrKind.secret:
+            break;
+          case _QrKind.migration:
+            toast(l10n.authenticator_qrMigration);
+          case _QrKind.other:
+            toast(l10n.authenticator_qrNotOtp);
+        }
+    }
+  }
+
+  /// 认出来的文字：验证链接、只有密钥的二维码（少见）填进密钥框，和粘贴一样；
+  /// 谷歌身份验证器「转移账号」的、别的二维码（网址之类）不填
+  _QrKind _applyQr(String text) {
+    if (text.toLowerCase().startsWith('otpauth-migration:')) {
+      return _QrKind.migration;
+    }
+    final kind = looksLikeOtpUri(text)
+        ? _QrKind.link
+        : _isSecret(text)
+        ? _QrKind.secret
+        : _QrKind.other;
+    if (kind != _QrKind.other) {
+      widget.draft.secret.text = text;
+      _secretChanged(text);
+    }
+    return kind;
+  }
+
+  static bool _isSecret(String text) {
+    try {
+      OtpParams(secret: text);
+      return true;
+    } on OtpFormatException {
+      return false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final d = widget.draft;
     final error = d.error;
+    final canPaste = ref.watch(clipboardImageProvider).supported;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -78,6 +201,21 @@ class _OtpEditorState extends State<OtpEditor> {
         ),
         FormActions(
           children: [
+            if (canPaste)
+              AppButton(
+                label: l10n.authenticator_qrPasteScreenshot,
+                icon: AppIcons.clipboardText,
+                variant: AppButtonVariant.plain,
+                onPressed: _reading ? null : () => unawaited(_fromClipboard()),
+              ),
+            AppButton(
+              label: _reading
+                  ? l10n.authenticator_qrReading
+                  : l10n.authenticator_qrFromImage,
+              icon: AppIcons.image,
+              variant: AppButtonVariant.plain,
+              onPressed: _reading ? null : () => unawaited(_fromImage()),
+            ),
             if (!d.showAdvanced)
               AppButton(
                 label: l10n.authenticator_otpAdvanced,
@@ -147,3 +285,35 @@ class _OtpEditorState extends State<OtpEditor> {
     ];
   }
 }
+
+/// 认二维码这一步的结果
+sealed class _QrRead {
+  const _QrRead();
+}
+
+/// 选图片时取消了
+final class _QrCancelled extends _QrRead {
+  const _QrCancelled();
+}
+
+final class _QrNoClipboardImage extends _QrRead {
+  const _QrNoClipboardImage();
+}
+
+final class _QrClipboardBusy extends _QrRead {
+  const _QrClipboardBusy();
+}
+
+final class _QrUnreadable extends _QrRead {
+  const _QrUnreadable();
+}
+
+/// 读出来了：[text] 是二维码里的文字，没找到二维码是 null
+final class _QrText extends _QrRead {
+  const _QrText(this.text);
+
+  final String? text;
+}
+
+/// 二维码里是什么
+enum _QrKind { link, secret, migration, other }

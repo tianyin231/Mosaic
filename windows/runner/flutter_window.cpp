@@ -29,6 +29,8 @@ bool FlutterWindow::OnCreate() {
       flutter_controller_->engine()->messenger(), GetHandle());
   secure_clipboard_ = std::make_unique<SecureClipboard>(
       flutter_controller_->engine()->messenger(), GetHandle());
+  clipboard_image_ = std::make_unique<ClipboardImage>(
+      flutter_controller_->engine()->messenger(), GetHandle());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   // The window is not shown here: the Dart side restores the saved size and
@@ -42,6 +44,7 @@ void FlutterWindow::OnDestroy() {
   // Clears a password that is still on the clipboard (see secure_clipboard.h)
   // while the window handle is still valid.
   secure_clipboard_ = nullptr;
+  clipboard_image_ = nullptr;
   window_effect_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
