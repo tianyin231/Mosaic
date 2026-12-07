@@ -131,4 +131,21 @@ void main() {
       'v2',
     );
   });
+
+  test('delete：正本、上一版、.tmp、坏的都删掉，之后算没存过；没有文件也不报错', () async {
+    await ef.write(key, text('v1'));
+    await ef.write(key, text('v2'));
+    sibling('.tmp').writeAsStringSync('半份');
+    sibling('.broken').writeAsStringSync('坏的');
+    final other = File('${dir.path}/other.txt')..writeAsStringSync('别的');
+    await ef.delete();
+    expect(await ef.exists(), isFalse);
+    for (final s in ['', '.bak', '.tmp', '.broken']) {
+      expect(sibling(s).existsSync(), isFalse, reason: s);
+    }
+    expect(other.existsSync(), isTrue);
+    await ef.delete();
+    await ef.write(key, text('v3'));
+    expect(await readText(), 'v3');
+  });
 }

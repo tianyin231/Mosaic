@@ -62,6 +62,9 @@ class VaultStore {
 
   /// 系统安全存储里钥匙的名字
   static const String keyName = 'authenticator.vaultKey';
+
+  /// 系统安全存储里访问密码校验值的名字（P6-9，`domain/access_password.dart`）
+  static const String accessPasswordKeyName = 'authenticator.accessPassword';
   static const String fileName = 'vault.bin';
   static const String fileFormat = 'mosaic-vault';
 
@@ -161,6 +164,26 @@ class VaultStore {
 
   /// 等排着队的写都写完（模块关掉、App 退出前）。
   Future<void> flush() => _queue;
+
+  /// 访问密码的校验值（P6-9）；没设时是 null。系统存储出错时抛 [KeyStoreException]
+  Future<Uint8List?> readAccessPassword() => _keys.read(accessPasswordKeyName);
+
+  Future<void> writeAccessPassword(Uint8List bytes) =>
+      _keys.write(accessPasswordKeyName, bytes);
+
+  Future<void> deleteAccessPassword() => _keys.delete(accessPasswordKeyName);
+
+  /// 忘了访问密码时「清空重来」（P6-9）：删掉保险库的文件（正本、上一版……）和钥匙，**最后**删访问密码
+  /// （中途出错时还锁着，不会变成「没清空、也没锁」）。之后保险库是空的，可以写。
+  Future<void> wipe() async {
+    await _queue;
+    await _file.delete();
+    await _keys.delete(keyName);
+    _key = null;
+    _writable = true;
+    await _keys.delete(accessPasswordKeyName);
+    _log.warning('忘了访问密码：保险库清空了');
+  }
 
   /// 打不开时「重新开始」：旧文件改名成 `vault.bin.unreadable-<时间>…` 留着（钥匙找回来了还能救），
   /// 删掉系统里的钥匙。之后保险库是空的，可以写。

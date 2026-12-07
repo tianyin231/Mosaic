@@ -17,10 +17,12 @@ import 'package:mosaic/design/components/text_field.dart';
 import 'package:mosaic/modules/authenticator/authenticator_module.dart';
 import 'package:mosaic/modules/authenticator/data/backup_files.dart';
 import 'package:mosaic/modules/authenticator/data/vault_store.dart';
+import 'package:mosaic/modules/authenticator/domain/access_password.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_data.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_entry.dart';
 import 'package:mosaic/modules/authenticator/ui/controllers/backup_prefs.dart';
 import 'package:mosaic/modules/authenticator/ui/controllers/vault_controller.dart';
+import 'package:mosaic/modules/authenticator/ui/controllers/vault_lock.dart';
 import 'package:mosaic/modules/home/home_module.dart';
 
 import '../../../helpers/app_harness.dart';
@@ -35,6 +37,19 @@ final vaultTestNow = DateTime.utc(2026, 12, 4, 8, 0, 10);
 /// 每个测试新建一个（`setUp`）。
 class VaultHarness {
   final MemoryKeyStore keys = MemoryKeyStore();
+
+  /// 模块里的「现在」（[authenticatorClockProvider]）。改它就是时间过去了（不会让计时器走）
+  DateTime now = vaultTestNow;
+
+  /// 启动前先设好访问密码（P6-9），启动后是锁着的
+  Future<void> presetAccessPassword(String password) async {
+    final hash = await AccessPasswordHash.create(
+      password,
+      iterations: vaultTestIterations,
+      hasher: testAccessPasswordHasher,
+    );
+    keys.values[VaultStore.accessPasswordKeyName] = hash.toBytes();
+  }
 
   /// 假的安全剪贴板（不碰系统剪贴板）
   final FakeSecureClipboard clipboard = FakeSecureClipboard();
@@ -67,7 +82,7 @@ class VaultHarness {
             AuthenticatorModule(keyStore: keys),
           ],
         ),
-        authenticatorClockProvider.overrideWithValue(() => vaultTestNow),
+        authenticatorClockProvider.overrideWithValue(() => now),
         secureClipboardProvider.overrideWithValue(clipboard),
         backupFilesProvider.overrideWithValue(files),
         clipboardImageProvider.overrideWithValue(clipboardImage),
@@ -75,6 +90,7 @@ class VaultHarness {
         // 60 万次 PBKDF2 在测试里要算好几秒
         backupIterationsProvider.overrideWithValue(vaultTestIterations),
         quietKeyIterationsProvider.overrideWithValue(vaultTestIterations),
+        ...accessPasswordTestOverrides,
         ...overrides,
       ],
     );
@@ -101,8 +117,21 @@ class VaultHarness {
   }
 }
 
-/// 测试里加密备份的 PBKDF2 次数（平时 60 万次）
+/// 测试里加密备份、访问密码的 PBKDF2 次数（平时 60 万次、10 万次）
 const vaultTestIterations = 1000;
+
+/// 测试里直接算访问密码的校验值（不开 isolate：假时钟里等不到）
+Future<Uint8List> testAccessPasswordHasher(
+  String password,
+  Uint8List salt,
+  int iterations,
+) async => deriveAccessPasswordHash(password, salt, iterations);
+
+/// 访问密码（P6-9）在测试里：直接算、次数少
+final List<Override> accessPasswordTestOverrides = [
+  accessPasswordHasherProvider.overrideWithValue(testAccessPasswordHasher),
+  accessPasswordIterationsProvider.overrideWithValue(vaultTestIterations),
+];
 
 /// 测试用的「选文件」「另存为」：选文件返回 [next]，另存为记在 [saved] 里
 class FakeBackupFiles implements BackupFiles {

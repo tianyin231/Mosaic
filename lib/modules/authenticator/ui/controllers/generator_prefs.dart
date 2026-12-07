@@ -20,6 +20,9 @@ abstract final class AuthenticatorSettingKeys {
   /// 复制后多久清空剪贴板：秒数，0 是不清空（`entry_clipboard.dart`）
   static const copyClearSeconds = 'copyClearSeconds';
 
+  /// 离开多久重新上锁：分钟（`vault_lock.dart`，P6-9）。访问密码本身不在普通设置里
+  static const relockMinutes = 'relockMinutes';
+
   /// 上次导出 Mosaic 加密备份的时间、备份提醒点了「以后再说」的时间（UTC 毫秒，`backup_prefs.dart`）
   static const lastBackupAt = 'lastBackupAt';
   static const backupSnoozedAt = 'backupSnoozedAt';

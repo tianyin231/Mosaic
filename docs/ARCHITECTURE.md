@@ -63,7 +63,8 @@ lib/
                             每秒的时钟、复制；ui/pages/ 列表、条目（详情 ↔ 编辑）、新建、最近删除、导入导出；ui/widgets/ 表单、验证码等；
                             data/backup_files.dart 选文件、另存为；domain/mosaic_backup.dart、vault_import.dart 备份格式和导入合并；
                             domain/quietkey.dart 栖钥的格式（读写）、browser_csv.dart 浏览器导出的密码 CSV、
-                            import_formats.dart 认出要导入的是什么
+                            import_formats.dart 认出要导入的是什么；访问密码（P6-9，ADR-0025）：domain/access_password.dart
+                            校验值、ui/controllers/vault_lock.dart 什么时候锁、ui/widgets/vault_lock_gate.dart 每个页面外面的锁屏
 assets/
   fonts/inter/              Inter 字体和它的许可证（OFL.txt）
   fonts/phosphor/           Phosphor 图标字体和许可证（ADR-0005）
@@ -241,7 +242,7 @@ class ModuleContext {
     music/playback.json            上次的播放队列和位置（只属于这台设备，不同步）
     authenticator/vault.bin        密码模块的保险库（加密的，ADR-0021）；旁边可能有 .bak（上一版）、.tmp（写到一半）、
                                    .broken、.unreadable-<时间>、.schema<N>（都是留着的旧文件）。安卓上不进系统备份
-  flutter_secure_storage.dat       （Windows）系统安全存储，DPAPI 加密：密码模块的钥匙。安卓上在 Keystore + 几个 FlutterSecure*.xml
+  flutter_secure_storage.dat       （Windows）系统安全存储，DPAPI 加密：密码模块的钥匙、访问密码的校验值（P6-9，ADR-0025）。安卓上在 Keystore + 几个 FlutterSecure*.xml
   plugins/<id>/                    脚本插件（plugin.json、ui.rfwtxt、main.js，ADR-0014）；插件存的数据在设置里（`<id>.data.*`），用户选给它的图片在 `modules/<id>/images/`（缩小的副本，ADR-0018）
   logs/
 ```
@@ -316,7 +317,7 @@ class ModuleContext {
 | flutter_markdown_plus | 显示 Markdown（样式要自己传，ADR-0013） | P3 | 已用 |
 | ~~re_highlight~~ | 代码高亮：大文件慢 100 倍以上（ADR-0013） | P3 | 不用 |
 | flutter_secure_storage | 安全存储：密码模块的钥匙（^11.2.0，Windows 用 DPAPI，ADR-0022）。Windows 上会编一个用 ATL 的 C++ 插件；安卓上它的设置文件不进备份（`res/xml/`） | P6 | 已用 |
-| local_auth | 系统验证：密码模块的 App 锁（开关，默认关；ADR-0021，P6-9 先查再定） | P6 | 候选 |
+| local_auth | 系统验证：密码模块的 App 锁。2026-12-07 用户说先不做，P6-9 改成自己设的访问密码（ADR-0025），挪到想法池 | 以后 | 不用（现在） |
 | zxing2 | 认二维码（纯 Dart，只在 `core/utils/qr_reader.dart` 里用；0.2.4 的中文毛病在那里补了，ADR-0024） | P6 | 已用 |
 | camera | 手机相机扫码（官方包，安卓是 CameraX；只在 `core/platform/qr_camera.dart` 里用，ADR-0024）。没有 Windows 实现（不多编 C++）；它顺带声明的麦克风、写存储权限在安卓清单里去掉了 | P6 | 已用 |
 | ~~mobile_scanner~~、~~flutter_zxing~~ | 扫二维码：ML Kit 会把使用数据发给谷歌、没有 Windows；刚发的大版本、依赖多、编译时现编 C++（ADR-0024） | P6 | 不用 |

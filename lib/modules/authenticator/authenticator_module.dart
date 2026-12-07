@@ -15,11 +15,12 @@ import 'package:mosaic/modules/authenticator/ui/pages/trash_page.dart';
 import 'package:mosaic/modules/authenticator/ui/pages/vault_page.dart';
 import 'package:mosaic/modules/authenticator/ui/vault_commands.dart';
 import 'package:mosaic/modules/authenticator/ui/widgets/authenticator_settings_section.dart';
+import 'package:mosaic/modules/authenticator/ui/widgets/vault_lock_gate.dart';
 
 /// 密码模块（密码 + 两步验证码，docs/modules/authenticator.md，ADR-0021）。界面上叫「密码」。
 ///
 /// P6-3 保险库（[vaultStore]）；P6-4 列表、详情、编辑、最近删除、生成器、两栏；P6-5 安全的复制；
-/// P6-8 命令面板（命令、搜索）。
+/// P6-8 命令面板（命令、搜索）；P6-9 访问密码（每个页面套 [VaultLockGate]）。
 /// id `authenticator` 是正式的，以后不改（原来叫「验证器」，Phase 6 扩成了密码 + 验证码）。
 class AuthenticatorModule extends AppModule implements VaultStoreOwner {
   /// [keyStore] 只在测试里传（测试环境没有系统安全存储），平时用系统的。
@@ -69,23 +70,31 @@ class AuthenticatorModule extends AppModule implements VaultStoreOwner {
   }
 
   /// 地址（模块说明第 3 节）：列表 `/authenticator`，下面是条目 `entry?id=`、新建 `new`、最近删除 `trash`、
-  /// 导入导出 `backup`
+  /// 导入导出 `backup`。每个页面都套着访问密码的门（[VaultLockGate]，P6-9），新加页面也要套
   @override
   List<RouteBase> get routes => [
     GoRoute(
       path: '/authenticator',
-      builder: (context, state) => const VaultPage(),
+      builder: (context, state) => const VaultLockGate(child: VaultPage()),
       routes: [
         GoRoute(
           path: 'entry',
-          builder: (context, state) =>
-              EntryPage(id: state.uri.queryParameters['id'] ?? ''),
+          builder: (context, state) => VaultLockGate(
+            child: EntryPage(id: state.uri.queryParameters['id'] ?? ''),
+          ),
         ),
-        GoRoute(path: 'new', builder: (context, state) => const NewEntryPage()),
-        GoRoute(path: 'trash', builder: (context, state) => const TrashPage()),
+        GoRoute(
+          path: 'new',
+          builder: (context, state) =>
+              const VaultLockGate(child: NewEntryPage()),
+        ),
+        GoRoute(
+          path: 'trash',
+          builder: (context, state) => const VaultLockGate(child: TrashPage()),
+        ),
         GoRoute(
           path: 'backup',
-          builder: (context, state) => const BackupPage(),
+          builder: (context, state) => const VaultLockGate(child: BackupPage()),
         ),
       ],
     ),
@@ -103,7 +112,7 @@ class AuthenticatorModule extends AppModule implements VaultStoreOwner {
   Future<List<SearchResult>> search(BuildContext context, String query) =>
       searchVault(context, query);
 
-  /// 复制后多久清空剪贴板（P6-5）；App 锁到 P6-9 再加
+  /// 复制后多久清空剪贴板（P6-5）；访问密码（P6-9）
   @override
   Widget? buildSettingsSection(BuildContext context) =>
       const AuthenticatorSettingsSection();

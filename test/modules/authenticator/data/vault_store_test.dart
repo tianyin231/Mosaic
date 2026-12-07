@@ -212,4 +212,45 @@ void main() {
     await s.save(_sample());
     expect((await store().load()).data!.byId('e1'), isNotNull);
   });
+
+  test('访问密码的校验值放在系统安全存储里（P6-9）：读、存、删', () async {
+    final s = store();
+    expect(await s.readAccessPassword(), isNull);
+    await s.writeAccessPassword(Uint8List.fromList([1, 2, 3]));
+    expect(keys.values[VaultStore.accessPasswordKeyName], [1, 2, 3]);
+    expect(await s.readAccessPassword(), [1, 2, 3]);
+    await s.deleteAccessPassword();
+    expect(await s.readAccessPassword(), isNull);
+  });
+
+  test('忘了访问密码「清空重来」：文件、钥匙、访问密码都删掉，之后是空的、能存', () async {
+    final s = store();
+    await s.load();
+    await s.save(_sample());
+    await s.save(_sample(title: '第二版')); // 有上一版 .bak
+    await s.writeAccessPassword(Uint8List.fromList([9]));
+    final other = File('${dir.path}/别的文件.txt')..writeAsStringSync('留着');
+
+    await s.wipe();
+    for (final name in ['vault.bin', 'vault.bin.bak', 'vault.bin.tmp']) {
+      expect(file(name).existsSync(), isFalse, reason: name);
+    }
+    expect(other.existsSync(), isTrue);
+    expect(keys.values, isEmpty);
+
+    final r = await store().load();
+    expect(r.data!.entries, isEmpty);
+    await s.save(_sample(title: '重来'));
+    expect((await store().load()).data!.byId('e1')!.title, '重来');
+  });
+
+  test('清空时出错：访问密码最后删，还在（不会变成没清空又没锁）', () async {
+    final s = store();
+    await s.load();
+    await s.save(_sample());
+    await s.writeAccessPassword(Uint8List.fromList([9]));
+    keys.failDeletesOf.add(VaultStore.keyName); // 删保险库的钥匙时出错
+    await expectLater(s.wipe(), throwsA(isA<KeyStoreException>()));
+    expect(keys.values[VaultStore.accessPasswordKeyName], [9]);
+  });
 }

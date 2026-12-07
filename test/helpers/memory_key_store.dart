@@ -13,6 +13,9 @@ class MemoryKeyStore implements KeyStore {
   /// 为 true 时读会报错，直到删一次（安卓从备份恢复了解不开的旧钥匙）
   bool brokenUntilDeleted = false;
 
+  /// 这些名字删不掉（抛 [KeyStoreException]），别的照常
+  final Set<String> failDeletesOf = {};
+
   int writes = 0;
   int deletes = 0;
 
@@ -34,7 +37,9 @@ class MemoryKeyStore implements KeyStore {
 
   @override
   Future<void> delete(String name) async {
-    if (failWrites) throw const KeyStoreException('测试：删不掉');
+    if (failWrites || failDeletesOf.contains(name)) {
+      throw const KeyStoreException('测试：删不掉');
+    }
     deletes++;
     brokenUntilDeleted = false;
     values.remove(name);

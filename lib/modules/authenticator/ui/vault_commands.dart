@@ -16,6 +16,7 @@ import 'package:mosaic/modules/authenticator/domain/vault_entry.dart';
 import 'package:mosaic/modules/authenticator/ui/controllers/entry_clipboard.dart';
 import 'package:mosaic/modules/authenticator/ui/controllers/generator_prefs.dart';
 import 'package:mosaic/modules/authenticator/ui/controllers/vault_controller.dart';
+import 'package:mosaic/modules/authenticator/ui/controllers/vault_lock.dart';
 import 'package:mosaic/modules/authenticator/ui/controllers/vault_selection.dart';
 import 'package:mosaic/modules/authenticator/ui/vault_actions.dart';
 import 'package:mosaic/modules/authenticator/ui/vault_routes.dart';
@@ -64,7 +65,7 @@ Future<void> _generateAndCopy(BuildContext context) {
   );
 }
 
-/// 搜还在用的条目（不含最近删除）。保险库打不开时什么都不给。
+/// 搜还在用的条目（不含最近删除）。保险库打不开、访问密码锁着（P6-9）时什么都不给。
 /// 外壳先初始化好模块才调用
 Future<List<SearchResult>> searchVault(
   BuildContext context,
@@ -73,6 +74,7 @@ Future<List<SearchResult>> searchVault(
   // context 只在第一个 await 之前用
   final l10n = context.l10n;
   final container = ProviderScope.containerOf(context, listen: false);
+  if (!await _unlocked(container)) return const [];
   final data = (await container.read(vaultControllerProvider.future)).data;
   if (data == null) return const [];
   final copyPassword = l10n.authenticator_copyWhat(
@@ -126,12 +128,22 @@ void _open(BuildContext context, String id) {
   context.go(VaultRoutes.home);
 }
 
+/// 访问密码没设，或者已经解锁。读不出访问密码时当成锁着
+Future<bool> _unlocked(ProviderContainer container) async {
+  try {
+    return !(await container.read(vaultLockProvider.future)).locked;
+  } on Exception {
+    return false;
+  }
+}
+
 enum _Field { password, code }
 
-/// 复制时才去保险库里取（搜到以后在别处改了、删了也不会复制旧的）
+/// 复制时才去保险库里取（搜到以后在别处改了、删了、锁上了也不会复制旧的）
 Future<void> _copy(BuildContext context, String id, _Field field) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final l10n = context.l10n;
+  if (container.read(vaultLockProvider).value?.locked != false) return;
   final e = container.read(vaultControllerProvider).value?.data?.byId(id);
   if (e == null || e.isDeleted) return;
   final otp = e.otp;

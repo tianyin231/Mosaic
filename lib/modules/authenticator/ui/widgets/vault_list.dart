@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart' show TextInputAction;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:mosaic/design/components/button.dart';
@@ -15,6 +16,7 @@ import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/authenticator/domain/entry_list.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_data.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_entry.dart';
+import 'package:mosaic/modules/authenticator/ui/controllers/vault_lock.dart';
 import 'package:mosaic/modules/authenticator/ui/vault_routes.dart';
 import 'package:mosaic/modules/authenticator/ui/widgets/entry_row.dart';
 import 'package:mosaic/modules/authenticator/ui/widgets/group_filter.dart';
@@ -227,6 +229,7 @@ class _Header extends StatelessWidget {
                 textInputAction: TextInputAction.search,
               ),
             ),
+            const _LockNowButton(),
             const SizedBox(width: AppSpacing.sm),
             AppIconButton(
               icon: AppIcons.arrowsDownUp,
@@ -256,6 +259,27 @@ class _Header extends StatelessWidget {
         ],
         const VaultNotices(),
       ],
+    );
+  }
+}
+
+/// 设了访问密码时：马上锁上（P6-9）。前面带间距，没设时什么都没有
+class _LockNowButton extends ConsumerWidget {
+  const _LockNowButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on = ref.watch(
+      vaultLockProvider.select((v) => v.value?.enabled ?? false),
+    );
+    if (!on) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(left: AppSpacing.sm),
+      child: AppIconButton(
+        icon: AppIcons.lockSimple,
+        tooltip: context.l10n.authenticator_lockNow,
+        onPressed: ref.read(vaultLockProvider.notifier).lock,
+      ),
     );
   }
 }

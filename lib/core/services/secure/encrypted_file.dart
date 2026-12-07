@@ -109,6 +109,14 @@ class EncryptedFile {
     _mainIsGood = true;
   }
 
+  /// 删掉正本、`.tmp`、`.bak`、`.broken`（密码模块忘了访问密码、「清空重来」时用）。之后算没存过
+  Future<void> delete() async {
+    for (final f in [file, _tmp, _bak, _broken]) {
+      if (await f.exists()) await f.delete();
+    }
+    _mainIsGood = true;
+  }
+
   Future<Uint8List?> _tryRead(File f, Uint8List key) async {
     if (!await f.exists()) return null;
     try {
