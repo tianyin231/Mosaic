@@ -11,6 +11,7 @@ import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/l10n/l10n.dart';
+import 'package:mosaic/modules/authenticator/domain/entry_list.dart';
 import 'package:mosaic/modules/authenticator/domain/quietkey.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_entry.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_import.dart';
@@ -53,14 +54,17 @@ Future<List<VaultEntry>?> showImportPasswordSheet(
 Future<String?> showPasteImportSheet(BuildContext context) =>
     showAppSheet<String>(context, builder: (context) => const _PasteSheet());
 
-/// 弹出导入预览：新加几条、补上验证码几条、跳过几条。点「导入」返回 true
+/// 弹出导入预览：新加几条（其中哪几条可能重复）、补上验证码几条、跳过几条。点「导入」返回 true。
+/// [deleteFileHint]：选的是浏览器的明文 CSV，提醒导入后删掉它
 Future<bool> showImportPreviewSheet(
   BuildContext context, {
   required ImportPlan plan,
+  bool deleteFileHint = false,
 }) async {
   final ok = await showAppSheet<bool>(
     context,
-    builder: (context) => _PreviewSheet(plan: plan),
+    builder: (context) =>
+        _PreviewSheet(plan: plan, deleteFileHint: deleteFileHint),
   );
   return ok == true;
 }
@@ -289,15 +293,20 @@ class _PasswordSheetState extends State<_PasswordSheet> {
 }
 
 class _PreviewSheet extends StatelessWidget {
-  const _PreviewSheet({required this.plan});
+  const _PreviewSheet({required this.plan, required this.deleteFileHint});
 
   final ImportPlan plan;
+  final bool deleteFileHint;
+
+  /// 「可能重复」最多列出几条
+  static const _maxListed = 5;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final t = context.tokens;
     final nothing = plan.changesNothing;
+    final duplicates = plan.possibleDuplicates;
     final lines = [
       if (plan.added.isNotEmpty)
         l10n.authenticator_importAdds(plan.added.length),
@@ -309,6 +318,7 @@ class _PreviewSheet extends StatelessWidget {
     return AppSheetBody(
       title: l10n.authenticator_importPreview,
       message: nothing ? l10n.authenticator_importNothing : null,
+      scrollable: true,
       actions: nothing
           ? [
               AppButton(
@@ -342,6 +352,42 @@ class _PreviewSheet extends StatelessWidget {
                 if (plan.skipped.isNotEmpty) ...[
                   const SizedBox(height: AppSpacing.xs),
                   _Note(l10n.authenticator_importSkipsHint),
+                ],
+                if (duplicates.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    l10n.authenticator_importDuplicates(duplicates.length),
+                    style: t.text.body.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  for (final e in duplicates.take(_maxListed))
+                    Text(
+                      e.username.trim().isEmpty
+                          ? entryDisplayTitle(e) ?? l10n.authenticator_untitled
+                          : l10n.authenticator_importDuplicateItem(
+                              entryDisplayTitle(e) ??
+                                  l10n.authenticator_untitled,
+                              e.username.trim(),
+                            ),
+                      style: t.text.callout,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  if (duplicates.length > _maxListed)
+                    Text(
+                      l10n.authenticator_importDuplicatesMore(
+                        duplicates.length - _maxListed,
+                      ),
+                      style: t.text.callout.copyWith(
+                        color: t.colors.textSecondary,
+                      ),
+                    ),
+                  const SizedBox(height: AppSpacing.xs),
+                  _Note(l10n.authenticator_importDuplicatesHint),
+                ],
+                if (deleteFileHint) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  _Note(l10n.authenticator_importDeleteCsvHint),
                 ],
               ],
             ),

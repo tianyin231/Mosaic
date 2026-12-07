@@ -28,8 +28,13 @@ const _backupPassword = 'backup-pass 备份';
 const _secretA = 'JBSWY3DPEHPK3PXP';
 const _secretB = 'GEZDGNBVGY3TQOJQ';
 
+/// 测试用的浏览器密码（不能进日志）
+const _browserPassA = 'chrome-pass-A1';
+const _browserPassB = 'chrome-pass-B2';
+
 /// 导入导出页（P6-6a、6b）：导出 Mosaic 加密备份（备份密码输两遍）、导入（输密码 → 预览 → 导入）、
-/// 导入不了的说明；列表顶上的备份提醒。栖钥：粘贴导入、加密备份导入、导出栖钥加密备份和验证链接
+/// 导入不了的说明；列表顶上的备份提醒。栖钥：粘贴导入、加密备份导入、导出栖钥加密备份和验证链接。
+/// 浏览器的密码 CSV（P6-6c）：可能重复、提醒删文件、分组
 void main() {
   late VaultHarness h;
   late List<LogRecord> logs;
@@ -50,6 +55,8 @@ void main() {
       expect(r.message, isNot(contains('wrong password')));
       expect(r.message, isNot(contains(_secretA)));
       expect(r.message, isNot(contains(_secretB)));
+      expect(r.message, isNot(contains(_browserPassA)));
+      expect(r.message, isNot(contains(_browserPassB)));
     }
   });
 
@@ -386,6 +393,86 @@ void main() {
       await tapFinder(tester, find.text('导出…').at(2));
       expect(find.text('再输一遍'), findsNothing);
       expect(find.text('导出没有加密的验证链接？'), findsNothing);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+  });
+
+  group('浏览器', () {
+    testWidgets('Chrome 的 CSV：一样的跳过、密码不同的标可能重复、提醒删文件；导入后在「Chrome」分组', (
+      tester,
+    ) async {
+      final c = await h.pumpApp(
+        tester,
+        seed: VaultData(
+          entries: [
+            VaultEntry(
+              id: 'g',
+              createdAt: vaultTestNow,
+              updatedAt: vaultTestNow,
+              title: 'GitHub',
+              username: 'me@example.com',
+              password: _browserPassA,
+              urls: const ['https://www.github.com'],
+            ),
+          ],
+        ),
+      );
+      await openBackupPage(tester);
+      h.files.pickNext(
+        'Chrome 密码.csv',
+        utf8.encode(
+          'name,url,username,password,note\r\n'
+          'github.com,https://github.com/login,me@example.com,$_browserPassA,\r\n'
+          'github.com,https://github.com/login,me@example.com,$_browserPassB,\r\n'
+          'bank.com,https://bank.com/,me,$_browserPassB,"第一行\r\n第二行"\r\n',
+        ),
+      );
+      await tapText(tester, '选择文件…');
+      await waitFor(tester, find.text('导入预览'));
+      expect(find.text('新加 2 条'), findsOneWidget);
+      expect(find.text('跳过 1 条（已经有了）'), findsOneWidget);
+      expect(find.text('其中 1 条可能重复：'), findsOneWidget);
+      expect(find.text('github.com · me@example.com'), findsOneWidget);
+      expect(find.textContaining('记得把这个文件删掉'), findsOneWidget);
+      await tapText(tester, '导入');
+      expect(find.text('导入了 2 条'), findsOneWidget);
+
+      final added = vaultData(c).entries.where((e) => e.id != 'g').toList();
+      expect(added.map((e) => (e.title, e.username, e.password, e.group)), [
+        ('github.com', 'me@example.com', _browserPassB, 'Chrome'),
+        ('bank.com', 'me', _browserPassB, 'Chrome'),
+      ]);
+      expect(added.last.urls, ['https://bank.com/']);
+      expect(added.last.notes, '第一行\n第二行');
+      // 已有的那条没动
+      expect(vaultData(c).byId('g')!.group, '');
+      await letToastsGo(tester);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+    testWidgets('粘贴 Firefox 的 CSV：名称用域名，放进「Firefox」；粘贴的不提醒删文件', (tester) async {
+      final c = await h.pumpApp(tester, seed: seed);
+      await openBackupPage(tester);
+      await tapText(tester, '粘贴…');
+      await typeInto(
+        tester,
+        vaultField('otpauth://totp/…'),
+        '"url","username","password","httpRealm","formActionOrigin","guid",'
+        '"timeCreated","timeLastUsed","timePasswordChanged"\n'
+        '"https://www.mail.example","me","$_browserPassA",,'
+        '"https://mail.example","{g}","1","2","3"',
+      );
+      await tapText(tester, '下一步');
+      await waitFor(tester, find.text('导入预览'));
+      expect(find.text('新加 1 条'), findsOneWidget);
+      expect(find.textContaining('可能重复'), findsNothing);
+      expect(find.textContaining('记得把这个文件删掉'), findsNothing);
+      await tapText(tester, '导入');
+
+      final added = vaultData(c).entries.last;
+      expect(
+        (added.title, added.username, added.password, added.group),
+        ('mail.example', 'me', _browserPassA, 'Firefox'),
+      );
+      await letToastsGo(tester);
     }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
   });
 

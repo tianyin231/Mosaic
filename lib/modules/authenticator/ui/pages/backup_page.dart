@@ -33,7 +33,7 @@ import 'package:mosaic/modules/authenticator/ui/widgets/vault_problem_view.dart'
 
 /// 导入导出（`/authenticator/backup`，模块说明第 3 节）：上次备份是哪天、导出 Mosaic 加密备份；
 /// 从文件或粘贴的文字导入（Mosaic 加密备份、栖钥的五种格式，`domain/import_formats.dart`）；
-/// 导出给栖钥（加密备份、验证链接）。浏览器的密码 CSV 在 P6-6c。
+/// 浏览器的密码 CSV（Chrome、Edge、Firefox，P6-6c）；导出给栖钥（加密备份、验证链接）。
 class BackupPage extends ConsumerWidget {
   const BackupPage({super.key});
 
@@ -327,8 +327,12 @@ class BackupPage extends ConsumerWidget {
         }
         final bytes = await file.read();
         if (!context.mounted) return;
-        final detected = detectImportFile(bytes, _importContext(context, ref));
-        await _runImport(context, ref, detected, file.name);
+        final detected = detectImportFile(
+          bytes,
+          _importContext(context, ref),
+          fileName: file.name,
+        );
+        await _runImport(context, ref, detected, file.name, fromFile: true);
       });
 
   Future<void> _importPasted(BuildContext context, WidgetRef ref) =>
@@ -369,13 +373,14 @@ class BackupPage extends ConsumerWidget {
     }
   }
 
-  /// 认出来以后：要密码的先输密码 → 预览 → 导入
+  /// 认出来以后：要密码的先输密码 → 预览 → 导入。[fromFile]：选的文件（浏览器的 CSV 要提醒删掉）
   Future<void> _runImport(
     BuildContext context,
     WidgetRef ref,
     DetectedImport detected,
-    String label,
-  ) async {
+    String label, {
+    bool fromFile = false,
+  }) async {
     final l10n = context.l10n;
     final controller = ref.read(vaultControllerProvider.notifier);
     final log = ref.read(moduleContextProvider(authenticatorModuleId)).log;
@@ -397,13 +402,28 @@ class BackupPage extends ConsumerWidget {
     };
     final data = ref.read(vaultControllerProvider).value?.data;
     if (entries == null || data == null || !context.mounted) return;
+    final source = detected.source;
     final plan = planImport(
       data,
       entries,
-      // 栖钥的没有分组时写成「栖钥」，导完了好检查；Mosaic 备份是恢复，原样放回来
-      defaultGroup: mosaic ? null : l10n.authenticator_quietKeyGroup,
+      // 没有分组时写成从哪来的（「栖钥」「Chrome」……），导完了好检查；Mosaic 备份是恢复，原样放回来
+      defaultGroup: switch (source) {
+        ImportSource.mosaicBackup => null,
+        ImportSource.quietKey => l10n.authenticator_quietKeyGroup,
+        ImportSource.chrome => l10n.authenticator_chromeGroup,
+        ImportSource.edge => l10n.authenticator_edgeGroup,
+        ImportSource.firefox => l10n.authenticator_firefoxGroup,
+        ImportSource.browser => l10n.authenticator_browserGroup,
+      },
+      matchPasswords: source.isBrowser,
     );
-    if (!await showImportPreviewSheet(context, plan: plan)) return;
+    if (!await showImportPreviewSheet(
+      context,
+      plan: plan,
+      deleteFileHint: fromFile && source.isBrowser,
+    )) {
+      return;
+    }
     await controller.importPlan(plan);
     log.info(
       '导入了（${detected.source.name}）：新加 ${plan.added.length}，'

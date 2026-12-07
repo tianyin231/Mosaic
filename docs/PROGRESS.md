@@ -6,12 +6,13 @@
 ## 当前状态
 
 - **当前阶段：** Phase 6 · 密码与验证码（2FA），**提前到 Phase 5 之前做**（2026-12-04 用户决定，ADR-0021）。Phase 4 的任务都做完了，阶段验收和 tag `phase-4` 用户说「以后再说」
-- **P6-6b 做完了**（2026-12-06 用户在 Windows、手机上照步骤试完：「都没问题」）。P6-6 拆三步（6a 备份 ✓ → 6b 栖钥 ✓ → 6c 浏览器 CSV），下一步 **P6-6c**（浏览器导出的密码 CSV：Chrome、Edge、Firefox，「可能重复」；合并规则第 3 条）
-- **会话状态：** 2026-12-06 P6-6a、P6-6b 用户确认；用户说「之后再做」，这次会话到此结束。没有做到一半的代码
+- **P6-6c 做完了，等用户在 Windows、手机上试**（2026-12-07，步骤见会话日志）。P6-6 拆三步（6a 备份 ✓ → 6b 栖钥 ✓ → 6c 浏览器 CSV），用户确认 6c 后勾掉 P6-6c 和 P6-6，下一步 **P6-7**（扫二维码：先查候选包，给用户定了再加）
+- **会话状态：** 2026-12-07 做了 P6-6c，已提交；没有做到一半的代码
 - **工作区：** 只有一个没提交的文件 `docs/plugins/examples/notes.zip`，是用户测试时压的，**不要提交、不要删**（用户自己处理）
 - **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境和 Windows 都已安装）
 - **用户现在怎么用：** Windows 上是安装包装的「Mosaic」，手机上是正式版「Mosaic」（版本 0.2.0+2）；开发时 `flutter run` 出来的是另一个「Mosaic Dev」，数据分开。发新版本：改版本号（`pubspec.yaml` 和 `lib/core/app_info.dart`，`+` 后面的编号要变大）→ 用户跑 `tools/release/` 下的脚本（docs/RELEASE.md、ADR-0012）
 - **最近一次验证：**
+  - 2026-12-07 P6-6c：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 963/963）；临时改坏 13 处（跳过一样的、标可能重复、导进来的互相比、用户名不分大小写、BOM、引号里的换行算行号、密码不去空格、5000 条上限、按文件名分 Edge、页面上不比密码、粘贴也提醒删文件、分组名、预览不列可能重复……），测试都会红。CSV 的格式照 Chromium、Firefox 导出的源码查的，**没用真的浏览器导出文件试过**
   - 2026-12-06 P6-6b：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 947/947）；临时改坏 17 处（链接编码、行号、表头、引号、版本、分组、导出不算备份、先提醒、读文件出错……），测试都会红；用栖钥的 `core.mjs` 在 Node 里读过我们导出的文件（见会话日志）。用户在 Windows、手机上照会话日志的步骤试完：「都没问题」（没有逐项反馈，不知道有没有在真的栖钥里导入过）
   - 2026-12-05 P6-6a：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 925/925）；临时改坏八处（合并规则、导出带上删了的、两遍密码、提醒、记备份时间……），测试都会红。用户在 Windows、手机上照会话日志的步骤试完：「都正常」（没有逐项反馈）
   - 2026-12-05 P6-5：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 901/901）；Dart 这一层临时改坏五处，测试都会红。Windows 的 C++ 用 Windows 那边留下的 Flutter 头文件（`windows/flutter/ephemeral/`）+ 自己写的 Windows 函数替身做过语法检查；**安卓 Kotlin 完全没编译过**。用户在 Windows、手机上照会话日志的步骤试完：「都正常」（没有逐项反馈）
@@ -83,7 +84,13 @@
 ### 密码（Phase 6）
 
 - 导入导出（P6-6a、6b）：
-  - 浏览器密码 CSV 是 P6-6c（现在选了会按栖钥的 CSV 读，多半报「第 1 行 / 第 2 行：…」）
+  - 浏览器 CSV（P6-6c）：
+    - Chrome 和 Edge 导出的一模一样，只能按文件名分（有 edge / chrome）；改过名的、粘贴的叫「浏览器」
+    - Firefox 的创建时间、上次使用时间不带过来（创建时间是导入的时间）；`httpRealm`（网站弹框登录的）不读
+    - 「可能重复」导入后要自己找（搜域名）；预览里只列前 5 条。没做「合并两条」（想法池）
+    - 明文的 CSV 文件只提醒删，不帮着删
+    - 苹果「密码」App 的 CSV 会当成「浏览器」导进来，但验证码一列（OTPAuth）不读（用户说不用专门做）
+    - 没用真的浏览器导出文件试过，格式是照源码查的
   - 验证码一样就跳过（照栖钥的规则）：备份里那条的密码、备注不会合进已有的那条
   - 备份密码只要求至少 8 位，没有强度提示（和生成器的强度提示一起放想法池）
   - 导入导出不是同步：同一条在两台设备上都改过，导入时 id 一样就跳过，不比谁新
@@ -202,6 +209,35 @@
 - 需要用户确认的：
 - 下一步：
 -->
+
+### 2026-12-07 · P6-6c · 导入浏览器导出的密码 CSV
+
+- **做了**（导入导出页的「选择文件…」「粘贴…」，不用新按钮）：
+  - 认 Chrome、Edge、Firefox 导出的密码 CSV（按第一行的表头认）：名称、网址、用户名、密码、备注都带过来；Firefox 没有名称，用网址的域名（`github.com`）
+  - 合并规则第 3 条：网址的域名、用户名、密码都一样的跳过；域名和用户名一样、密码不一样的照样加进来，预览里写「其中 N 条可能重复：」并列出前 5 条（名称 · 用户名，不显示密码）
+  - 没有分组的放进「Chrome」「Edge」「Firefox」分组（Chrome 和 Edge 的文件一模一样，按文件名分；看不出来的叫「浏览器」）
+  - 选的是文件时，预览里提醒「CSV 里密码没有加密，导入后记得把这个文件删掉」
+- **查过的**：Chromium 的导出代码（`password_csv_writer.cc`、`csv_writer.cc`）：表头 `name,url,username,password,note`，只在需要时加引号，Windows 上换行 `\r\n`，安卓 App 的网址是 `android://…`；Firefox（`LoginExport.sys.mjs`）：每格都带引号，`"url","username","password","httpRealm",…`。备注里可以有换行（在引号里），所以单独写了一个按整份文件读的 CSV 解析（栖钥那个是一行一行读的）
+- **用户选的**：只做三家浏览器（问要不要加苹果「密码」App 的 CSV，用户：「这个随便做就好了，没什么用，一般也不用这个功能」）。苹果的表头碰巧也合规则，会当成「浏览器」导进来，验证码一列不读
+- **AI 定的**（模块说明 5.4b、5.5 写了）：比密码只在浏览器导入时做；域名不分大小写、去掉 `www.`；用户名不分大小写；密码原样比、原样存（前后空格也留着）；网址、用户名、密码都空的行不要；一次最多 5000 条（和栖钥共用 `maxImportEntries`）
+- 没加依赖、没加图标
+- 测试：新增 16 个（CSV 10、合并规则 4、页面 2），全部 963 个通过；页面测试结束时检查日志里没有测试用的密码。临时改坏 13 处，测试都会红（一开始有两处没测出来：BOM 只在表头带引号时才要紧、Edge 的文件名测试里也有 Microsoft，补了测试）
+- **请用户试**（`flutter run -d windows`、手机 `flutter run`；不用 `pub get`）。**用开发版「Mosaic Dev」试**，先导出一份 Mosaic 加密备份，试完了好恢复：
+  1. 用记事本新建一个文件，内容是下面四行，另存为 `Chrome 密码.csv`（编码选 UTF-8）：
+     ```
+     name,url,username,password,note
+     example.com,https://example.com/login,me@example.com,test-pass-1,
+     example.com,https://example.com/login,me@example.com,test-pass-2,"备注第一行
+     备注第二行"
+     ```
+  2. 导入导出页 →「选择文件…」→ 选它 → 预览：「新加 2 条」「其中 1 条可能重复：」「example.com · me@example.com」，最下面提醒「导入后记得把这个文件删掉」→「导入」
+  3. 回到列表：分组「Chrome」里有两条 example.com；点开第二条：密码是 `test-pass-2`，备注是两行
+  4. 再导入一次同一个文件：「要导入的都已经有了，没有新的。」
+  5. 把文件名改成 `Edge.csv` 再导入（先把那两条删掉，或者把文件里的 example.com 改成别的网址）：分组变成「Edge」
+  6. （可选）用真的浏览器导出试一下：Chrome「设置 → 自动填充和密码 → Google 密码管理工具 → 设置 → 导出密码」；Edge「设置 → 个人资料 → 密码 → 右上角 … → 导出密码」；Firefox「密码 → 右上角 … → 导出密码」。导入**开发版**看看条数、名称对不对；**试完马上删掉导出的 CSV，回收站也清掉**（里面是明文密码）
+  7. 手机上（方便的话）：把第 1 步的文件传到手机，「选择文件…」选它，结果和电脑一样；或者在手机 Chrome 的「Google 密码管理工具 → 设置 → 导出密码」导出一份试（试完删掉）
+  8. 试完把测试条目删掉（或者导入试之前的备份恢复），删掉测试用的 CSV
+- 下一步：用户确认后勾掉 P6-6c、P6-6，做 P6-7（扫二维码）
 
 ### 2026-12-06 · P6-6b · 和栖钥互相导入导出（用户确认）
 
@@ -466,36 +502,11 @@
   9. 手机：放着白噪音时来电话、或者别的 App 放视频 → 暂停；拔耳机 → 暂停；音乐和白噪音互相接管同第 4 步
 - 2026-12-02 用户照这些步骤（加上手机先装开发版、zip 导入）试完：「都没问题，都打勾吧」（没有逐项反馈）
 
-### 2026-12-01 · P4-4c-1 · 系统通知（用户确认）
-
-- 查了候选包给用户看：只有 flutter_local_notifications 同时支持 Windows、安卓、能定时（awesome_notifications 的 Windows 是空壳，local_notifier 不能定时、2024 年后没更新）。用户同意用它，安卓用装上就有的精确闹钟 `USE_EXACT_ALARM`。写了 ADR-0019
-- 脚本插件接口第 4 版：权限 `notification`，`mosaic.notify({ id, title, body, at })`、`mosaic.notify.cancel(id)`。**到点由系统弹，App 在后台、关掉了也会弹**
-- 通知编号由 App 分（从 100000 开始，避开音乐通知的 1124），记在 `shell.pluginNotifications`：插件碰不到别人的；插件关掉、卸载、新版本不要这个权限时全部取消；启动时清掉不该有的
-- 防骚扰：通知上一定带插件名（安卓顶上、Windows 正文下面）；排着的最多 8 条，马上弹的每分钟 5 条，排的每分钟 30 次
-- 点通知：打开 Mosaic、跳到那个插件（电脑上窗口拿到前面；安卓 App 没开时点也会跳）。装要通知的插件时申请安卓 13 的通知权限
-- 安卓：开 desugaring + `desugar_jdk_libs`，manifest 加两个接收器和三个权限，通知栏小图标 `ic_stat_mosaic`（`raw/keep.xml` 防止正式版删掉）
-- 例子：番茄钟（开始时排到点的通知，暂停、重来、跳过时取消）；新的「提醒」（10 秒、1 分钟、10 分钟后）专门方便试
-- 过程中：第一次提交的说明标题和正文之间少了空行，整段变成了标题，已 amend（没推送）；一条老测试「选文件 GBK」在全量测试里失败过一次（固定等 30 毫秒不够），连跑两次都过，改成等到结果出来；关键的三处（换掉前先取消、权限检查、卸载时取消）临时改坏确认测试会红
-- 测试：全部 707 个通过
-- **用户第一次编译（Windows）失败**：`flutter_local_notifications_windows\src\plugin.cpp` 报 C1083 找不到 `atlbase.h`。这个包要 VS 的 C++ ATL 组件，用户的生成工具（`E:\SDK\VisualStudio\2026\BuildTools`，MSVC 14.52）没装。请用户补装后再试；SETUP、AGENTS、ADR-0019 都补上了。查包时漏看了它 include 了什么。用户第一次装成了「v143」的 ATL（进了 `MSVC\14.44.35207`，编译用的是 14.52），还是报同样的错。VS 2026 里对的那个叫「C++ ATL for x64/x86 (Latest MSVC)」，名字里没有 v145（AI 一开始说错了）
-- **请用户试：**（**先 `flutter pub get`**，再 `flutter run -d windows`；第一次编译会多编一个通知的 DLL，报错把红字发给 AI）
-  1. Windows：设置 → 管理插件 →「导入文件夹…」选 `E:\codexwork\new\docs\plugins\examples\reminder`：权限里有「发通知」→ 安装
-  2. 打开「提醒」→ 点「马上」：右下角弹出通知，标题「时间到了」，下面一行写着「提醒」，顶上是「Mosaic Dev」
-  3. 写几个字 → 点「10 秒后」→ 马上把 Mosaic **关掉**（右上角 ×）：10 秒后照样弹
-  4. 重新打开，点「1 分钟后」→ 把窗口最小化 → 通知弹出来后**点它**：窗口回到前面，打开「提醒」页面
-  5. 点「1 分钟后」再点「取消」：到时间不弹
-  6. 番茄钟：重新导入 `docs\plugins\examples\pomodoro`（更新到 0.2.0，多了「发通知」权限）→ 开始 → 暂停 → 再开始：到点只弹一条（想等的话 25 分钟；或者点「跳过」到休息再开始，等 5 分钟）
-  7. 设置 → 管理插件 → 把「提醒」关掉：之前排着的不弹了
-  8. 手机（`flutter run`，第一次会下载 desugar 库）：导入 reminder 的 zip → 安装时弹系统的「允许通知」→ 允许 →「10 秒后」→ **锁屏**：10 秒后亮屏弹出、有声音；通知栏顶上写着「Mosaic Dev · 提醒」
-  9. 手机：「1 分钟后」→ 从最近任务里**把 Mosaic 划掉** → 到点弹不弹（不弹的话：系统设置给 Mosaic Dev「自启动」、省电「无限制」再试）；点通知能打开 Mosaic 并跳到「提醒」
-  10. 手机：音乐在放的时候发通知，通知栏的播放控制还在（编号没撞）
-  11. 手机：系统设置 → 应用 → Mosaic Dev → 通知：能看到「插件通知」和「媒体播放」两个类别
-- 用户：补装 ATL 后「验证完了 都没有问题」。下一步：P4-4c-2
-
 ### 更早的记录（摘要）
 
-> 压缩前的原文：`git show 0653514:docs/PROGRESS.md --`（2026-12-01 收尾那一条：`git show c2c1757:docs/PROGRESS.md --`；P4-4b 那一条：`git show a6f90ab:docs/PROGRESS.md --`；P4-4a 那一条：`git show 8a4f767:docs/PROGRESS.md --`；P4-1、P4-2、P4-3 那三条：`git show add9752:docs/PROGRESS.md --`；P3-1 那一条：`git show f110528:docs/PROGRESS.md --`；P3-2 那一条：`git show cca9088:docs/PROGRESS.md --`；P3-3 那一条：`git show 22bc650:docs/PROGRESS.md --`；P3-4 那一条：`git show 1b521d6:docs/PROGRESS.md --`；P3-5 那一条：`git show fae19f4:docs/PROGRESS.md --`；P3-6 那一条：`git show 1b4efd8:docs/PROGRESS.md --`；插件化技术验证那一条：`git show 9d432c3:docs/PROGRESS.md --`；方向调整那一条：`git show 528a2bb:docs/PROGRESS.md --`）
+> 压缩前的原文：`git show 0653514:docs/PROGRESS.md --`（P4-4c-1 那一条：`git show 3d8e094:docs/PROGRESS.md --`；2026-12-01 收尾那一条：`git show c2c1757:docs/PROGRESS.md --`；P4-4b 那一条：`git show a6f90ab:docs/PROGRESS.md --`；P4-4a 那一条：`git show 8a4f767:docs/PROGRESS.md --`；P4-1、P4-2、P4-3 那三条：`git show add9752:docs/PROGRESS.md --`；P3-1 那一条：`git show f110528:docs/PROGRESS.md --`；P3-2 那一条：`git show cca9088:docs/PROGRESS.md --`；P3-3 那一条：`git show 22bc650:docs/PROGRESS.md --`；P3-4 那一条：`git show 1b521d6:docs/PROGRESS.md --`；P3-5 那一条：`git show fae19f4:docs/PROGRESS.md --`；P3-6 那一条：`git show 1b4efd8:docs/PROGRESS.md --`；插件化技术验证那一条：`git show 9d432c3:docs/PROGRESS.md --`；方向调整那一条：`git show 528a2bb:docs/PROGRESS.md --`）
 
+- 2026-12-01 · P4-4c-1：系统通知（flutter_local_notifications，ADR-0019；接口第 4 版 `mosaic.notify`，编号由 App 分、防骚扰限额；Windows 编译要 VS 的 ATL 组件），例子提醒、番茄钟，用户在 Windows 和手机上确认
 - 2026-12-01 · 收尾 · 整理文档：当前状态重写成能直接接手的样子；流程上的坑写进 CONVENTIONS 第 11 节（看真实退出码再提交、按具体路径 `git add`、测试要证明真的会失败）
 - 2026-12-01 · P4-4b：脚本插件接口第 3 版（选文件、读文本、本地图片，ADR-0018；不给路径、不能写文件），例子相框、字数统计，用户确认
 - 2026-12-01 · P4-4a：脚本插件接口第 2 版（定时器、写剪贴板，ADR-0017；组件进度条、进度环、网格），例子番茄钟，用户确认

@@ -1357,7 +1357,7 @@
   "authenticator_exportEllipsis": "导出…",
   "authenticator_importGroup": "导入",
   "authenticator_importFile": "从文件导入",
-  "authenticator_importFileHint": "Mosaic 加密备份；栖钥导出的加密备份、明文账号、验证链接、密钥；CSV。只加新的，不会改掉已有的；导入前先看预览",
+  "authenticator_importFileHint": "Mosaic 加密备份；Chrome、Edge、Firefox 导出的密码（CSV）；栖钥导出的加密备份、明文账号、验证链接、密钥、CSV。只加新的，不会改掉已有的；导入前先看预览",
   "authenticator_chooseFile": "选择文件…",
   "authenticator_exportFailed": "文件没存上，换个地方再试",
   "authenticator_exported": "已导出：{name}",
@@ -1460,8 +1460,41 @@
   },
   "authenticator_importSkipsHint": "已有的条目不会被改掉（只会补上缺的验证码）",
   "authenticator_importNothing": "要导入的都已经有了，没有新的。",
+  "authenticator_importDuplicates": "其中 {count} 条可能重复：",
+  "@authenticator_importDuplicates": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticator_importDuplicateItem": "{title} · {username}",
+  "@authenticator_importDuplicateItem": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "authenticator_importDuplicatesMore": "还有 {count} 条",
+  "@authenticator_importDuplicatesMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticator_importDuplicatesHint": "这些网站、用户名已经有一条了，只是密码不一样。照样加进来，导入后自己看看留哪条",
+  "authenticator_importDeleteCsvHint": "浏览器导出的 CSV 里密码没有加密：导入后记得把这个文件删掉（回收站里也清掉）",
+  "authenticator_chromeGroup": "Chrome",
+  "authenticator_edgeGroup": "Edge",
+  "authenticator_firefoxGroup": "Firefox",
+  "authenticator_browserGroup": "浏览器",
   "authenticator_importAction": "导入",
-  "authenticator_importNotRecognized": "不认识这个文件。能导入的有：Mosaic 加密备份；栖钥的加密备份、明文账号（JSON）、验证链接、CSV、密钥",
+  "authenticator_importNotRecognized": "不认识这个文件。能导入的有：Mosaic 加密备份；Chrome、Edge、Firefox 导出的密码（CSV）；栖钥的加密备份、明文账号（JSON）、验证链接、CSV、密钥",
   "authenticator_importTooLarge": "文件超过 10 MB，多半选错了",
   "authenticator_importUnreadable": "读不了这个文件：可能没有权限，或者被别的程序占着",
   "authenticator_importDamaged": "备份文件坏了：内容不完整或者被改过，导入不了",

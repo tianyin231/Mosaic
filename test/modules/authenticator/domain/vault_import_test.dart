@@ -20,6 +20,8 @@ void main() {
     OtpParams? code,
     String group = '',
     DateTime? deletedAt,
+    String password = '',
+    List<String> urls = const [],
   }) => VaultEntry(
     id: id,
     createdAt: t0,
@@ -29,6 +31,8 @@ void main() {
     otp: code,
     group: group,
     deletedAt: deletedAt,
+    password: password,
+    urls: urls,
   );
 
   test('本地是空的：全部新加，原样（时间不改）', () {
@@ -111,6 +115,97 @@ void main() {
     ]);
     expect(plan.added.map((x) => x.id), ['x']);
     expect(plan.skipped.single.$1.id, 'y');
+  });
+
+  group('浏览器的密码（规则 3）', () {
+    final local = VaultData(
+      entries: [
+        e(
+          'a',
+          username: 'Me@Example.com',
+          password: 'old',
+          urls: ['https://www.github.com/login'],
+        ),
+        e('b', username: 'me', password: 'p', urls: ['bank.com']),
+        e(
+          'd',
+          username: 'gone',
+          password: 'p',
+          urls: ['https://gone.com'],
+          deletedAt: t0,
+        ),
+      ],
+    );
+
+    test('域名、用户名（不分大小写）、密码都一样：跳过；网址写法不同也算同一个域名', () {
+      final plan = planImport(local, [
+        e(
+          'x',
+          username: 'me@example.com',
+          password: 'old',
+          urls: ['https://github.com'],
+        ),
+        e('y', username: 'me', password: 'p', urls: ['https://www.bank.com/']),
+      ], matchPasswords: true);
+      expect(plan.added, isEmpty);
+      expect(plan.skipped.map((s) => (s.$1.id, s.$2)), [
+        ('x', ImportSkip.samePassword),
+        ('y', ImportSkip.samePassword),
+      ]);
+    });
+
+    test('域名和用户名一样、密码不一样：照样新加，标成可能重复；别的照常新加', () {
+      final plan = planImport(
+        local,
+        [
+          e(
+            'x',
+            username: 'me@example.com',
+            password: 'new',
+            urls: ['https://github.com'],
+          ),
+          e(
+            'y',
+            username: 'other',
+            password: 'old',
+            urls: ['https://github.com'],
+          ),
+          e('z', username: 'gone', password: 'q', urls: ['https://gone.com']),
+          e('w', username: 'me', password: 'p'), // 没有网址：不比
+        ],
+        matchPasswords: true,
+        defaultGroup: 'Chrome',
+      );
+      expect(plan.added.map((x) => x.id), ['x', 'y', 'z', 'w']);
+      expect(plan.possibleDuplicates.map((x) => x.id), ['x']);
+      // 可能重复的也写上分组（和 added 里的是同一条）
+      expect(plan.possibleDuplicates.single.group, 'Chrome');
+      expect(plan.skipped, isEmpty);
+    });
+
+    test('导进来的几条互相之间：一模一样的只留第一条，密码不同的标可能重复', () {
+      final plan = planImport(const VaultData(), [
+        e('x', username: 'u', password: 'p', urls: ['https://a.com/login']),
+        e('y', username: 'U', password: 'p', urls: ['https://a.com/']),
+        e('z', username: 'u', password: 'q', urls: ['https://a.com']),
+      ], matchPasswords: true);
+      expect(plan.added.map((x) => x.id), ['x', 'z']);
+      expect(plan.skipped.single.$1.id, 'y');
+      expect(plan.possibleDuplicates.map((x) => x.id), ['z']);
+    });
+
+    test('不是浏览器的（matchPasswords 没开）：不比密码', () {
+      final plan = planImport(local, [
+        e(
+          'x',
+          username: 'me@example.com',
+          password: 'old',
+          urls: ['https://github.com'],
+        ),
+      ]);
+      expect(plan.added.single.id, 'x');
+      expect(plan.possibleDuplicates, isEmpty);
+    });
   });
 
   test('defaultGroup：只给没有分组的新条目写上', () {

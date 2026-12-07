@@ -1,3 +1,4 @@
+import 'package:mosaic/modules/authenticator/domain/entry_list.dart';
 import 'package:mosaic/modules/authenticator/domain/otp_problem.dart';
 import 'package:mosaic/modules/authenticator/domain/totp.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_data.dart';
@@ -5,6 +6,9 @@ import 'package:mosaic/modules/authenticator/domain/vault_entry.dart';
 
 /// 导入文件最大多少（和栖钥一样 10 MB）：再大的多半选错了文件，也免得整个读进内存
 const int maxImportFileBytes = 10 * 1024 * 1024;
+
+/// 一次最多导入几个（和栖钥一样）
+const int maxImportEntries = 5000;
 
 /// 导入不了的原因（界面上各有说明）。**不带文件内容**，可以放心记日志
 enum ImportProblem {
@@ -14,7 +18,7 @@ enum ImportProblem {
   /// 是空的
   empty,
 
-  /// 一次超过 5000 个（和栖钥一样）
+  /// 一次超过 [maxImportEntries] 个
   tooMany,
 
   /// 一行一个的文字里，第 [ImportException.position] 行不对
@@ -74,7 +78,7 @@ enum ImportLineProblem {
   /// 没有表头的 CSV，每行要是「服务名称,账号,密钥」三格
   csvColumns,
 
-  /// CSV 的双引号没配对
+  /// CSV 的双引号没配对（浏览器的 CSV：这一条从第几行开始）
   csvQuote,
 
   /// 不是基于时间的验证码（HOTP 等）
@@ -91,6 +95,9 @@ enum ImportSkip {
 
   /// 验证码一样（密钥、算法、位数、周期都一样）
   sameOtp,
+
+  /// 浏览器的密码：网址的域名、用户名、密码都一样
+  samePassword,
 }
 
 /// 导入前算好的结果：预览给用户看，确认后 [applyImport]
@@ -99,6 +106,7 @@ class ImportPlan {
     this.added = const [],
     this.otpFills = const [],
     this.skipped = const [],
+    this.possibleDuplicates = const [],
   });
 
   /// 新加的条目
@@ -110,6 +118,10 @@ class ImportPlan {
   /// 跳过的：（导进来的条目，原因）
   final List<(VaultEntry, ImportSkip)> skipped;
 
+  /// [added] 里「可能重复」的：网址的域名、用户名和已有的（或前面导进来的）一样，密码不一样。
+  /// 照样新加，预览里标出来，导入后用户自己看着删
+  final List<VaultEntry> possibleDuplicates;
+
   /// 确认后什么都不会变
   bool get changesNothing => added.isEmpty && otpFills.isEmpty;
 }
@@ -117,21 +129,33 @@ class ImportPlan {
 String _nameKey(VaultEntry e) =>
     '${e.title.trim().toLowerCase()}\u0000${e.username.trim().toLowerCase()}';
 
-/// 按模块说明 5.5 节的规则算出导入 [incoming] 会怎样。**已有的条目除了补验证码，什么都不改**：
+/// 合并规则 3 比的：每个网址的域名 + 用户名（不分大小写）。没有网址的没有
+Set<String> _loginKeys(VaultEntry e) {
+  final user = e.username.trim().toLowerCase();
+  return {
+    for (final url in e.urls)
+      if (urlHost(url) case final host?) '${host.toLowerCase()}\u0000$user',
+  };
+}
+
+/// 按模块说明 5.5 节的规则（编号和那里一样）算出导入 [incoming] 会怎样。
+/// **已有的条目除了补验证码，什么都不改**：
 ///
-/// 1. 同一个 id 已经有了：跳过（同一份备份导两次不会重复）
-/// 2. 验证码一样的：跳过（和栖钥的规则一样）
-/// 3. 导进来的有验证码，本地有一条名称和用户名都一样（不分大小写）、还没有验证码的：
+/// 0. 同一个 id 已经有了：跳过（同一份备份导两次不会重复）
+/// 1. 验证码一样的：跳过（和栖钥的规则一样）
+/// 2. 导进来的有验证码，本地有一条名称和用户名都一样（不分大小写）、还没有验证码的：
 ///    把验证码补进那一条，不新建
+/// 3. 浏览器的密码（[matchPasswords]）：网址的域名、用户名（不分大小写）、密码都一样的跳过；
+///    域名和用户名一样、密码不一样的照样新加，记进 [ImportPlan.possibleDuplicates]
 /// 4. 其他的都新加
-/// 5. 新加的条目没有分组时，分组写成 [defaultGroup]（比如「栖钥」，方便导完了检查；
+/// 5. 新加的条目没有分组时，分组写成 [defaultGroup]（比如「栖钥」「Chrome」，方便导完了检查；
 ///    Mosaic 自己的备份是恢复，不改，传 null）
-///
-/// 导进来的「最近删除」里的条目不要。导进来的几条互相之间也按这些规则（同一个验证码只留第一条）
+/// 6. 导进来的几条互相之间也按这些规则（同一个验证码只留第一条）；导进来的「最近删除」里的不要
 ImportPlan planImport(
   VaultData local,
   Iterable<VaultEntry> incoming, {
   String? defaultGroup,
+  bool matchPasswords = false,
 }) {
   final ids = {for (final e in local.entries) e.id};
   final otps = {
@@ -143,10 +167,20 @@ ImportPlan planImport(
   for (final e in local.active) {
     if (e.otp == null) fillable.putIfAbsent(_nameKey(e), () => e.id);
   }
+  // 域名 + 用户名 → 这些登录用过的密码（规则 3）
+  final logins = <String, Set<String>>{};
+  if (matchPasswords) {
+    for (final e in local.active) {
+      for (final k in _loginKeys(e)) {
+        (logins[k] ??= {}).add(e.password);
+      }
+    }
+  }
 
   final added = <VaultEntry>[];
   final fills = <(String, OtpParams)>[];
   final skipped = <(VaultEntry, ImportSkip)>[];
+  final duplicates = <VaultEntry>[];
   for (final e in incoming) {
     if (e.isDeleted) continue;
     if (ids.contains(e.id)) {
@@ -158,6 +192,12 @@ ImportPlan planImport(
       skipped.add((e, ImportSkip.sameOtp));
       continue;
     }
+    final keys = matchPasswords ? _loginKeys(e) : const <String>{};
+    if (keys.any((k) => logins[k]?.contains(e.password) ?? false)) {
+      skipped.add((e, ImportSkip.samePassword));
+      continue;
+    }
+    final maybeDuplicate = keys.any(logins.containsKey);
     if (otp != null) {
       final target = fillable.remove(_nameKey(e));
       if (target != null) {
@@ -167,13 +207,23 @@ ImportPlan planImport(
       }
       otps.add(otp);
     }
+    for (final k in keys) {
+      (logins[k] ??= {}).add(e.password);
+    }
     ids.add(e.id);
     final group = defaultGroup;
-    added.add(
-      group != null && e.group.trim().isEmpty ? e.copyWith(group: group) : e,
-    );
+    final entry = group != null && e.group.trim().isEmpty
+        ? e.copyWith(group: group)
+        : e;
+    added.add(entry);
+    if (maybeDuplicate) duplicates.add(entry);
   }
-  return ImportPlan(added: added, otpFills: fills, skipped: skipped);
+  return ImportPlan(
+    added: added,
+    otpFills: fills,
+    skipped: skipped,
+    possibleDuplicates: duplicates,
+  );
 }
 
 /// 照 [plan] 改 [local]。补验证码的条目 `updatedAt` 改成 [now]；新加的条目原样加进来

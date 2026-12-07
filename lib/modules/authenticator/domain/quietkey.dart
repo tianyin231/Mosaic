@@ -55,7 +55,7 @@ abstract final class QuietKey {
   static const iterations = 600000;
 
   /// 一次最多几个账号（和栖钥一样）
-  static const maxAccounts = 5000;
+  static const maxAccounts = maxImportEntries;
 
   /// [json] 是不是栖钥加密备份：`format` 不是 `quietkey` 返回 null；是，但版本、字段不对抛 [ImportException]
   static PasswordSealed? recognize(Object? json) {
