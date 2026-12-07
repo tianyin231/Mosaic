@@ -155,6 +155,9 @@ class ModuleContext {
 - `SingleActivator? get openShortcut`：「打开 xx」这条命令的快捷键（设置是 Ctrl+, / ⌘,）。外壳自动给每个模块加「打开 xx」，模块不用自己加
 - `bool get searchable` + `Future<List<SearchResult>> search(BuildContext context, String query)`：搜模块内容。面板先初始化模块再调用；停止输入 150ms 后才搜，过时的结果丢掉；每个模块最多显示 5 条。
   `context` 只用来取文案（P2-11 加的，结果右边的说明要用），要在第一个 await 之前取好
+  - `SearchResult.actions`（P6-8）：除了「打开」以外的操作（`SearchAction`：名字、图标、可选快捷键、`run`），比如密码条目的「复制密码」（Ctrl+C）。
+    电脑上选中的那一行右边出现小按钮、底下一行写着快捷键；手机上每行都有按钮。快捷键只对选中的那一行有效；搜索框里选中了文字时让给输入框（Ctrl+C 复制选中的字）
+  - 命令的 `run(context)`、结果的 `open` / 操作没有 WidgetRef：要读 provider 用 `ProviderScope.containerOf(context, listen: false)`（密码模块的 `ui/vault_commands.dart`）
 - 匹配规则 `core/utils/search_match.dart`：不分大小写、空格分开的每个词都要对上；名字开头 > 名字包含 > 关键词。暂时不支持拼音（用户决定），常用命令靠关键词
 - 打开命令面板：Ctrl+K / ⌘K（`core/platform/shortcuts.dart`）、电脑工具栏中间的搜索框、手机首页的搜索按钮和下拉。
   模块里想打开它就发 `OpenCommandPaletteIntent`，外壳在最外层（`app/commands/global_shortcuts.dart`）处理，模块不用 import 外壳

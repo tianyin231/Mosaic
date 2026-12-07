@@ -72,6 +72,23 @@ List<VaultEntry> searchEntries(List<VaultEntry> entries, String query) {
   ];
 }
 
+/// 命令面板里的搜索（P6-8）：和列表的搜索一样（带拼音），显示的名字对上的排在前面，
+/// 其余照列表的顺序（常用在上、按名字）。[entries] 是还在用的条目（不含最近删除）
+List<VaultEntry> searchEntriesRanked(
+  Iterable<VaultEntry> entries,
+  String query,
+) {
+  final found = searchEntries(sortEntries(entries), query);
+  final q = query.trim().toLowerCase();
+  final byTitle = <VaultEntry>[];
+  final rest = <VaultEntry>[];
+  for (final e in found) {
+    final title = entryDisplayTitle(e);
+    (title != null && PinyinText.of(title).matches(q) ? byTitle : rest).add(e);
+  }
+  return [...byTitle, ...rest];
+}
+
 Iterable<String> _texts(VaultEntry e) sync* {
   if (e.title.isNotEmpty) yield e.title;
   if (e.username.isNotEmpty) yield e.username;

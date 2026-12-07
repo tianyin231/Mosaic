@@ -125,12 +125,42 @@ class _Item {
     required this.icon,
     required this.run,
     this.hint,
+    this.actions = const [],
   });
 
   final String title;
   final IconData icon;
   final String? hint;
   final void Function(BuildContext context) run;
+
+  /// 搜索结果的附加操作（P6-8）
+  final List<SearchAction> actions;
+}
+
+/// 按了选中那一行的某个附加操作的快捷键
+class _SearchActionIntent extends Intent {
+  const _SearchActionIntent(this.action);
+
+  final SearchAction action;
+}
+
+/// 输入框里选中了文字时不生效：键交给输入框（Ctrl+C 是复制选中的字）
+class _SearchActionAction extends Action<_SearchActionIntent> {
+  _SearchActionAction(this._state);
+
+  final _CommandPaletteState _state;
+
+  @override
+  bool isEnabled(_SearchActionIntent intent) {
+    final selection = _state._query.selection;
+    return !selection.isValid || selection.isCollapsed;
+  }
+
+  @override
+  Object? invoke(_SearchActionIntent intent) {
+    _state._runWith(intent.action.run);
+    return null;
+  }
 }
 
 class _Group {
@@ -143,7 +173,8 @@ class _Group {
 
 /// 命令面板：输入框 + 分组的结果（命令，以及各模块搜到的内容）。
 ///
-/// 上下方向键选择、回车执行、Esc 关闭；点一行也能执行。
+/// 上下方向键选择、回车执行、Esc 关闭；点一行也能执行。搜索结果的附加操作（P6-8）：
+/// 选中那一行右边的小按钮（手机上每行都有）、它们的快捷键；电脑上底下一行写着有哪些快捷键。
 class CommandPalette extends ConsumerStatefulWidget {
   const CommandPalette({super.key});
 
@@ -163,8 +194,12 @@ class CommandPalette extends ConsumerStatefulWidget {
 class _CommandPaletteState extends ConsumerState<CommandPalette> {
   final _log = appLogger('palette');
   final _query = TextEditingController();
+  late final _searchAction = _SearchActionAction(this);
   int _selected = 0;
   Timer? _debounce;
+
+  /// 上一次搜的文字：只是光标动了、选中了文字时，不用重新搜
+  String _lastText = '';
 
   /// 各模块的搜索结果：模块 id → 结果（null 表示正在搜）
   final Map<String, List<SearchResult>?> _results = {};
@@ -184,6 +219,8 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
   }
 
   void _onQueryChanged() {
+    if (_query.text == _lastText) return;
+    _lastText = _query.text;
     setState(() => _selected = 0);
     _debounce?.cancel();
     final q = _query.text.trim();
@@ -267,6 +304,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
                 icon: r.icon,
                 hint: r.subtitle,
                 run: r.open,
+                actions: r.actions,
               ),
           ]),
         );
@@ -276,11 +314,13 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
   }
 
   /// 关掉面板，再执行（执行时拿最外层导航栈的 context）
-  void _run(_Item item) {
+  void _run(_Item item) => _runWith(item.run);
+
+  void _runWith(void Function(BuildContext context) run) {
     final navigator = Navigator.of(context, rootNavigator: true);
     final target = navigator.context;
     navigator.pop();
-    item.run(target);
+    run(target);
   }
 
   @override
@@ -291,6 +331,12 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
     final selected = items.isEmpty ? -1 : _selected.clamp(0, items.length - 1);
     final media = MediaQuery.of(context);
     final narrow = AppLayout.navStyleFor(media.size.width) == NavStyle.dock;
+    final desktop = t.formFactor == FormFactor.desktop;
+    final current = selected >= 0 ? items[selected] : null;
+    final actionKeys = [
+      for (final a in current?.actions ?? const <SearchAction>[])
+        if (a.shortcut != null) a,
+    ];
 
     void move(int delta) {
       if (items.isEmpty) return;
@@ -300,31 +346,43 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
     final panel = GlassPanel(
       kind: GlassKind.popover,
       radius: t.radii.xl,
-      child: CallbackShortcuts(
-        bindings: {
-          const SingleActivator(LogicalKeyboardKey.arrowDown): () => move(1),
-          const SingleActivator(LogicalKeyboardKey.arrowUp): () => move(-1),
-          const SingleActivator(LogicalKeyboardKey.enter): () {
-            if (selected >= 0) _run(items[selected]);
-          },
-          const SingleActivator(LogicalKeyboardKey.escape): () =>
-              Navigator.of(context).maybePop(),
+      child: Shortcuts(
+        shortcuts: {
+          for (final a in actionKeys) a.shortcut!: _SearchActionIntent(a),
         },
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _SearchInput(controller: _query),
-            Flexible(
-              child: _Results(
-                groups: groups,
-                selected: selected,
-                query: _query.text.trim(),
-                onRun: _run,
-                onHover: (i) => setState(() => _selected = i),
-              ),
+        child: Actions(
+          actions: {_SearchActionIntent: _searchAction},
+          child: CallbackShortcuts(
+            bindings: {
+              const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+                  move(1),
+              const SingleActivator(LogicalKeyboardKey.arrowUp): () => move(-1),
+              const SingleActivator(LogicalKeyboardKey.enter): () {
+                if (selected >= 0) _run(items[selected]);
+              },
+              const SingleActivator(LogicalKeyboardKey.escape): () =>
+                  Navigator.of(context).maybePop(),
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _SearchInput(controller: _query),
+                Flexible(
+                  child: _Results(
+                    groups: groups,
+                    selected: selected,
+                    query: _query.text.trim(),
+                    onRun: _run,
+                    onAction: (a) => _runWith(a.run),
+                    onHover: (i) => setState(() => _selected = i),
+                  ),
+                ),
+                if (desktop && actionKeys.isNotEmpty)
+                  _KeyHints(actions: actionKeys),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -423,6 +481,7 @@ class _Results extends StatelessWidget {
     required this.selected,
     required this.query,
     required this.onRun,
+    required this.onAction,
     required this.onHover,
   });
 
@@ -430,6 +489,7 @@ class _Results extends StatelessWidget {
   final int selected;
   final String query;
   final ValueChanged<_Item> onRun;
+  final ValueChanged<SearchAction> onAction;
   final ValueChanged<int> onHover;
 
   @override
@@ -475,6 +535,7 @@ class _Results extends StatelessWidget {
               selected: index == selected,
               index: index++,
               onRun: onRun,
+              onAction: onAction,
               onHover: onHover,
             ),
         ],
@@ -489,6 +550,7 @@ class _Row extends StatelessWidget {
     required this.selected,
     required this.index,
     required this.onRun,
+    required this.onAction,
     required this.onHover,
   });
 
@@ -496,6 +558,7 @@ class _Row extends StatelessWidget {
   final bool selected;
   final int index;
   final ValueChanged<_Item> onRun;
+  final ValueChanged<SearchAction> onAction;
   final ValueChanged<int> onHover;
 
   @override
@@ -503,6 +566,9 @@ class _Row extends StatelessWidget {
     final t = context.tokens;
     final c = t.colors;
     final height = ControlSizes.of(t.formFactor).paletteRowHeight;
+    final desktop = t.formFactor == FormFactor.desktop;
+    // 电脑上只在选中（鼠标指着）的那一行显示，手机上没有「指着」，每行都显示
+    final showActions = item.actions.isNotEmpty && (selected || !desktop);
     return MouseRegion(
       onEnter: (_) => onHover(index),
       child: Pressable(
@@ -518,37 +584,100 @@ class _Row extends StatelessWidget {
             height: height,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-              child: ExcludeSemantics(
-                child: Row(
-                  children: [
-                    Icon(
-                      item.icon,
-                      size: AppIconSizes.list,
-                      color: c.accentInk,
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Text(
-                        item.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.text.callout,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ExcludeSemantics(
+                      child: Row(
+                        children: [
+                          Icon(
+                            item.icon,
+                            size: AppIconSizes.list,
+                            color: c.accentInk,
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Text(
+                              item.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: t.text.callout,
+                            ),
+                          ),
+                          if (item.hint != null) ...[
+                            const SizedBox(width: AppSpacing.sm),
+                            Flexible(
+                              child: Text(
+                                item.hint!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: t.text.caption.copyWith(
+                                  fontWeight: FontWeight.w400,
+                                  color: c.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
-                    if (item.hint != null) ...[
-                      const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        item.hint!,
-                        style: t.text.caption.copyWith(
-                          fontWeight: FontWeight.w400,
-                          color: c.textSecondary,
-                        ),
+                  ),
+                  if (showActions)
+                    for (final a in item.actions)
+                      AppIconButton(
+                        icon: a.icon,
+                        tooltip: desktop && a.shortcut != null
+                            ? context.l10n.shell_actionWithShortcut(
+                                a.title,
+                                AppShortcuts.label(a.shortcut!),
+                              )
+                            : a.title,
+                        onPressed: () => onAction(a),
                       ),
-                    ],
-                  ],
-                ),
+                ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 电脑上，选中的搜索结果有快捷键时，底下一行写出来：「Enter 打开 · Ctrl C 复制密码 · …」
+class _KeyHints extends StatelessWidget {
+  const _KeyHints({required this.actions});
+
+  final List<SearchAction> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final l10n = context.l10n;
+    final hints = [
+      l10n.shell_paletteKeyHint(
+        AppShortcuts.label(const SingleActivator(LogicalKeyboardKey.enter)),
+        l10n.shell_paletteOpen,
+      ),
+      for (final a in actions)
+        l10n.shell_paletteKeyHint(AppShortcuts.label(a.shortcut!), a.title),
+    ];
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: t.colors.separator)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm,
+        ),
+        child: Text(
+          hints.join(l10n.shell_paletteKeyHintSeparator),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: t.text.caption.copyWith(
+            fontWeight: FontWeight.w400,
+            color: t.colors.textSecondary,
           ),
         ),
       ),

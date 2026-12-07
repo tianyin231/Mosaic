@@ -114,4 +114,21 @@ void main() {
     expect(ids(''), ['4', '5']);
     expect(ids('没有的分组'), isEmpty);
   });
+
+  test('命令面板的搜索：名字对上的在前，其余照列表的顺序；不搜密码', () {
+    final entries = [
+      _e('note', title: 'Bank', notes: 'github 的恢复码'),
+      _e('user', title: 'Work mail', username: 'git@example.com'),
+      _e('fav', title: 'Zeta', group: 'git', favorite: true),
+      _e('gh', title: 'GitHub'),
+      _e('gl', title: '极客', username: 'me'), // 拼音 jike，不对
+      _e('pw', title: 'Other', password: 'github'),
+    ];
+    List<String> ids(String q) => [
+      for (final e in searchEntriesRanked(entries, q)) e.id,
+    ];
+    // GitHub 名字对上，排最前；其余按列表顺序（常用的 Zeta 在上，再按名字）
+    expect(ids('git'), ['gh', 'fav', 'note', 'user']);
+    expect(ids('jk'), ['gl']); // 首字母
+  });
 }

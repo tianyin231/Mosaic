@@ -7,6 +7,7 @@ import 'package:mosaic/app/app.dart';
 import 'package:mosaic/app/commands/command_palette.dart';
 import 'package:mosaic/app/shell/toolbar_search.dart';
 import 'package:mosaic/core/module/app_module.dart';
+import 'package:mosaic/core/platform/shortcuts.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/appearance.dart';
 import 'package:mosaic/modules/home/home_module.dart';
@@ -259,6 +260,130 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
       await tester.pump();
       expect(ran, 0);
+    });
+  });
+
+  group('搜索结果的附加操作（P6-8）', () {
+    late List<String> ran;
+
+    setUp(() => ran = []);
+
+    SearchResult result(String name, {bool code = true}) => SearchResult(
+      title: name,
+      subtitle: 'me@example.com',
+      icon: AppIcons.key,
+      open: (_) => ran.add('打开 $name'),
+      actions: [
+        SearchAction(
+          title: '复制密码',
+          icon: AppIcons.password,
+          shortcut: AppShortcuts.primary(LogicalKeyboardKey.keyC),
+          run: (_) => ran.add('密码 $name'),
+        ),
+        if (code)
+          SearchAction(
+            title: '复制验证码',
+            icon: AppIcons.lockKey,
+            shortcut: AppShortcuts.primary(
+              LogicalKeyboardKey.keyC,
+              shift: true,
+            ),
+            run: (_) => ran.add('验证码 $name'),
+          ),
+      ],
+    );
+
+    Future<void> pumpVault(WidgetTester tester, {Size? size}) => pumpApp(
+      tester,
+      size: size ?? const Size(1280, 800),
+      extra: [
+        FakeModule(
+          'files',
+          searchFor: (q) async => [
+            result('GitHub'),
+            result('GitLab', code: false),
+          ],
+        ),
+      ],
+    );
+
+    Future<void> ctrlShift(WidgetTester tester, LogicalKeyboardKey key) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(key);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('电脑：选中的那一行才有按钮；快捷键做选中那一行的；底下写着快捷键', (tester) async {
+      await pumpVault(tester);
+      await pressCtrl(tester, LogicalKeyboardKey.keyK);
+      await type(tester, 'git');
+      // 第一行选中：只有它有按钮，提示里带快捷键
+      expect(find.bySemanticsLabel('复制密码（Ctrl C）'), findsOneWidget);
+      expect(find.bySemanticsLabel('复制验证码（Ctrl Shift C）'), findsOneWidget);
+      expect(
+        find.text('Enter 打开  ·  Ctrl C 复制密码  ·  Ctrl Shift C 复制验证码'),
+        findsOneWidget,
+      );
+
+      await ctrlShift(tester, LogicalKeyboardKey.keyC);
+      expect(ran, ['验证码 GitHub']);
+      expect(find.byType(CommandPalette), findsNothing); // 先关面板
+
+      // 换到第二行：它没有验证码，Ctrl+Shift+C 什么都不做
+      await pressCtrl(tester, LogicalKeyboardKey.keyK);
+      await type(tester, 'git');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('复制密码（Ctrl C）'), findsOneWidget);
+      expect(find.text('Enter 打开  ·  Ctrl C 复制密码'), findsOneWidget);
+      await ctrlShift(tester, LogicalKeyboardKey.keyC);
+      expect(ran, ['验证码 GitHub']);
+      expect(find.byType(CommandPalette), findsOneWidget);
+      await pressCtrl(tester, LogicalKeyboardKey.keyC);
+      expect(ran, ['验证码 GitHub', '密码 GitLab']);
+
+      // 点按钮：做这个操作，不是打开
+      await pressCtrl(tester, LogicalKeyboardKey.keyK);
+      await type(tester, 'git');
+      await tester.tap(find.bySemanticsLabel('复制密码（Ctrl C）'));
+      await tester.pumpAndSettle();
+      expect(ran.last, '密码 GitHub');
+      expect(ran, isNot(contains('打开 GitHub')));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+    testWidgets('搜索框里选中了文字：Ctrl+C 留给输入框（复制选中的字）', (tester) async {
+      await pumpVault(tester);
+      await pressCtrl(tester, LogicalKeyboardKey.keyK);
+      await type(tester, 'git');
+      final field = find.descendant(
+        of: find.byType(CommandPalette),
+        matching: find.byType(EditableText),
+      );
+      tester.widget<EditableText>(field).controller.selection =
+          const TextSelection(baseOffset: 0, extentOffset: 3);
+      await tester.pump();
+      // 只是选中了文字：结果还在，不重新搜（不会闪一下「搜索中」）
+      expect(find.textContaining('搜索中'), findsNothing);
+      expect(find.bySemanticsLabel('复制密码（Ctrl C）'), findsOneWidget);
+      await pressCtrl(tester, LogicalKeyboardKey.keyC);
+      expect(ran, isEmpty);
+      expect(find.byType(CommandPalette), findsOneWidget);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+    testWidgets('手机：每行都有按钮（不写快捷键），点了就做', (tester) async {
+      await pumpVault(tester, size: const Size(390, 844));
+      await tester.tap(find.bySemanticsLabel('搜索'));
+      await tester.pumpAndSettle();
+      await type(tester, 'git');
+      expect(find.bySemanticsLabel('复制密码'), findsNWidgets(2));
+      expect(find.bySemanticsLabel('复制验证码'), findsOneWidget);
+      expect(find.textContaining('Enter 打开'), findsNothing);
+      await tester.tap(find.bySemanticsLabel('复制密码').last);
+      await tester.pumpAndSettle();
+      expect(ran, ['密码 GitLab']);
     });
   });
 }

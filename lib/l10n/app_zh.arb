@@ -54,6 +54,32 @@
       }
     }
   },
+  "shell_paletteOpen": "打开",
+  "shell_paletteKeyHint": "{key} {action}",
+  "@shell_paletteKeyHint": {
+    "description": "命令面板底下的快捷键提示，比如「Ctrl C 复制密码」",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "shell_paletteKeyHintSeparator": "  ·  ",
+  "shell_actionWithShortcut": "{action}（{shortcut}）",
+  "@shell_actionWithShortcut": {
+    "description": "按钮的提示带上快捷键，比如「复制密码（Ctrl C）」",
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "shortcut": {
+        "type": "String"
+      }
+    }
+  },
   "shell_searchWithShortcut": "搜索（{shortcut}）",
   "@shell_searchWithShortcut": {
     "description": "窄窗口标题栏的搜索按钮提示",
@@ -1226,6 +1252,11 @@
   "authenticator_qrNoClipboardImage": "剪贴板里没有图片。先截图（Win+Shift+S），再点「粘贴截图」",
   "authenticator_qrClipboardBusy": "剪贴板被别的程序占着，再试一次",
   "authenticator_qrUnreadable": "读不了这张图片",
+  "authenticator_cmdNew": "新建密码",
+  "authenticator_cmdNewKeywords": "new add password 添加 账号 mima",
+  "authenticator_cmdGenerate": "生成一个密码",
+  "authenticator_cmdGenerateKeywords": "generate password random 随机 生成器 mima",
+  "authenticator_newPassword": "新密码",
   "authenticator_qrScan": "扫码",
   "authenticator_qrScanHint": "把二维码放进框里",
   "authenticator_qrTorch": "手电筒",

@@ -48,12 +48,40 @@ class SearchResult {
     required this.icon,
     required this.open,
     this.subtitle,
+    this.actions = const [],
   });
 
   final String title;
   final String? subtitle;
   final IconData icon;
 
-  /// 打开这条结果。[context] 同 [AppCommand.run]
+  /// 打开这条结果（点这一行、回车）。[context] 同 [AppCommand.run]
   final void Function(BuildContext context) open;
+
+  /// 除了打开以外还能做的（P6-8，比如密码条目的「复制密码」「复制验证码」）：
+  /// 选中这一行时右边出现小按钮（手机上每行都有），有快捷键的按快捷键也行
+  final List<SearchAction> actions;
+}
+
+/// 搜索结果上的一个附加操作（[SearchResult.actions]）
+@immutable
+class SearchAction {
+  const SearchAction({
+    required this.title,
+    required this.icon,
+    required this.run,
+    this.shortcut,
+  });
+
+  /// 按钮的提示，比如「复制密码」
+  final String title;
+
+  final IconData icon;
+
+  /// 选中这一行时按的快捷键（只在命令面板里有效）。搜索框里选中了文字时快捷键让给输入框
+  /// （Ctrl+C 是复制选中的字）
+  final SingleActivator? shortcut;
+
+  /// 执行：面板先关掉再执行。[context] 同 [AppCommand.run]
+  final void Function(BuildContext context) run;
 }

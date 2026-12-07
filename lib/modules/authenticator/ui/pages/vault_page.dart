@@ -50,6 +50,15 @@ class _VaultPageState extends ConsumerState<VaultPage> {
     );
   }
 
+  /// 命令面板要打开一条（[vaultOpenRequestProvider]）：排版完了再打开（推页面不能在 build 里做）
+  void _handleOpenRequest(String id, bool twoPane) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || ref.read(vaultOpenRequestProvider) != id) return;
+      ref.read(vaultOpenRequestProvider.notifier).clear();
+      _open(id, twoPane: twoPane);
+    });
+  }
+
   void _open(String id, {required bool twoPane}) {
     // 窄的时候也记下来：窗口拖宽后回到列表，右边就是它
     ref.read(vaultSelectionProvider.notifier).select(id);
@@ -58,6 +67,7 @@ class _VaultPageState extends ConsumerState<VaultPage> {
 
   Widget _body(VaultData data) {
     final selected = ref.watch(vaultSelectionProvider);
+    final openRequest = ref.watch(vaultOpenRequestProvider);
     final found = selected == null ? null : data.byId(selected);
     final selectedId = found == null || found.isDeleted ? null : selected;
     if (selectedId != _paneFor) {
@@ -78,6 +88,7 @@ class _VaultPageState extends ConsumerState<VaultPage> {
       builder: (context, constraints) {
         final twoPane =
             isVaultTwoPane(constraints.maxWidth) && data.active.isNotEmpty;
+        if (openRequest != null) _handleOpenRequest(openRequest, twoPane);
         final list = _LockedWhile(
           locked: twoPane && editingPane != null,
           child: VaultList(

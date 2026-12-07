@@ -54,7 +54,7 @@ class VaultState {
       );
 }
 
-/// 读写保险库。只在模块页面里用（页面在 ModuleGate 后面，模块已经初始化好）。
+/// 读写保险库。在模块页面里（页面在 ModuleGate 后面）、命令面板的搜索里（外壳先初始化好模块，P6-8）用。
 ///
 /// 改动先改界面、再排队写盘（[VaultStore.save]）；写不进去时 [VaultState.saveFailed] 为 true，
 /// 界面上能重试。模块关掉再打开时跟着 moduleReadyProvider 重新读。

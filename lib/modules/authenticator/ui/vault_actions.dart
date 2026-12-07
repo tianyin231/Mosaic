@@ -23,10 +23,26 @@ Future<void> copyEntryText(
   WidgetRef ref,
   String text,
   String what,
-) async {
+) => copyEntryTextWith(
+  context,
+  clearAfter: ref.read(copyClearAfterProvider),
+  copy: ref.read(entryClipboardProvider),
+  text: text,
+  what: what,
+);
+
+/// 同 [copyEntryText]，给没有 WidgetRef 的地方（命令面板的命令，P6-8）用：
+/// [clearAfter]、[copy] 从 [copyClearAfterProvider]、[entryClipboardProvider] 取
+Future<void> copyEntryTextWith(
+  BuildContext context, {
+  required CopyClearAfter clearAfter,
+  required Future<bool> Function(String text) copy,
+  required String text,
+  required String what,
+}) async {
   final toastAt = _stable(context);
   final l10n = context.l10n;
-  final message = switch (ref.read(copyClearAfterProvider)) {
+  final message = switch (clearAfter) {
     CopyClearAfter.seconds30 => l10n.authenticator_copiedThenClear(
       what,
       l10n.authenticator_clear30s,
@@ -38,7 +54,7 @@ Future<void> copyEntryText(
     CopyClearAfter.never => l10n.authenticator_copied(what),
   };
   final failed = l10n.authenticator_copyFailed;
-  final ok = await ref.read(entryClipboardProvider)(text);
+  final ok = await copy(text);
   if (toastAt.mounted) {
     AppToast.show(
       toastAt,

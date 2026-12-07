@@ -13,11 +13,13 @@ import 'package:mosaic/modules/authenticator/ui/pages/entry_page.dart';
 import 'package:mosaic/modules/authenticator/ui/pages/new_entry_page.dart';
 import 'package:mosaic/modules/authenticator/ui/pages/trash_page.dart';
 import 'package:mosaic/modules/authenticator/ui/pages/vault_page.dart';
+import 'package:mosaic/modules/authenticator/ui/vault_commands.dart';
 import 'package:mosaic/modules/authenticator/ui/widgets/authenticator_settings_section.dart';
 
 /// 密码模块（密码 + 两步验证码，docs/modules/authenticator.md，ADR-0021）。界面上叫「密码」。
 ///
-/// P6-3 保险库（[vaultStore]）；P6-4 列表、详情、编辑、最近删除、生成器、两栏；P6-5 安全的复制。
+/// P6-3 保险库（[vaultStore]）；P6-4 列表、详情、编辑、最近删除、生成器、两栏；P6-5 安全的复制；
+/// P6-8 命令面板（命令、搜索）。
 /// id `authenticator` 是正式的，以后不改（原来叫「验证器」，Phase 6 扩成了密码 + 验证码）。
 class AuthenticatorModule extends AppModule implements VaultStoreOwner {
   /// [keyStore] 只在测试里传（测试环境没有系统安全存储），平时用系统的。
@@ -88,6 +90,18 @@ class AuthenticatorModule extends AppModule implements VaultStoreOwner {
       ],
     ),
   ];
+
+  /// 「新建密码」「生成一个密码」（P6-8）
+  @override
+  List<AppCommand> commands(BuildContext context) => vaultCommands(context);
+
+  /// 命令面板里搜条目：打开、复制密码、复制验证码（P6-8）
+  @override
+  bool get searchable => true;
+
+  @override
+  Future<List<SearchResult>> search(BuildContext context, String query) =>
+      searchVault(context, query);
 
   /// 复制后多久清空剪贴板（P6-5）；App 锁到 P6-9 再加
   @override
