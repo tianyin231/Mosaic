@@ -72,6 +72,7 @@ powershell -ExecutionPolicy Bypass -File E:\codexwork\new\tools\release\build-wi
 - 开始菜单里有「Mosaic」；桌面图标是可选的（安装时勾选）
 - 以后有新版本，直接运行新的安装包就会覆盖升级，数据都在
 - 卸载：Windows 设置 → 应用 → Mosaic → 卸载。**卸载不会删数据**（在 `%APPDATA%\com.mosaic\mosaic`），想彻底清掉就手动删这个文件夹
+- 「密码」里的内容：卸载后也还在，但只有同一个 Windows 账户能打开（钥匙跟着账户走）。**重装系统、换电脑之前，先在「密码」→ 导入导出里导出加密备份**
 
 ### 3.3 安卓 APK
 
@@ -80,6 +81,8 @@ powershell -ExecutionPolicy Bypass -File E:\codexwork\new\tools\release\build-an
 ```
 
 得到 `build\release\Mosaic-0.2.0-arm64.apk`。手机用 USB 连着时，脚本会问要不要直接装上（输入 `y`）。也可以把 APK 拷到手机上点开安装。
+
+> ⚠️ 手机上**卸载 Mosaic 会把数据一起删掉**，「密码」里的内容也找不回来。要卸载、清除 App 数据、换手机之前，先在「密码」→ 导入导出里导出加密备份，存到手机以外的地方。覆盖升级（直接装新版本）不会丢数据。
 
 ## 4. 第一次在手机上装正式版
 

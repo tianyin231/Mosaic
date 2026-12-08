@@ -315,6 +315,7 @@
 - 导入导出（P6-6a）：`domain/mosaic_backup_test`（导出再解开、密码不对、被改过、认格式、版本、太大）、`domain/vault_import_test`（合并规则）、`domain/backup_reminder_test`、`ui/pages/backup_page_test`（导出两遍密码、另存为取消、导入预览、导入不了的说明、备份提醒；日志里没有备份密码）。PBKDF2 在测试里只算 1000 次（`backupIterationsProvider`），弹窗里的加密、解开在后台 isolate 里，要用 `waitFor` 等
 - 两栏（`ui/pages/vault_page_test.dart`）：右边显示、换一条、原地编辑时列表点不了、Ctrl+S、Esc、删除、新建后回到两栏、拖宽拖窄时搜索词和没存的编辑不丢；P6-4a 的界面测试改在窄窗口（700 宽）里跑，测「推入条目页」这条路（P6-4b）
 - 访问密码（P6-9）：`domain/access_password_test`（对错、原样比、存成字节读回来、坏的字节、isolate 和直接算一样）、`data/vault_store_test`（校验值放系统安全存储；清空重来删掉文件、钥匙、访问密码，出错时访问密码还在）、`ui/vault_lock_test`（打开就锁着、看不到条目、输错清空、回车解锁；手机切后台不到 5 分钟不锁、超过了锁；电脑窗口没在用到时间就锁、设成 1 分钟；上锁时关掉面板、没存的编辑还在；「上锁」按钮；命令面板锁着搜不到、搜到后锁了复制不了，别的模块的面板不关；忘记密码先问、清空后是空的；读不出时的说明和重试；日志里没有访问密码）、`ui/widgets/authenticator_settings_section_test`（打开要输两遍、修改要先输对、重新上锁的时间、关闭要输对、取消和存不进时开关不变）。测试里算校验值不开 isolate（`accessPasswordTestOverrides`）
+- 安全自查（P6-10）：`security_checklist_test`（走一遍以后设置、数据目录、系统安全存储、导出的备份、日志里没有明文；模块和它用到的文件只用确认过的包、没有联网的接口；只有模块清单 import 密码模块；安卓备份规则排除了保险库和安全存储的文件）
 
 ## 10. 安全：防什么、不防什么
 
@@ -339,19 +340,19 @@
 - 内存里的明文：Dart 的字符串没办法确定地擦掉，App 开着时密码就在内存里
 - 忘了备份密码；钥匙丢了（重装系统、清除 App 数据）又没有备份
 
-**自查清单**（P6-10 逐条过）：
+**自查清单**（P6-10，2026-12-07 AI 逐条对过代码；能自动查的放进了 `test/modules/authenticator/security_checklist_test.dart`，临时改坏 8 处都会红）：
 
-- [ ] 密码、密钥、验证码、备份密码不出现在日志、调试面板、错误信息、崩溃信息里
-- [ ] 它们只在 `vault.bin`（加密的）、备份文件（加密的）和内存里；不进 shared_preferences、drift 数据库
-- [ ] 每次写 `vault.bin` 都换新 IV；钥匙不写进任何文件
-- [ ] 钥匙不对、文件被改过：报错，不会读出或导入半份
-- [x] 复制带「不进历史」的标记，到时间清空（只清自己复制的那条）（P6-5，原生部分要真机确认）
-- [ ] 模块里没有任何联网的代码
-- [ ] 脚本插件的接口、命令面板的搜索结果里拿不到密码和验证码；访问密码锁着时命令面板也搜不到条目、复制不了
-- [ ] 访问密码本身不存（只存校验值，在系统安全存储里），不进日志
-- [ ] 安卓 `vault.bin` 不进系统自动备份
-- [ ] 明文导出（验证链接 TXT）之前有提醒
-- [ ] 关掉模块、卸载 App 之前没有提醒会丢数据的地方，在说明里写清楚要先备份
+- [x] 密码、密钥、验证码、备份密码不出现在日志、调试面板、错误信息、崩溃信息里：日志只记种类、行号、条数；系统给的错误只记种类和代码（`key_store.dart` 的 `_describe`）；解析出错（`jsonDecode`、`Uri.parse` 的消息会带原文）都在模块里接住，换成只带种类的异常；正式版不输出 App 的日志，也没有崩溃上报；插件的调试面板只收插件自己的日志（`Logger.detached`）。界面测试每个结束时查日志，`security_checklist_test` 走一遍后再查一次
+- [x] 它们只在 `vault.bin`（加密的）、备份文件（加密的）和内存里：设置里只存开关和数字（复制后清空的时间、重新上锁的时间、生成器的选项、上次备份的时间），模块不用数据库。`security_checklist_test` 走一遍（看、复制、新建、导出备份、设访问密码、上锁再解锁）以后，查设置、App 数据目录里每个文件的名字和内容、系统安全存储、导出的备份
+- [x] 每次写 `vault.bin` 都换新 IV（`encrypted_file_test`）；钥匙只在系统安全存储里，系统安全存储里只有钥匙和访问密码的校验值（`security_checklist_test`）
+- [x] 钥匙不对、文件被改过：报错，不会读出或导入半份（`encrypted_file_test`、`vault_store_test`、`mosaic_backup_test`、`password_seal_test`）；导入时有一行不对就整个不导（`quietkey_test`、`browser_csv_test`），导入是一次存进去的
+- [x] 复制带「不进历史」的标记，到时间清空（只清自己复制的那条）（P6-5，原生部分用户 2026-12-05 在 Windows、手机上试过）
+- [x] 模块里没有任何联网的代码：`security_checklist_test` 把模块和它一层层 import 的 core、design 文件（一共 131 个）查一遍：第三方包只能是确认过不联网的那些（新加包测试会红），没有 `HttpClient`、`Socket`、网络图片、打开网址
+- [x] 脚本插件的接口、命令面板的搜索结果里拿不到密码和验证码：插件的接口只有播放、写剪贴板（不能读）、联网、图片、通知、选文件、自己的存储、定时器；整个 `lib/` 里只有 `app/module_list.dart` import 密码模块（`security_checklist_test`）。命令面板见 `vault_commands_test`，锁着时搜不到、复制不了见 `vault_lock_test`
+- [x] 访问密码本身不存（只存 PBKDF2 校验值，在系统安全存储里）（`access_password_test`、`vault_store_test`），不进日志（`vault_lock_test`、`security_checklist_test`）
+- [x] 安卓 `vault.bin` 不进系统自动备份：两个规则文件的三处（安卓 12 起的云备份、换机迁移，安卓 11 及以下的备份）都排除了 `modules/authenticator` 和安全存储的四个文件，`AndroidManifest.xml` 引用了这两个文件；App 数据目录就是规则里的 `file`（path_provider_android 2.3.1 的 `getApplicationSupportDirectory` 用的是 `filesDir`）（`security_checklist_test`）
+- [x] 明文导出（验证链接 TXT）之前有提醒（`backup_page_test`「导出验证链接：先提醒没有加密」）
+- [x] 关掉模块、卸载 App 之前没有提醒会丢数据的地方，在说明里写清楚要先备份：关掉、隐藏模块数据都留着（设置页上写了）；Windows 卸载不删数据（钥匙跟着 Windows 账户）；手机上卸载会删光，App 拦不住：备份提醒、导出加密备份的说明里写了「手机上卸载 App」（2026-12-07 补的），`docs/RELEASE.md` 的安装、卸载也写了先备份
 
 ## 11. 用户确认的（2026-12-04）
 

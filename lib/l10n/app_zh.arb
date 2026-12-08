@@ -1442,7 +1442,7 @@
     }
   },
   "authenticator_exportBackup": "导出加密备份",
-  "authenticator_exportBackupHint": "全部内容（「最近删除」里的除外），用你设的备份密码加密。钥匙丢了（重装系统、清除 App 数据）只能靠它恢复",
+  "authenticator_exportBackupHint": "全部内容（「最近删除」里的除外），用你设的备份密码加密。重装系统、手机上卸载 App、清除 App 数据以后，只能靠它恢复",
   "authenticator_exportEllipsis": "导出…",
   "authenticator_importGroup": "导入",
   "authenticator_importFile": "从文件导入",
@@ -1478,7 +1478,7 @@
   },
   "authenticator_importFailed": "导入不了",
   "authenticator_restoreFromBackup": "从备份恢复",
-  "authenticator_backupReminderNever": "还没备份过。钥匙丢了（重装系统、清除 App 数据）这些密码就打不开了，备份一份放到别处吧",
+  "authenticator_backupReminderNever": "还没备份过。重装系统、手机上卸载 App、清除 App 数据以后，这些密码就找不回来了，备份一份放到别处吧",
   "authenticator_backupReminderStale": "已经超过 {days} 天没备份了，最近加的、改的还不在备份里",
   "@authenticator_backupReminderStale": {
     "placeholders": {
