@@ -175,6 +175,35 @@ void main() {
     expect(find.text('Alpha'), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
+  testWidgets('左栏窄（UI-1）：搜索框单独一行、提示文字完整；备份提醒的按钮在文字下面；顶上写一共几条', (tester) async {
+    await h.pumpApp(tester, seed: seed);
+    final search = vaultField('搜索名称、用户名、网址');
+    expect(find.text('2 条'), findsOneWidget);
+    expect(
+      tester.getRect(search).top,
+      greaterThan(tester.getRect(find.text('新建')).bottom),
+    );
+    final notice = find.textContaining('还没备份过。');
+    expect(
+      tester.getRect(find.text('以后再说')).top,
+      greaterThan(tester.getRect(notice).bottom),
+    );
+    // 一行里能放下好几个字（以前被挤成一列，一行一两个字）
+    expect(tester.getSize(notice).width, greaterThan(200));
+
+    // 窄窗口、只有列表：地方够，搜索框和按钮一行，提醒的按钮在文字右边
+    await resize(tester, narrow);
+    expect(find.text('2 条'), findsNothing);
+    expect(
+      tester.getCenter(search).dy,
+      moreOrLessEquals(tester.getCenter(find.text('新建')).dy, epsilon: 4),
+    );
+    expect(
+      tester.getRect(find.text('以后再说')).left,
+      greaterThan(tester.getRect(notice).right),
+    );
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
   testWidgets('还没有条目时不分栏', (tester) async {
     await h.pumpApp(tester);
     expect(find.text('还没有密码'), findsOneWidget);

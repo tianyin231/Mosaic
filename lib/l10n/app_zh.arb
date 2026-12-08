@@ -1143,6 +1143,15 @@
   "authenticator_searchPlaceholder": "搜索名称、用户名、网址",
   "authenticator_new": "新建",
   "authenticator_trash": "最近删除",
+  "authenticator_entryCount": "{count} 条",
+  "@authenticator_entryCount": {
+    "description": "电脑两栏时列表顶上：一共几条",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "authenticator_trashWithCount": "最近删除 · {count}",
   "@authenticator_trashWithCount": {
     "placeholders": {

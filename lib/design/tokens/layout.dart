@@ -61,6 +61,10 @@ abstract final class AppLayout {
   static const double twoPaneMinWidth = 760;
   static const double listPaneWidth = 340;
 
+  /// 一块内容比这窄时（手机、两栏的左栏），一行放不下「输入框 + 几个按钮」「一段话 + 两个按钮」：
+  /// 搜索框单独占一行，提醒里的按钮放到文字下面（UI-1）
+  static const double compactContentWidth = 520;
+
   /// 宽屏上居中弹窗的最大宽度
   static const double dialogMaxWidth = 480;
 

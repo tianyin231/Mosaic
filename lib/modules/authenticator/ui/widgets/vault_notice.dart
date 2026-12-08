@@ -4,11 +4,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/surface.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
+import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/authenticator/domain/backup_reminder.dart';
@@ -90,7 +90,6 @@ class _Notice extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    final mobile = t.formFactor == FormFactor.mobile;
     final icon = Icon(AppIcons.warningCircle, color: c.warning);
     const gap = SizedBox(width: AppSpacing.md);
     final text = Expanded(child: Text(message, style: t.text.callout));
@@ -104,17 +103,24 @@ class _Notice extends StatelessWidget {
           strokeColor: c.cardStroke,
           child: Padding(
             padding: EdgeInsets.all(t.density.cardPadding),
-            // 手机上窄：按钮放到文字下面，文字不会被挤成一条
-            child: mobile
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(children: [icon, gap, text]),
-                      const SizedBox(height: AppSpacing.md),
-                      Align(alignment: Alignment.centerRight, child: action),
-                    ],
-                  )
-                : Row(children: [icon, gap, text, gap, action]),
+            // 窄（手机、电脑两栏的左栏）：按钮放到文字下面，文字不会被挤成一条。
+            // 看的是这块地方有多宽，不是窗口多宽
+            child: LayoutBuilder(
+              builder: (context, constraints) =>
+                  constraints.maxWidth < AppLayout.compactContentWidth
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [icon, gap, text],
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Align(alignment: Alignment.centerRight, child: action),
+                      ],
+                    )
+                  : Row(children: [icon, gap, text, gap, action]),
+            ),
           ),
         ),
       ),

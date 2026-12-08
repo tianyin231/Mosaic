@@ -83,6 +83,7 @@ class _VaultListState extends State<VaultList> {
           sliver: SliverToBoxAdapter(
             child: _Header(
               onQuery: (q) => setState(() => _query = q),
+              entryCount: _sorted.length,
               trashCount: widget.data.trash.length,
               groupFilter: _groups.isEmpty
                   ? null
@@ -192,73 +193,123 @@ class _NoResults extends StatelessWidget {
   }
 }
 
-class _Header extends StatelessWidget {
+class _Header extends StatefulWidget {
   const _Header({
     required this.onQuery,
+    required this.entryCount,
     required this.trashCount,
     required this.groupFilter,
   });
 
   final ValueChanged<String> onQuery;
+
+  /// 一共几条（不算最近删除的）
+  final int entryCount;
   final int trashCount;
 
   /// 分组筛选；没有分组时是 null
   final Widget? groupFilter;
 
   @override
+  State<_Header> createState() => _HeaderState();
+}
+
+class _HeaderState extends State<_Header> {
+  /// 拖宽拖窄时搜索框换了位置（单独一行 ↔ 和按钮一行）：靠它带着输入的字和焦点一起挪过去
+  final _searchKey = GlobalKey(debugLabel: 'vaultSearch');
+
+  @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final l10n = context.l10n;
-    final nav = AppLayout.navStyleFor(MediaQuery.sizeOf(context).width);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // 电脑上工具栏已经显示了模块名；手机布局没有工具栏，页面自己显示大标题
-        if (nav == NavStyle.dock) ...[
-          Text(l10n.authenticator_title, style: t.text.largeTitle, maxLines: 1),
-          const SizedBox(height: AppSpacing.md),
-        ],
-        Row(
+    final onQuery = widget.onQuery;
+    final trashCount = widget.trashCount;
+    final entryCount = widget.entryCount;
+    final groupFilter = widget.groupFilter;
+    final phone =
+        AppLayout.navStyleFor(MediaQuery.sizeOf(context).width) ==
+        NavStyle.dock;
+    final search = AppTextField(
+      key: _searchKey,
+      placeholder: l10n.authenticator_searchPlaceholder,
+      icon: AppIcons.magnifyingGlass,
+      clearable: true,
+      onChanged: onQuery,
+      textInputAction: TextInputAction.search,
+    );
+    final actions = [
+      const _LockNowButton(),
+      const SizedBox(width: AppSpacing.sm),
+      AppIconButton(
+        icon: AppIcons.arrowsDownUp,
+        tooltip: l10n.authenticator_backup,
+        onPressed: () => unawaited(context.push(VaultRoutes.backup)),
+      ),
+      const SizedBox(width: AppSpacing.sm),
+      AppIconButton(
+        icon: AppIcons.trash,
+        tooltip: trashCount == 0
+            ? l10n.authenticator_trash
+            : l10n.authenticator_trashWithCount(trashCount),
+        onPressed: () => unawaited(context.push(VaultRoutes.trash)),
+      ),
+      const SizedBox(width: AppSpacing.sm),
+      AppButton(
+        label: l10n.authenticator_new,
+        icon: AppIcons.plus,
+        variant: AppButtonVariant.primary,
+        onPressed: () => unawaited(context.push(VaultRoutes.create)),
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 窄（手机、两栏的左栏）：按钮和标题一行，搜索框单独一行，提示文字不会被按钮挤掉
+        final compact =
+            phone || constraints.maxWidth < AppLayout.compactContentWidth;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: AppTextField(
-                placeholder: l10n.authenticator_searchPlaceholder,
-                icon: AppIcons.magnifyingGlass,
-                clearable: true,
-                onChanged: onQuery,
-                textInputAction: TextInputAction.search,
+            if (compact) ...[
+              Row(
+                children: [
+                  Expanded(
+                    // 电脑上工具栏已经显示了模块名，这里显示一共几条；
+                    // 手机布局没有工具栏，页面自己显示大标题
+                    child: phone
+                        ? Text(
+                            l10n.authenticator_title,
+                            style: t.text.largeTitle,
+                            maxLines: 1,
+                          )
+                        : Text(
+                            l10n.authenticator_entryCount(entryCount),
+                            style: t.text.callout.copyWith(
+                              color: t.colors.textSecondary,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                  ),
+                  ...actions,
+                ],
               ),
-            ),
-            const _LockNowButton(),
-            const SizedBox(width: AppSpacing.sm),
-            AppIconButton(
-              icon: AppIcons.arrowsDownUp,
-              tooltip: l10n.authenticator_backup,
-              onPressed: () => unawaited(context.push(VaultRoutes.backup)),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            AppIconButton(
-              icon: AppIcons.trash,
-              tooltip: trashCount == 0
-                  ? l10n.authenticator_trash
-                  : l10n.authenticator_trashWithCount(trashCount),
-              onPressed: () => unawaited(context.push(VaultRoutes.trash)),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            AppButton(
-              label: l10n.authenticator_new,
-              icon: AppIcons.plus,
-              variant: AppButtonVariant.primary,
-              onPressed: () => unawaited(context.push(VaultRoutes.create)),
-            ),
+              const SizedBox(height: AppSpacing.md),
+              search,
+            ] else
+              Row(
+                children: [
+                  Expanded(child: search),
+                  ...actions,
+                ],
+              ),
+            if (groupFilter != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              groupFilter,
+            ],
+            const VaultNotices(),
           ],
-        ),
-        if (groupFilter != null) ...[
-          const SizedBox(height: AppSpacing.md),
-          groupFilter!,
-        ],
-        const VaultNotices(),
-      ],
+        );
+      },
     );
   }
 }
