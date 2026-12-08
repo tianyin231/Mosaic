@@ -444,6 +444,8 @@ void main() {
     (TargetPlatform.android, Size(390, 844), 'phone', true),
     // 窄一点的电脑窗口：图标侧栏（600–1000）、密码只有列表不分栏。只截浅色，省时间
     (TargetPlatform.windows, Size(820, 720), 'pcnarrow', false),
+    // 电脑窗口能拖到的最窄（360）：Dock、表格少几列、设置行叠起来
+    (TargetPlatform.windows, Size(360, 720), 'pcmin', false),
   ]) {
     for (final dark in [false, if (darkToo) true]) {
       final prefix = '$tag-${dark ? 'dark' : 'light'}';

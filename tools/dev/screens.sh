@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # AI 环境（Linux）专用：把 App 的各个页面截成图（AI 看不到真机，用它看界面）。
 #
-# 在镜像目录里跑 tools/dev/screens/screens_test.dart：整个 App + 示例数据，电脑 / 手机 × 浅色 / 深色，另外截一套窄的电脑窗口（图标侧栏，只有浅色）。
+# 在镜像目录里跑 tools/dev/screens/screens_test.dart：整个 App + 示例数据，电脑 / 手机 × 浅色 / 深色，另外截两套窄的电脑窗口（820 宽的图标侧栏、360 宽的最窄窗口，只有浅色）。
 # 用法：bash tools/dev/screens.sh            # 全部截一遍
 #       bash tools/dev/screens.sh vault      # 只截名字里有 vault 的
 # 截图在 ~/.cache/mosaic-screens/（每次先清空）
