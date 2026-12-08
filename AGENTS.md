@@ -76,6 +76,7 @@ bash tools/dev/check.sh test/xxx     # 只跑指定的测试
 bash tools/dev/pub.sh add <包名>     # 增删依赖：在镜像目录里跑，再把 pubspec.yaml / pubspec.lock 拷回项目
 bash tools/dev/gen.sh                # drift 代码生成（改了表结构后）：生成的文件要提交（ADR-0010）
 python3 tools/dev/plugin_docs/gen_all_in_one.py   # 改了 docs/plugins/ 下的文档或模板后，重新合成 all-in-one.md（有测试检查）
+bash tools/dev/screens.sh [关键词]   # 把各页面截成图（电脑/手机 × 浅色/深色，带示例数据），存到 ~/.cache/mosaic-screens/，改界面时自己先看一遍
 dart format lib test                 # 格式化可以直接在项目文件夹里跑
 ```
 

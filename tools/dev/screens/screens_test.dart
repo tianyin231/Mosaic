@@ -1,0 +1,511 @@
+// 截图工具（AI 用来看界面）：在测试环境里启动整个 App，塞一些示例数据，
+// 把各个页面画出来存成 PNG。不是测试，不进 `flutter test` 的全量（不在 test/ 下）。
+//
+// 用法：bash tools/dev/screens.sh [名字里包含的词]   → 截图在 ~/.cache/mosaic-screens/
+//
+// 字体：Inter、Phosphor 从 assets 读；中文用系统的思源黑体（screens.sh 从 .ttc 里取出来），
+// 注册成「Microsoft YaHei UI」这个名字，和 Windows 上一样走第一个兜底字体。
+import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:logging/logging.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:mosaic/app/app.dart';
+import 'package:mosaic/app/router.dart';
+import 'package:mosaic/core/platform/audio_access.dart';
+import 'package:mosaic/core/platform/clipboard_image.dart';
+import 'package:mosaic/core/platform/qr_camera.dart';
+import 'package:mosaic/core/platform/secure_clipboard.dart';
+import 'package:mosaic/core/services/app_paths.dart';
+import 'package:mosaic/core/services/media/media_player.dart';
+import 'package:mosaic/core/services/media/media_session.dart';
+import 'package:mosaic/modules/authenticator/authenticator_module.dart';
+import 'package:mosaic/modules/authenticator/data/backup_files.dart';
+import 'package:mosaic/modules/authenticator/data/vault_store.dart';
+import 'package:mosaic/modules/authenticator/domain/vault_data.dart';
+import 'package:mosaic/modules/authenticator/domain/totp.dart';
+import 'package:mosaic/modules/authenticator/domain/vault_entry.dart';
+import 'package:mosaic/modules/authenticator/ui/controllers/vault_controller.dart';
+import 'package:mosaic/modules/files/files_module.dart';
+import 'package:mosaic/modules/files/ui/controllers/files_prefs.dart';
+import 'package:mosaic/modules/files/ui/controllers/folder_providers.dart';
+import 'package:mosaic/modules/files/data/directory_lister.dart';
+import 'package:mosaic/core/platform/file_places.dart';
+import 'package:mosaic/core/platform/storage_access.dart';
+import 'package:mosaic/core/platform/file_launcher.dart';
+import 'package:mosaic/modules/home/home_module.dart';
+import 'package:mosaic/modules/music/data/library_scanner.dart';
+import 'package:mosaic/modules/music/data/tag_reader.dart';
+import 'package:mosaic/modules/music/music_module.dart';
+import 'package:mosaic/modules/music/ui/controllers/music_providers.dart';
+import 'package:mosaic/modules/music/ui/controllers/player_providers.dart';
+import 'package:mosaic/modules/settings/settings_module.dart';
+import 'package:mosaic/modules/video/video_module.dart';
+
+import '../../../test/helpers/app_harness.dart';
+import '../../../test/helpers/fake_media.dart';
+import '../../../test/helpers/fake_secure_clipboard.dart';
+import '../../../test/helpers/memory_key_store.dart';
+import '../../../test/modules/authenticator/ui/vault_harness.dart';
+import '../../../test/modules/music/music_test_helpers.dart';
+
+final _out = Directory(
+  Platform.environment['SCREENS_OUT'] ??
+      '${Platform.environment['HOME']}/.cache/mosaic-screens',
+);
+final _fonts = Platform.environment['SCREENS_FONTS'] ?? '';
+final _only = Platform.environment['SCREENS_ONLY'] ?? '';
+
+final _now = DateTime.utc(2026, 12, 8, 9, 30, 12);
+
+Future<void> _loadFonts() async {
+  Future<ByteData> file(String p) async =>
+      ByteData.sublistView(await File(p).readAsBytes());
+  final inter = FontLoader('Inter');
+  for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+    inter.addFont(file('assets/fonts/inter/Inter-$w.ttf'));
+  }
+  await inter.load();
+  await (FontLoader(
+    'Phosphor',
+  )..addFont(file('assets/fonts/phosphor/Phosphor.ttf'))).load();
+  await (FontLoader(
+    'PhosphorFill',
+  )..addFont(file('assets/fonts/phosphor/Phosphor-Fill.ttf'))).load();
+  final cjk = FontLoader('Microsoft YaHei UI');
+  cjk.addFont(file('$_fonts/NotoSansSC-Regular.otf'));
+  cjk.addFont(file('$_fonts/NotoSansSC-Bold.otf'));
+  await cjk.load();
+}
+
+/// 一张渐变的封面
+Future<Uint8List> _cover(int seed) async {
+  const palettes = [
+    [Color(0xFFFF8A65), Color(0xFF6A1B9A)],
+    [Color(0xFF4FC3F7), Color(0xFF1A237E)],
+    [Color(0xFFAED581), Color(0xFF00695C)],
+    [Color(0xFFFFD54F), Color(0xFFD84315)],
+    [Color(0xFFF48FB1), Color(0xFF283593)],
+  ];
+  final colors = palettes[seed % palettes.length];
+  const s = 400.0;
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  canvas.drawRect(
+    const Rect.fromLTWH(0, 0, s, s),
+    Paint()
+      ..shader = ui.Gradient.linear(Offset.zero, const Offset(s, s), colors),
+  );
+  canvas.drawCircle(
+    const Offset(s * 0.7, s * 0.35),
+    s * 0.22,
+    Paint()..color = const Color(0x40FFFFFF),
+  );
+  final image = await recorder.endRecording().toImage(s.toInt(), s.toInt());
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return data!.buffer.asUint8List();
+}
+
+const _tracks = [
+  ('晚风停靠', '林间信号', '海岸线', 232000),
+  ('退潮以后', '林间信号', '海岸线', 251000),
+  ('灯塔', '林间信号', '海岸线', 198000),
+  ('夏夜漫游', '林间信号', '海岸线', 274000),
+  ('Midnight Drive', 'Neon Coast', 'Afterglow', 213000),
+  ('City Lights', 'Neon Coast', 'Afterglow', 241000),
+  ('Slow Motion', 'Neon Coast', 'Afterglow', 189000),
+  ('雨落青石', '山河故人', '旧时光', 305000),
+  ('纸短情长', '山河故人', '旧时光', 222000),
+  ('北方的雪', '山河故人', '旧时光', 267000),
+  ('Morning Tea', 'Paper Kites', 'Quiet Room', 176000),
+  ('Window Seat', 'Paper Kites', 'Quiet Room', 203000),
+];
+
+class _Granted implements AudioAccessService {
+  @override
+  Future<AudioAccess> request() async => AudioAccess.granted;
+
+  @override
+  Future<bool> openSettings() async => true;
+}
+
+class _Places implements FilePlacesService {
+  _Places(this.root);
+
+  final String root;
+
+  @override
+  String? get browseBase => null;
+
+  @override
+  Future<List<FilePlace>> folders() async => [
+    FilePlace(PlaceKind.documents, '$root/文档'),
+    FilePlace(PlaceKind.downloads, '$root/下载'),
+    FilePlace(PlaceKind.music, '$root/音乐'),
+    FilePlace(PlaceKind.pictures, '$root/图片'),
+  ];
+
+  @override
+  Future<List<FilePlace>> roots() async => [FilePlace(PlaceKind.drive, root)];
+}
+
+class _Access implements StorageAccessService {
+  @override
+  Future<StorageAccess> status() async => StorageAccess.granted;
+
+  @override
+  Future<StorageAccess> request() async => StorageAccess.granted;
+
+  @override
+  Future<bool> openSettings() async => true;
+}
+
+class _Launcher implements FileLauncher {
+  @override
+  bool get supported => true;
+
+  @override
+  Future<bool> openDefault(String path) async => true;
+
+  @override
+  Future<bool> reveal(String path) async => true;
+}
+
+VaultEntry _entry(
+  String id,
+  String title, {
+  String username = '',
+  String password = '',
+  String? secret,
+  String group = '',
+  bool favorite = false,
+  String notes = '',
+  List<String> urls = const [],
+  List<VaultField> fields = const [],
+}) => VaultEntry(
+  id: id,
+  title: title,
+  username: username,
+  password: password,
+  otp: secret == null ? null : OtpParams(secret: secret),
+  group: group,
+  favorite: favorite,
+  notes: notes,
+  urls: urls,
+  fields: fields,
+  createdAt: _now.subtract(const Duration(days: 30)),
+  updatedAt: _now.subtract(const Duration(days: 2)),
+);
+
+final _vault = VaultData(
+  entries: [
+    _entry(
+      'gh',
+      'GitHub',
+      username: 'charlie@example.com',
+      password: 'k8#Vq2!mLp9@xZ',
+      secret: 'JBSWY3DPEHPK3PXP',
+      group: '工作',
+      favorite: true,
+      urls: ['https://github.com'],
+      notes: '恢复码放在保险箱里',
+    ),
+    _entry(
+      'gm',
+      'Gmail',
+      username: 'charlie@gmail.com',
+      password: 'correct-horse-battery',
+      secret: 'GEZDGNBVGY3TQOJQ',
+      favorite: true,
+    ),
+    _entry(
+      'wx',
+      '微信',
+      username: '138 0000 0000',
+      password: 'wx-2026-pass',
+      group: '社交',
+    ),
+    _entry(
+      'zfb',
+      '支付宝',
+      username: 'charlie',
+      password: 'alipay!234',
+      fields: [
+        const VaultField(id: 'p', label: '支付密码', value: '135790', hidden: true),
+      ],
+    ),
+    _entry(
+      'aws',
+      'AWS',
+      username: 'admin',
+      password: 'Aws#Root#2026',
+      secret: 'MFRGGZDFMZTWQ2LK',
+      group: '工作',
+    ),
+    _entry(
+      'steam',
+      'Steam',
+      username: 'charlie_gamer',
+      secret: 'NBSWY3DPEB3W64TMMQQQ',
+    ),
+    _entry(
+      'nas',
+      '家里的 NAS',
+      username: 'admin',
+      password: 'synology-nas',
+      urls: ['http://192.168.1.10:5000'],
+    ),
+    _entry('bili', '哔哩哔哩', username: 'charlie', password: 'bili-bili-22'),
+  ],
+);
+
+class _Screens {
+  _Screens(this.tester, this.prefix);
+
+  final WidgetTester tester;
+  final String prefix;
+  final _boundary = GlobalKey();
+  late ProviderContainer container;
+  late Directory tmp;
+
+  Future<void> settle({int rounds = 6}) async {
+    for (var i = 0; i < rounds; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  Future<void> shot(String name) async {
+    final full = '$prefix-$name';
+    if (_only.isNotEmpty && !full.contains(_only)) return;
+    await settle();
+    final boundary =
+        _boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    await tester.runAsync(() async {
+      final image = await boundary.toImage(pixelRatio: 1.5);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      File('${_out.path}/$full.png')
+          .writeAsBytesSync(data!.buffer.asUint8List());
+    });
+  }
+
+  Future<void> go(String location) async {
+    container.read(routerProvider).go(location);
+    await settle();
+  }
+
+  Future<void> start(Size size) async {
+    tester.view.physicalSize = size * tester.view.devicePixelRatio;
+    addTearDown(tester.view.resetPhysicalSize);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+
+    tmp = Directory.systemTemp.createTempSync('mosaic_screens_');
+    addTearDown(() => tmp.deleteSync(recursive: true));
+    // 示例文件
+    final docs = Directory('${tmp.path}/文档')..createSync(recursive: true);
+    Directory('${docs.path}/项目资料').createSync();
+    Directory('${docs.path}/照片备份').createSync();
+    File('${docs.path}/周报.md').writeAsStringSync(
+      '# 周报\n\n## 本周完成\n\n- 密码模块的安全自查\n- 发布 0.3.0\n\n## 下周计划\n\n1. 界面打磨\n2. 视频播放器\n',
+    );
+    File('${docs.path}/notes.txt').writeAsStringSync('随手记\n' * 20);
+    File('${docs.path}/main.dart')
+        .writeAsStringSync("void main() {\n  print('hello');\n}\n");
+    File('${docs.path}/预算.csv').writeAsStringSync('a,b\n1,2\n');
+    for (final d in ['下载', '图片']) {
+      Directory('${tmp.path}/$d').createSync();
+    }
+    // 示例歌曲（封面是真的 PNG）
+    final music = Directory('${tmp.path}/音乐')..createSync();
+    final albums = _tracks.map((t) => t.$3).toSet().toList();
+    final covers = <String, Uint8List>{};
+    await tester.runAsync(() async {
+      for (final (i, a) in albums.indexed) {
+        covers[a] = await _cover(i);
+      }
+    });
+    for (final (i, t) in _tracks.indexed) {
+      writeTrack(
+        music,
+        '${t.$3}/${i + 1}.mp3',
+        '${t.$1}|${t.$2}|${t.$3}|${t.$4}',
+      );
+    }
+    TrackTags tags(String path) {
+      final p = File(path).readAsStringSync().split('|');
+      return TrackTags(
+        title: p[0],
+        artist: p[1],
+        album: p[2],
+        durationMs: int.parse(p[3]),
+        cover: covers[p[2]],
+        coverMime: 'image/png',
+      );
+    }
+
+    Stream<ScanEvent> scan(ScanRequest request) async* {
+      final events = <ScanEvent>[];
+      runScan(request, tags, events.add, batchSize: 4);
+      yield* Stream.fromIterable(events);
+    }
+
+    final keys = MemoryKeyStore();
+    final engine = FakeMediaPlayer();
+    container = ProviderContainer(
+      overrides: [
+        ...testAppOverrides(
+          modules: [
+            const HomeModule(),
+            MusicModule(openDatabase: (_) => memoryDb(), scanRunner: scan),
+            const FilesModule(),
+            const VideoModule(),
+            AuthenticatorModule(keyStore: keys),
+            const SettingsModule(),
+          ],
+        ),
+        audioAccessProvider.overrideWithValue(_Granted()),
+        pickMusicFolderProvider.overrideWithValue(
+          (_) async => Uri.directory(music.path),
+        ),
+        mediaPlayerFactoryProvider.overrideWithValue(() => engine),
+        mediaSessionProvider.overrideWithValue(FakeMediaSession()),
+        filePlacesProvider.overrideWithValue(_Places(tmp.path)),
+        storageAccessProvider.overrideWithValue(_Access()),
+        fileLauncherProvider.overrideWithValue(_Launcher()),
+        directoryListerProvider.overrideWithValue(
+          (p) async => listDirectorySync(p),
+        ),
+        filesNowProvider.overrideWithValue(() => _now.millisecondsSinceEpoch),
+        authenticatorClockProvider.overrideWithValue(() => _now),
+        secureClipboardProvider.overrideWithValue(FakeSecureClipboard()),
+        backupFilesProvider.overrideWithValue(FakeBackupFiles()),
+        clipboardImageProvider.overrideWithValue(FakeClipboardImage()),
+        qrCameraProvider.overrideWithValue(FakeQrCamera()),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.runAsync(() async {
+      final store = VaultStore(
+        dir: container.read(appPathsProvider).moduleDir('authenticator'),
+        keys: keys,
+        log: Logger('screens.seed'),
+      );
+      await store.load();
+      await store.save(_vault);
+    });
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: _boundary,
+        child: UncontrolledProviderScope(
+          container: container,
+          child: const MosaicApp(),
+        ),
+      ),
+    );
+    await settle();
+  }
+
+  /// 加好曲库、放一首歌（迷你播放条）
+  Future<void> addMusic() async {
+    await go('/music');
+    await tester.tap(find.text('添加音乐文件夹').first);
+    await settle(rounds: 20);
+    await tester.pump(const Duration(seconds: 3));
+    final tracks = (await tester.runAsync(
+      () => container.read(musicLibraryProvider).db.allTracks(),
+    ))!;
+    // 不在 runAsync 里等：假播放器的有些步骤靠假时钟走
+    unawaited(container.read(musicPlayerProvider).playList(tracks, start: 0));
+    await settle();
+  }
+}
+
+void main() {
+  setUpAll(() async {
+    _out.createSync(recursive: true);
+    await _loadFonts();
+  });
+
+  for (final (platform, size, tag) in const [
+    (TargetPlatform.windows, Size(1280, 800), 'pc'),
+    (TargetPlatform.android, Size(390, 844), 'phone'),
+  ]) {
+    for (final dark in [false, true]) {
+      final prefix = '$tag-${dark ? 'dark' : 'light'}';
+      testWidgets(prefix, (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        // 测试环境默认把阴影画成没有模糊的硬边（为了截图比对稳定），截图要看真实效果
+        debugDisableShadows = false;
+        tester.platformDispatcher.platformBrightnessTestValue = dark
+            ? Brightness.dark
+            : Brightness.light;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        try {
+          final s = _Screens(tester, prefix);
+          await s.start(size);
+          await s.shot('01-home-empty');
+          await s.go('/video');
+          await s.shot('02-video');
+          await s.go('/music');
+          await s.shot('03-music-empty');
+          await s.addMusic();
+          await s.go('/home');
+          await s.shot('04-home');
+          await s.go('/music/songs');
+          await s.shot('05-music-songs');
+          await s.go('/music/albums');
+          await s.shot('06-music-albums');
+          await s.go('/music/artists');
+          await s.shot('07-music-artists');
+          await s.go('/files');
+          await s.shot('08-files');
+          await s.go(
+            '/files/places/open?path=${Uri.encodeQueryComponent('${s.tmp.path}/文档')}',
+          );
+          await s.shot('09-files-folder');
+          await s.go(
+            '/files/places/view?path=${Uri.encodeQueryComponent('${s.tmp.path}/文档/周报.md')}',
+          );
+          await s.shot('10-files-preview-md');
+          await s.go('/authenticator');
+          await s.shot('11-vault-list');
+          await s.go('/authenticator/entry?id=gh');
+          await s.shot('12-vault-entry');
+          await s.go('/authenticator/new');
+          await s.shot('13-vault-new');
+          await s.go('/authenticator/backup');
+          await s.shot('14-vault-backup');
+          await s.go('/settings');
+          await s.shot('15-settings');
+          await s.go('/settings/plugins');
+          await s.shot('16-settings-plugins');
+          await s.go('/home');
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+          await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+          await s.shot('17-palette');
+          await tester.pumpWidget(const SizedBox());
+          await s.settle();
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+          debugDisableShadows = true;
+        }
+      });
+    }
+  }
+}
