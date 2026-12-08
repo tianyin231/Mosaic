@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/app/shell/shell_destinations.dart';
@@ -57,6 +59,29 @@ class _DockState extends State<Dock> {
     final hidden = overflow
         ? destinations.skip(max - 1).toList()
         : const <ShellDestination>[];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 地方不够时（电脑窗口拖到最窄、手机分屏）每个入口一起变窄，不超出屏幕。
+        // 每个入口左右各有 xxs / 2 的空隙
+        final count = visible.length + (overflow ? 1 : 0);
+        final fit =
+            (constraints.maxWidth - ControlSizes.dockPadding * 2) / count -
+            AppSpacing.xxs;
+        final itemWidth = fit.isFinite
+            ? math.min(ControlSizes.dockItemWidth, math.max(0.0, fit))
+            : ControlSizes.dockItemWidth;
+        return _build(context, visible, hidden, overflow, itemWidth);
+      },
+    );
+  }
+
+  Widget _build(
+    BuildContext context,
+    List<ShellDestination> visible,
+    List<ShellDestination> hidden,
+    bool overflow,
+    double itemWidth,
+  ) {
     const height = ControlSizes.dockItemHeight + ControlSizes.dockPadding * 2;
 
     final items = Row(
@@ -67,6 +92,7 @@ class _DockState extends State<Dock> {
             label: d.label,
             icon: d.id == current?.id ? d.selectedIcon : d.icon,
             selected: d.id == current?.id,
+            width: itemWidth,
             onTap: () => onSelect(d),
           ),
         if (overflow)
@@ -74,6 +100,7 @@ class _DockState extends State<Dock> {
             label: context.l10n.shell_more,
             icon: AppIcons.dotsThree,
             selected: hidden.any((d) => d.id == current?.id),
+            width: itemWidth,
             onTap: () => _showMore(context, hidden),
           ),
       ],
@@ -178,12 +205,16 @@ class _DockItem extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.compact = false,
+    this.width = ControlSizes.dockItemWidth,
   });
 
   final String label;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
+
+  /// 有文字的入口多宽：平时 [ControlSizes.dockItemWidth]，地方不够时 Dock 让它变窄
+  final double width;
 
   /// 只有图标的圆按钮（Dock 收起时代表导航）
   final bool compact;
@@ -212,9 +243,7 @@ class _DockItem extends StatelessWidget {
                 ? c.fill
                 : const Color(0x00000000),
             child: SizedBox(
-              width: compact
-                  ? ControlSizes.dockItemHeight
-                  : ControlSizes.dockItemWidth,
+              width: compact ? ControlSizes.dockItemHeight : width,
               height: ControlSizes.dockItemHeight,
               child: ExcludeSemantics(
                 child: compact

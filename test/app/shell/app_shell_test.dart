@@ -107,6 +107,24 @@ void main() {
     expect(find.text('e 的页面'), findsOneWidget);
   });
 
+  testWidgets('窗口很窄（电脑拖到最窄、手机分屏）：Dock 的入口一起变窄，不超出', (tester) async {
+    // 电脑窗口最小 360 宽，去掉边框和 Dock 两边的空隙后放不下 5 个 62 宽的入口（用户报的）
+    await pumpShell(
+      tester,
+      size: const Size(320, 700),
+      ids: const ['a', 'b', 'c', 'd', 'e'],
+    );
+    expect(tester.takeException(), isNull);
+    final dock = tester.getRect(find.byType(Dock));
+    expect(dock.left, greaterThanOrEqualTo(0));
+    expect(dock.right, lessThanOrEqualTo(320));
+    expect(find.text('更多'), findsOneWidget);
+    // 还点得到
+    await tester.tap(inNav('假模块 a'));
+    await tester.pumpAndSettle();
+    expect(find.text('a 的页面'), findsOneWidget);
+  });
+
   testWidgets('关掉的模块从导航里消失', (tester) async {
     final c = await pumpShell(tester, size: const Size(1280, 800));
     await c.read(moduleLayoutProvider.notifier).setEnabled('music', false);
