@@ -13,6 +13,8 @@ import 'package:mosaic/modules/home/home_module.dart';
 import 'package:mosaic/modules/music/music_module.dart';
 import 'package:mosaic/modules/music/ui/controllers/music_providers.dart';
 import 'package:mosaic/modules/music/ui/pages/browse_page.dart';
+import 'package:mosaic/modules/music/ui/widgets/song_list.dart';
+import 'package:mosaic/modules/music/ui/widgets/song_row.dart';
 import 'package:mosaic/modules/settings/settings_module.dart';
 
 import '../../helpers/app_harness.dart';
@@ -53,9 +55,9 @@ void main() {
     AudioAccess access = AudioAccess.granted,
     FakeAccess? fakeAccess,
     String location = '/music',
+    Size size = const Size(1280, 900),
   }) async {
-    tester.view.physicalSize =
-        const Size(1280, 900) * tester.view.devicePixelRatio;
+    tester.view.physicalSize = size * tester.view.devicePixelRatio;
     addTearDown(tester.view.resetPhysicalSize);
     final c = ProviderContainer(
       overrides: [
@@ -135,6 +137,31 @@ void main() {
     await tester.tap(find.bySemanticsLabel('返回'));
     await settleIo(tester);
     expect(find.text('2 首 · 8 分钟'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('电脑窗口拖到很窄：歌曲表不分列，艺人和专辑写在歌名下面', (tester) async {
+    await pumpMusic(tester, size: const Size(360, 800));
+    await addLibrary(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(DesktopSongRow), findsWidgets);
+    expect(find.text('林间信号 · 海岸线'), findsNWidgets(2));
+    // 歌名没被挤成一两个字
+    expect(tester.getSize(find.text('晚风停靠')).width, greaterThan(40));
+    Finder inHeader(String text) => find.descendant(
+      of: find.byType(SongTableHeader),
+      matching: find.text(text),
+    );
+    expect(inHeader('标题'), findsOneWidget);
+    expect(inHeader('时长'), findsOneWidget);
+    expect(inHeader('艺人'), findsNothing);
+    expect(inHeader('专辑'), findsNothing);
+
+    // 拖宽：又分成几列
+    tester.view.physicalSize =
+        const Size(1280, 900) * tester.view.devicePixelRatio;
+    await tester.pumpAndSettle();
+    expect(inHeader('艺人'), findsOneWidget);
+    expect(find.text('林间信号 · 海岸线'), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('从专辑网格推入专辑页时，网格页往左让开、淡出（不会两层叠在一起）', (tester) async {

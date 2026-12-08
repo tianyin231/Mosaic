@@ -148,6 +148,22 @@ class SongTableHeader extends ConsumerWidget {
       );
     }
 
+    return LayoutBuilder(
+      builder: (context, box) => _build(
+        context,
+        col,
+        SongColumns.compact(box.maxWidth - (handle ? SongColumns.handle : 0)),
+      ),
+    );
+  }
+
+  Widget _build(
+    BuildContext context,
+    Widget Function(String label, SongSort by, {bool end}) col,
+    bool compact,
+  ) {
+    final t = context.tokens;
+    final l10n = context.l10n;
     return Container(
       height: t.density.desktopListRow * 0.75,
       margin: const EdgeInsets.only(bottom: AppSpacing.xs),
@@ -175,12 +191,14 @@ class SongTableHeader extends ConsumerWidget {
             flex: SongColumns.title,
             child: col(l10n.music_sortTitle, SongSort.title),
           ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            flex: SongColumns.artist,
-            child: col(l10n.music_sortArtist, SongSort.artist),
-          ),
-          if (showAlbum) ...[
+          if (!compact) ...[
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              flex: SongColumns.artist,
+              child: col(l10n.music_sortArtist, SongSort.artist),
+            ),
+          ],
+          if (showAlbum && !compact) ...[
             const SizedBox(width: AppSpacing.md),
             Expanded(
               flex: SongColumns.album,
@@ -192,7 +210,7 @@ class SongTableHeader extends ConsumerWidget {
             width: SongColumns.duration,
             child: col(l10n.music_sortDuration, SongSort.duration, end: true),
           ),
-          const SizedBox(width: SongColumns.more),
+          if (!compact) const SizedBox(width: SongColumns.more),
         ],
       ),
     );

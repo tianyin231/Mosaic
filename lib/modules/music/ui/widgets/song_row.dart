@@ -43,6 +43,11 @@ abstract final class SongColumns {
   static const int title = 20;
   static const int artist = 13;
   static const int album = 13;
+
+  /// 一行（不算歌单的拖动手柄）比这窄时不分列：艺人、专辑写在歌名下面，
+  /// 表头也只剩序号、标题、时长（电脑窗口拖得很窄时，UI-2）
+  static bool compact(double rowWidth) =>
+      rowWidth < AppLayout.compactContentWidth;
 }
 
 /// 列表里的第 [index] 首（列表本身就是点了之后的播放队列）
@@ -115,6 +120,16 @@ class DesktopSongRow extends ConsumerWidget {
     final l10n = context.l10n;
     final r = data.track.row;
     final secondary = t.text.callout.copyWith(color: c.textSecondary);
+    final artist = r.artist ?? l10n.music_unknownArtist;
+    final title = Text(
+      r.title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: t.text.callout.copyWith(
+        fontWeight: FontWeight.w500,
+        color: data.current ? c.accentInk : null,
+      ),
+    );
     void play() => playFromList(ref, data.list, data.index);
     return GestureDetector(
       onDoubleTap: play,
@@ -135,102 +150,128 @@ class DesktopSongRow extends ConsumerWidget {
                 : hovered
                 ? c.fill
                 : const Color(0x00000000),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: SongColumns.number,
-                    child: Center(
-                      child: hovered
-                          ? AppIconButton(
-                              icon: AppIcons.playFill,
-                              tooltip: l10n.music_play,
-                              size: SongColumns.number,
-                              onPressed: play,
-                            )
-                          : data.current
-                          ? LevelMeter(playing: data.playing)
-                          : Text(
-                              number == null ? '' : '$number',
-                              style: secondary.copyWith(
-                                fontFeatures: AppTypography.tabularFigures,
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final compact = SongColumns.compact(box.maxWidth);
+                return Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: SongColumns.number,
+                        child: Center(
+                          child: hovered
+                              ? AppIconButton(
+                                  icon: AppIcons.playFill,
+                                  tooltip: l10n.music_play,
+                                  size: SongColumns.number,
+                                  onPressed: play,
+                                )
+                              : data.current
+                              ? LevelMeter(playing: data.playing)
+                              : Text(
+                                  number == null ? '' : '$number',
+                                  style: secondary.copyWith(
+                                    fontFeatures: AppTypography.tabularFigures,
+                                  ),
+                                ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      TrackCover(
+                        file: r.coverFile == null
+                            ? null
+                            : data.library.coverFile(r.coverFile!),
+                        size: CoverSizes.listDesktop,
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      if (compact)
+                        // 窄的时候没地方分列：艺人、专辑写在歌名下面
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              title,
+                              Text(
+                                showAlbum
+                                    ? '$artist · ${r.album ?? l10n.music_unknownAlbum}'
+                                    : artist,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: t.text.caption.copyWith(
+                                  fontWeight: FontWeight.w400,
+                                  color: c.textSecondary,
+                                ),
                               ),
-                            ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  TrackCover(
-                    file: r.coverFile == null
-                        ? null
-                        : data.library.coverFile(r.coverFile!),
-                    size: CoverSizes.listDesktop,
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    flex: SongColumns.title,
-                    child: Text(
-                      r.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.text.callout.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: data.current ? c.accentInk : null,
+                            ],
+                          ),
+                        )
+                      else ...[
+                        Expanded(flex: SongColumns.title, child: title),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          flex: SongColumns.artist,
+                          child: Text(
+                            artist,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: secondary,
+                          ),
+                        ),
+                      ],
+                      if (showAlbum && !compact) ...[
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          flex: SongColumns.album,
+                          child: Text(
+                            r.album ?? l10n.music_unknownAlbum,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: secondary,
+                          ),
+                        ),
+                      ],
+                      SizedBox(
+                        width: SongColumns.like,
+                        child: _LikeButton(
+                          trackKey: r.trackKey,
+                          hovered: hovered,
+                        ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    flex: SongColumns.artist,
-                    child: Text(
-                      r.artist ?? l10n.music_unknownArtist,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: secondary,
-                    ),
-                  ),
-                  if (showAlbum) ...[
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      flex: SongColumns.album,
-                      child: Text(
-                        r.album ?? l10n.music_unknownAlbum,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: secondary,
+                      SizedBox(
+                        width: SongColumns.duration,
+                        child: Text(
+                          formatDuration(r.durationMs),
+                          textAlign: TextAlign.right,
+                          style: secondary.copyWith(
+                            fontFeatures: AppTypography.tabularFigures,
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
-                  SizedBox(
-                    width: SongColumns.like,
-                    child: _LikeButton(trackKey: r.trackKey, hovered: hovered),
+                      // 窄的时候省掉「⋯」这一列，菜单靠右键
+                      if (!compact)
+                        SizedBox(
+                          width: SongColumns.more,
+                          child: hovered
+                              ? Builder(
+                                  builder: (context) => AppIconButton(
+                                    icon: AppIcons.dotsThree,
+                                    tooltip: l10n.music_more,
+                                    size: SongColumns.more,
+                                    onPressed: () => unawaited(
+                                      showTrackMenu(context, ref, data),
+                                    ),
+                                  ),
+                                )
+                              : null,
+                        ),
+                    ],
                   ),
-                  SizedBox(
-                    width: SongColumns.duration,
-                    child: Text(
-                      formatDuration(r.durationMs),
-                      textAlign: TextAlign.right,
-                      style: secondary.copyWith(
-                        fontFeatures: AppTypography.tabularFigures,
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    width: SongColumns.more,
-                    child: hovered
-                        ? Builder(
-                            builder: (context) => AppIconButton(
-                              icon: AppIcons.dotsThree,
-                              tooltip: l10n.music_more,
-                              size: SongColumns.more,
-                              onPressed: () =>
-                                  unawaited(showTrackMenu(context, ref, data)),
-                            ),
-                          )
-                        : null,
-                  ),
-                ],
-              ),
+                );
+              },
             ),
           );
         },
