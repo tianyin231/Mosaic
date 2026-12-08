@@ -57,3 +57,6 @@ key.properties
 
 # gen-l10n 生成的文案代码：flutter pub get / flutter run 时从 lib/l10n/app_zh.arb 自动生成（ADR-0008）
 /lib/l10n/app_localizations*.dart
+
+# AI 截图做的对比图，给用户在 Windows 上打开看（不提交）
+/.review/
