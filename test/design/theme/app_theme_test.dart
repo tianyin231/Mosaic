@@ -113,7 +113,7 @@ void main() {
         );
     await tester.pumpAndSettle();
     final t = tokens();
-    expect(t.colors.bgBase, const Color(0xFF141416));
+    expect(t.colors.bgBase, const Color(0xFF111113));
     // 深色模式下强调色会提亮，所以不等于原色
     expect(t.colors.accent, isNot(AccentPreset.pink.color));
   });

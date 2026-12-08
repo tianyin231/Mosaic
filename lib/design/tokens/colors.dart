@@ -56,7 +56,8 @@ class AppColors {
   }) {
     final dark = brightness == Brightness.dark;
     final t = transparency.clamp(minTransparency, maxTransparency);
-    final bgBase = dark ? const Color(0xFF141416) : const Color(0xFFF4F4F6);
+    // UI-3：底色比卡片暗一档，卡片和侧栏都能从底色里分出来
+    final bgBase = dark ? const Color(0xFF111113) : const Color(0xFFEDEDF0);
     final bgSurface = dark ? const Color(0xFF1E1E21) : const Color(0xFFFFFFFF);
     final textPrimary = dark
         ? const Color(0xFFF2F2F4)
@@ -76,7 +77,7 @@ class AppColors {
       bgElevated: dark ? const Color(0xFF28282C) : const Color(0xFFFFFFFF),
       content: bgBase.withValues(alpha: 1 - t),
       card: bgSurface.withValues(alpha: 1 - t * 0.25),
-      cardStroke: dark ? const Color(0x0FFFFFFF) : const Color(0x0D000000),
+      cardStroke: dark ? const Color(0x14FFFFFF) : const Color(0x0A000000),
       windowStroke: dark ? const Color(0x1AFFFFFF) : const Color(0x1A000000),
       scrim: dark ? const Color(0x73000000) : const Color(0x2E000000),
       separator: dark ? const Color(0x17FFFFFF) : const Color(0x14000000),
@@ -129,7 +130,7 @@ class AppColors {
   /// 卡片 = surface × (1 − 透明度 × 0.25)
   final Color card;
 
-  /// 卡片的 1px 描边（原型：浅色黑 5%，深色白 6%）
+  /// 卡片的 1px 描边：浅色黑 4%（阴影已经分出层次），深色白 8%（深色没有阴影，全靠描边）
   final Color cardStroke;
 
   /// 桌面窗口的 1px 描边

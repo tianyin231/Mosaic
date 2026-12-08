@@ -25,7 +25,8 @@ class AppGlass {
     final k = s / 100;
     // 浮层底色：DESIGN.md 第 2 节的 glassFloat、glassSide
     final float = dark ? const Color(0xFF2C2C30) : const Color(0xFFFFFFFF);
-    final side = dark ? const Color(0xFF1E1E21) : const Color(0xFFF6F6F8);
+    // 侧栏比内容区的底色浅一点，左右自然分开（UI-3）
+    final side = dark ? const Color(0xFF1B1B1E) : const Color(0xFFF8F8FA);
     return AppGlass(
       strength: s,
       blurSigma: (k * 30).roundToDouble(),

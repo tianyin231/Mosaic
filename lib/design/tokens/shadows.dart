@@ -22,7 +22,10 @@ class AppShadows {
   factory AppShadows.of(Brightness brightness) {
     final dark = brightness == Brightness.dark;
     return AppShadows(
-      card: dark ? const <BoxShadow>[] : <BoxShadow>[_shadow(1, 2, 0.05)],
+      // UI-3：一层贴边的 + 一层柔和散开的，卡片从底色里浮起来一点
+      card: dark
+          ? const <BoxShadow>[]
+          : <BoxShadow>[_shadow(1, 2, 0.04), _shadow(4, 14, 0.06)],
       floating: <BoxShadow>[_shadow(8, 24, dark ? 0.45 : 0.12)],
       modal: <BoxShadow>[_shadow(20, 48, dark ? 0.55 : 0.18)],
       window: <BoxShadow>[_shadow(30, 80, dark ? 0.55 : 0.22)],
