@@ -439,11 +439,13 @@ void main() {
     await _loadFonts();
   });
 
-  for (final (platform, size, tag) in const [
-    (TargetPlatform.windows, Size(1280, 800), 'pc'),
-    (TargetPlatform.android, Size(390, 844), 'phone'),
+  for (final (platform, size, tag, darkToo) in const [
+    (TargetPlatform.windows, Size(1280, 800), 'pc', true),
+    (TargetPlatform.android, Size(390, 844), 'phone', true),
+    // 窄一点的电脑窗口：图标侧栏（600–1000）、密码只有列表不分栏。只截浅色，省时间
+    (TargetPlatform.windows, Size(820, 720), 'pcnarrow', false),
   ]) {
-    for (final dark in [false, true]) {
+    for (final dark in [false, if (darkToo) true]) {
       final prefix = '$tag-${dark ? 'dark' : 'light'}';
       testWidgets(prefix, (tester) async {
         debugDefaultTargetPlatformOverride = platform;
