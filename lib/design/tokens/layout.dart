@@ -217,6 +217,9 @@ abstract final class FileBrowserSizes {
   static const double sizeColumn = 84;
   static const double typeColumn = 112;
 
+  /// 列表里名字那一列至少留多宽；放不下时右边几列依次省掉（类型、修改时间、大小）
+  static const double nameMinWidth = 160;
+
   /// 网格每格下面名字占几行
   static const int gridNameLines = 2;
 

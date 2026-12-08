@@ -31,6 +31,28 @@ String entryMeta(BuildContext context, FileEntry e) {
   return time.isEmpty ? size : '$time · $size';
 }
 
+/// 电脑列表放得下哪几列：名字至少留 [FileBrowserSizes.nameMinWidth]，剩下的地方
+/// 先给大小、再给修改时间、最后给类型（窗口拖得很窄时右边几列依次省掉）。
+/// [rowWidth] 是整行宽（表头和每一行一样宽，算出来的列也一样）
+({bool date, bool type, bool size}) desktopFileColumns(double rowWidth) {
+  var room =
+      rowWidth -
+      AppSpacing.md * 3 -
+      AppIconSizes.list -
+      AppSpacing.sm -
+      FileBrowserSizes.nameMinWidth;
+  bool take(double width) {
+    if (room < width) return false;
+    room -= width;
+    return true;
+  }
+
+  final size = take(FileBrowserSizes.sizeColumn);
+  final date = take(FileBrowserSizes.dateColumn);
+  final type = take(FileBrowserSizes.typeColumn);
+  return (date: date, type: type, size: size);
+}
+
 /// 电脑上的表头：点一列按它排序，再点一次反过来
 class DesktopFileHeader extends ConsumerWidget {
   const DesktopFileHeader({super.key});
@@ -81,22 +103,30 @@ class DesktopFileHeader extends ConsumerWidget {
           : SizedBox(width: width, child: cell);
     }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      child: Row(
-        children: [
-          const SizedBox(width: AppIconSizes.list + AppSpacing.sm),
-          col(FileSortBy.name),
-          const SizedBox(width: AppSpacing.md),
-          col(FileSortBy.modified, width: FileBrowserSizes.dateColumn),
-          col(FileSortBy.type, width: FileBrowserSizes.typeColumn),
-          col(
-            FileSortBy.size,
-            width: FileBrowserSizes.sizeColumn,
-            align: TextAlign.end,
+    return LayoutBuilder(
+      builder: (context, box) {
+        final show = desktopFileColumns(box.maxWidth);
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: Row(
+            children: [
+              const SizedBox(width: AppIconSizes.list + AppSpacing.sm),
+              col(FileSortBy.name),
+              const SizedBox(width: AppSpacing.md),
+              if (show.date)
+                col(FileSortBy.modified, width: FileBrowserSizes.dateColumn),
+              if (show.type)
+                col(FileSortBy.type, width: FileBrowserSizes.typeColumn),
+              if (show.size)
+                col(
+                  FileSortBy.size,
+                  width: FileBrowserSizes.sizeColumn,
+                  align: TextAlign.end,
+                ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -142,51 +172,61 @@ class DesktopFileRow extends ConsumerWidget {
             stateKey: (states.key, selected),
             radius: t.radii.md,
             color: bg,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              child: Row(
-                children: [
-                  FileIcon(entry: e, size: AppIconSizes.list),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      e.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.text.body.copyWith(
-                        color: selected ? c.accentInk : c.textPrimary,
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final show = desktopFileColumns(box.maxWidth);
+                return Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                  child: Row(
+                    children: [
+                      FileIcon(entry: e, size: AppIconSizes.list),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          e.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.text.body.copyWith(
+                            color: selected ? c.accentInk : c.textPrimary,
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: AppSpacing.md),
+                      if (show.date)
+                        SizedBox(
+                          width: FileBrowserSizes.dateColumn,
+                          child: Text(
+                            formatModified(context, e.modifiedMs),
+                            maxLines: 1,
+                            style: secondary,
+                          ),
+                        ),
+                      if (show.type)
+                        SizedBox(
+                          width: FileBrowserSizes.typeColumn,
+                          child: Text(
+                            fileKindLabel(context, e),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: secondary,
+                          ),
+                        ),
+                      if (show.size)
+                        SizedBox(
+                          width: FileBrowserSizes.sizeColumn,
+                          child: Text(
+                            e.isDir ? '' : formatBytes(e.size),
+                            maxLines: 1,
+                            textAlign: TextAlign.end,
+                            style: secondary,
+                          ),
+                        ),
+                    ],
                   ),
-                  const SizedBox(width: AppSpacing.md),
-                  SizedBox(
-                    width: FileBrowserSizes.dateColumn,
-                    child: Text(
-                      formatModified(context, e.modifiedMs),
-                      maxLines: 1,
-                      style: secondary,
-                    ),
-                  ),
-                  SizedBox(
-                    width: FileBrowserSizes.typeColumn,
-                    child: Text(
-                      fileKindLabel(context, e),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: secondary,
-                    ),
-                  ),
-                  SizedBox(
-                    width: FileBrowserSizes.sizeColumn,
-                    child: Text(
-                      e.isDir ? '' : formatBytes(e.size),
-                      maxLines: 1,
-                      textAlign: TextAlign.end,
-                      style: secondary,
-                    ),
-                  ),
-                ],
-              ),
+                );
+              },
             ),
           );
         },

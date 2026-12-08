@@ -120,63 +120,72 @@ class _FolderToolbarState extends ConsumerState<FolderToolbar> {
       clearable: true,
       onChanged: ref.read(folderFilterProvider(path).notifier).set,
     );
-    return Row(
-      children: [
-        if (mobile)
-          Expanded(child: field)
-        else ...[
-          ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: FileBrowserSizes.filterWidth,
-            ),
-            child: field,
-          ),
-          const Spacer(),
-        ],
-        const SizedBox(width: AppSpacing.sm),
-        AppIconButton(
-          icon: AppIcons.star,
-          selectedIcon: AppIcons.starFill,
-          selected: favorite,
-          tooltip: favorite
-              ? l10n.files_removeFavorite
-              : l10n.files_addFavorite,
-          onPressed: () =>
-              unawaited(toggleFavoriteWithToast(context, ref, path)),
-        ),
-        if (!mobile)
-          AppIconButton(
-            icon: AppIcons.arrowClockwise,
-            tooltip: l10n.files_refresh,
-            onPressed: () => ref.invalidate(directoryProvider(path)),
-          ),
-        AppIconButton(
-          icon: mode == FileViewMode.list
-              ? AppIcons.squaresFour
-              : AppIcons.rows,
-          tooltip: mode == FileViewMode.list
-              ? l10n.files_viewGrid
-              : l10n.files_viewList,
-          onPressed: () => unawaited(
-            ref
-                .read(filesPrefsProvider.notifier)
-                .setViewMode(
-                  mode == FileViewMode.list
-                      ? FileViewMode.grid
-                      : FileViewMode.list,
+    return LayoutBuilder(
+      builder: (context, box) {
+        // 手机上、电脑窗口拖窄时过滤框占满按钮左边；宽的时候最宽 260、靠左。
+        // 两种排法里过滤框都是第一个、外面套的也一样，换的时候输入框不会重建（不丢焦点）
+        final full = mobile || box.maxWidth < AppLayout.compactContentWidth;
+        return Row(
+          children: [
+            Flexible(
+              flex: full ? 1 : 0,
+              fit: FlexFit.tight,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: full
+                      ? double.infinity
+                      : FileBrowserSizes.filterWidth,
                 ),
-          ),
-        ),
-        // 电脑的列表有表头可以点；网格和手机上用菜单排序
-        if (mobile || mode == FileViewMode.grid)
-          Builder(
-            builder: (context) => AppIconButton(
-              icon: AppIcons.sortAscending,
-              tooltip: l10n.files_sort,
-              onPressed: () => unawaited(showSortMenu(context, ref)),
+                child: field,
+              ),
             ),
-          ),
-      ],
+            if (!full) const Spacer(),
+            const SizedBox(width: AppSpacing.sm),
+            AppIconButton(
+              icon: AppIcons.star,
+              selectedIcon: AppIcons.starFill,
+              selected: favorite,
+              tooltip: favorite
+                  ? l10n.files_removeFavorite
+                  : l10n.files_addFavorite,
+              onPressed: () =>
+                  unawaited(toggleFavoriteWithToast(context, ref, path)),
+            ),
+            if (!mobile)
+              AppIconButton(
+                icon: AppIcons.arrowClockwise,
+                tooltip: l10n.files_refresh,
+                onPressed: () => ref.invalidate(directoryProvider(path)),
+              ),
+            AppIconButton(
+              icon: mode == FileViewMode.list
+                  ? AppIcons.squaresFour
+                  : AppIcons.rows,
+              tooltip: mode == FileViewMode.list
+                  ? l10n.files_viewGrid
+                  : l10n.files_viewList,
+              onPressed: () => unawaited(
+                ref
+                    .read(filesPrefsProvider.notifier)
+                    .setViewMode(
+                      mode == FileViewMode.list
+                          ? FileViewMode.grid
+                          : FileViewMode.list,
+                    ),
+              ),
+            ),
+            // 电脑的列表有表头可以点；网格和手机上用菜单排序
+            if (mobile || mode == FileViewMode.grid)
+              Builder(
+                builder: (context) => AppIconButton(
+                  icon: AppIcons.sortAscending,
+                  tooltip: l10n.files_sort,
+                  onPressed: () => unawaited(showSortMenu(context, ref)),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

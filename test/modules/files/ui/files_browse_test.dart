@@ -11,6 +11,9 @@ import 'package:mosaic/core/platform/file_launcher.dart';
 import 'package:mosaic/core/platform/file_places.dart';
 import 'package:mosaic/core/platform/storage_access.dart';
 import 'package:mosaic/design/components/settings_rows.dart';
+import 'package:mosaic/design/components/text_field.dart';
+import 'package:mosaic/design/tokens/layout.dart';
+import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/modules/files/data/directory_lister.dart';
 import 'package:mosaic/modules/files/files_module.dart';
 import 'package:mosaic/modules/files/ui/controllers/files_prefs.dart';
@@ -166,6 +169,36 @@ void main() {
     await container.read(filesPrefsProvider.notifier).setShowHidden(true);
     await tester.pumpAndSettle();
     expect(rowNames(tester), contains('.hidden'));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('电脑窗口拖到很窄：右边几列依次省掉，过滤框占满，不超出', (tester) async {
+    // 电脑窗口最小 360 宽（用户报的 Dock 超出就是在这么窄的时候）
+    await pumpApp(tester, size: const Size(360, 800));
+    await tester.tap(find.text('文档'));
+    await settleIo(tester);
+    expect(tester.takeException(), isNull);
+    expect(rowNames(tester), contains('周报.md'));
+    // 名字放得下，只剩大小一列：表头没有「修改时间」「类型」
+    expect(find.text('大小'), findsOneWidget);
+    expect(find.text('修改时间'), findsNothing);
+    expect(find.text('类型'), findsNothing);
+    final name = tester.getSize(find.text('周报.md'));
+    expect(name.width, greaterThan(0));
+    // 过滤框比电脑上平时的 260 还宽也行，反正占满按钮左边
+    final filter = tester.getRect(find.byType(AppTextField));
+    final star = tester.getRect(find.bySemanticsLabel('收藏这个文件夹'));
+    expect(star.left - filter.right, lessThanOrEqualTo(AppSpacing.sm + 1));
+
+    // 拖宽：几列都回来，过滤框回到最宽 260
+    tester.view.physicalSize =
+        const Size(1280, 900) * tester.view.devicePixelRatio;
+    await tester.pumpAndSettle();
+    expect(find.text('修改时间'), findsOneWidget);
+    expect(find.text('类型'), findsOneWidget);
+    expect(
+      tester.getSize(find.byType(AppTextField)).width,
+      FileBrowserSizes.filterWidth,
+    );
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('过滤（可以用拼音）和网格视图', (tester) async {
