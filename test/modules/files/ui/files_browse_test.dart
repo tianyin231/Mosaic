@@ -12,6 +12,7 @@ import 'package:mosaic/core/platform/file_places.dart';
 import 'package:mosaic/core/platform/storage_access.dart';
 import 'package:mosaic/design/components/settings_rows.dart';
 import 'package:mosaic/design/components/text_field.dart';
+import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/modules/files/data/directory_lister.dart';
@@ -174,6 +175,16 @@ void main() {
   testWidgets('电脑窗口拖到很窄：右边几列依次省掉，过滤框占满，不超出', (tester) async {
     // 电脑窗口最小 360 宽（用户报的 Dock 超出就是在这么窄的时候）
     await pumpApp(tester, size: const Size(360, 800));
+    // 「位置」的小箭头还和名字在一行（窄了只挪放不下的宽控件）
+    final docsRow = find.widgetWithText(SettingsRow, '文档');
+    final caret = find.descendant(
+      of: docsRow,
+      matching: find.byIcon(AppIcons.caretRight),
+    );
+    expect(
+      tester.getCenter(caret).dy,
+      moreOrLessEquals(tester.getCenter(find.text('文档')).dy, epsilon: 1),
+    );
     await tester.tap(find.text('文档'));
     await settleIo(tester);
     expect(tester.takeException(), isNull);
@@ -294,6 +305,18 @@ void main() {
     await settleIo(tester);
     expect(access.requests, 1);
     expect(find.text('文档'), findsOneWidget);
+    // 手机上「位置」也是名字和小箭头在一行（UI-3 前一版窄了就叠起来，手机上全叠了）
+    expect(
+      tester
+          .getCenter(
+            find.descendant(
+              of: find.widgetWithText(SettingsRow, '文档'),
+              matching: find.byIcon(AppIcons.caretRight),
+            ),
+          )
+          .dy,
+      moreOrLessEquals(tester.getCenter(find.text('文档')).dy, epsilon: 1),
+    );
     // 手机上点一下就打开文件夹
     await tester.tap(find.text('文档'));
     await settleIo(tester);

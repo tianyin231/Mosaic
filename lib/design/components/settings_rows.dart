@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:mosaic/core/platform/form_factor.dart';
@@ -174,30 +177,8 @@ class SettingsRow extends StatelessWidget {
       ],
     );
 
-    return LayoutBuilder(
-      builder: (context, box) {
-        // 电脑窗口拖得很窄时控件放不到右边，自动改成叠起来（控件在名字下面、靠左）
-        final squeezed =
-            !stacked &&
-            trailing != null &&
-            box.maxWidth < ControlSizes.settingsRowStackWidth;
-        return _layout(context, texts, pad, gap, minHeight, squeezed);
-      },
-    );
-  }
-
-  Widget _layout(
-    BuildContext context,
-    Widget texts,
-    double pad,
-    double gap,
-    double minHeight,
-    bool squeezed,
-  ) {
-    final t = context.tokens;
-    final mobile = t.formFactor == FormFactor.mobile;
     final Widget content;
-    if (stacked || squeezed) {
+    if (stacked) {
       content = Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         child: Column(
@@ -206,10 +187,7 @@ class SettingsRow extends StatelessWidget {
             texts,
             if (trailing != null) ...[
               const SizedBox(height: AppSpacing.md),
-              if (squeezed)
-                Align(alignment: Alignment.centerLeft, child: trailing)
-              else
-                trailing!,
+              trailing!,
             ],
           ],
         ),
@@ -227,8 +205,17 @@ class SettingsRow extends StatelessWidget {
               ),
               SizedBox(width: mobile ? AppSpacing.md : AppSpacing.sm),
             ],
-            Expanded(child: texts),
-            if (trailing != null) ...[SizedBox(width: gap), trailing!],
+            Expanded(
+              child: trailing == null
+                  ? texts
+                  : _LabelAndControl(
+                      gap: gap,
+                      stackGap: AppSpacing.md,
+                      stackPadding: AppSpacing.md - AppSpacing.sm,
+                      minLabelWidth: ControlSizes.settingsLabelMinWidth,
+                      children: [texts, trailing!],
+                    ),
+            ),
           ],
         ),
       );
@@ -349,4 +336,188 @@ class SettingsSliderRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 名字和右边的控件：放得下就排一行（控件靠右、上下居中），放不下就叠起来
+/// （控件在名字下面、靠左，上下多留一点空）。
+///
+/// 「放得下」= 控件的宽 + 间距 + 名字至少要的宽（名字本身更短就按名字的宽）不超过这一行。
+/// 所以右边一个小箭头、一个开关永远不会叠；分段控件、一排色块、滑块在很窄的窗口里才会叠
+/// （电脑窗口拖到最窄、手机上放不下的时候）。不按窗口宽度猜，按控件实际多宽算。
+class _LabelAndControl extends MultiChildRenderObjectWidget {
+  const _LabelAndControl({
+    required this.gap,
+    required this.stackGap,
+    required this.stackPadding,
+    required this.minLabelWidth,
+    required super.children,
+  });
+
+  final double gap;
+  final double stackGap;
+  final double stackPadding;
+  final double minLabelWidth;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderLabelAndControl(
+        gap: gap,
+        stackGap: stackGap,
+        stackPadding: stackPadding,
+        minLabelWidth: minLabelWidth,
+      );
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderLabelAndControl renderObject,
+  ) {
+    renderObject
+      ..gap = gap
+      ..stackGap = stackGap
+      ..stackPadding = stackPadding
+      ..minLabelWidth = minLabelWidth;
+  }
+}
+
+class _LabelAndControlParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderLabelAndControl extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _LabelAndControlParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _LabelAndControlParentData> {
+  _RenderLabelAndControl({
+    required this._gap,
+    required this._stackGap,
+    required this._stackPadding,
+    required this._minLabelWidth,
+  });
+
+  double _gap;
+  set gap(double v) {
+    if (v == _gap) return;
+    _gap = v;
+    markNeedsLayout();
+  }
+
+  double _stackGap;
+  set stackGap(double v) {
+    if (v == _stackGap) return;
+    _stackGap = v;
+    markNeedsLayout();
+  }
+
+  double _stackPadding;
+  set stackPadding(double v) {
+    if (v == _stackPadding) return;
+    _stackPadding = v;
+    markNeedsLayout();
+  }
+
+  double _minLabelWidth;
+  set minLabelWidth(double v) {
+    if (v == _minLabelWidth) return;
+    _minLabelWidth = v;
+    markNeedsLayout();
+  }
+
+  RenderBox get _label => firstChild!;
+  RenderBox get _control => lastChild!;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _LabelAndControlParentData) {
+      child.parentData = _LabelAndControlParentData();
+    }
+  }
+
+  /// 名字至少要多宽：名字本身比 [_minLabelWidth] 短就按名字的宽
+  double get _labelNeeds =>
+      math.min(_label.getMaxIntrinsicWidth(double.infinity), _minLabelWidth);
+
+  bool _fits(double width, double controlWidth) =>
+      controlWidth + _gap + _labelNeeds <= width;
+
+  @override
+  double computeMinIntrinsicWidth(double height) => math.max(
+    _label.getMinIntrinsicWidth(height),
+    _control.getMinIntrinsicWidth(height),
+  );
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _label.getMaxIntrinsicWidth(height) +
+      _gap +
+      _control.getMaxIntrinsicWidth(height);
+
+  double _heightFor(double width, {required bool max}) {
+    double h(RenderBox box, double w) =>
+        max ? box.getMaxIntrinsicHeight(w) : box.getMinIntrinsicHeight(w);
+    final control = math.min(
+      _control.getMaxIntrinsicWidth(double.infinity),
+      width,
+    );
+    if (_fits(width, control)) {
+      return math.max(h(_label, width - control - _gap), h(_control, control));
+    }
+    return _stackPadding * 2 +
+        h(_label, width) +
+        _stackGap +
+        h(_control, width);
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _heightFor(width, max: false);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _heightFor(width, max: true);
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final width = constraints.hasBoundedWidth
+        ? constraints.maxWidth
+        : computeMaxIntrinsicWidth(double.infinity);
+    return constraints.constrain(Size(width, _heightFor(width, max: true)));
+  }
+
+  @override
+  void performLayout() {
+    final width = constraints.hasBoundedWidth
+        ? constraints.maxWidth
+        : computeMaxIntrinsicWidth(double.infinity);
+    final label = _label.parentData! as _LabelAndControlParentData;
+    final control = _control.parentData! as _LabelAndControlParentData;
+    // 控件按自己要的宽排（最宽到整行），再看名字还放不放得下
+    _control.layout(BoxConstraints(maxWidth: width), parentUsesSize: true);
+    final c = _control.size;
+    if (_fits(width, c.width)) {
+      _label.layout(
+        BoxConstraints(maxWidth: width - c.width - _gap),
+        parentUsesSize: true,
+      );
+      final l = _label.size;
+      final height = math.max(l.height, c.height);
+      label.offset = Offset(0, (height - l.height) / 2);
+      control.offset = Offset(width - c.width, (height - c.height) / 2);
+      size = constraints.constrain(Size(width, height));
+    } else {
+      _label.layout(BoxConstraints(maxWidth: width), parentUsesSize: true);
+      final l = _label.size;
+      label.offset = Offset(0, _stackPadding);
+      control.offset = Offset(0, _stackPadding + l.height + _stackGap);
+      size = constraints.constrain(
+        Size(width, _stackPadding * 2 + l.height + _stackGap + c.height),
+      );
+    }
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
 }
