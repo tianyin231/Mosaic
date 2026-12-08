@@ -6,6 +6,7 @@ import 'package:mosaic/design/components/slider.dart';
 import 'package:mosaic/design/components/surface.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/controls.dart';
+import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/design/tokens/typography.dart';
 
@@ -94,6 +95,7 @@ class SettingsRow extends StatelessWidget {
     this.trailing,
     this.stacked = false,
     this.onTap,
+    this.icon,
   });
 
   final String label;
@@ -105,6 +107,9 @@ class SettingsRow extends StatelessWidget {
 
   /// 给了的话整行可以点（比如「开源许可 ›」），悬停时变色
   final VoidCallback? onTap;
+
+  /// 名字左边的图标（比如文件「位置」里的文件夹，UI-2）。只在不叠起来时显示
+  final IconData? icon;
 
   /// 行的左右边距。手机屏幕窄，收紧一点（原型手机版是 14）；电脑跟着界面密度
   static double paddingOf(BuildContext context) {
@@ -189,6 +194,14 @@ class SettingsRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Row(
           children: [
+            if (icon != null) ...[
+              Icon(
+                icon,
+                size: mobile ? AppIconSizes.mobileNav : AppIconSizes.list,
+                color: t.colors.textSecondary,
+              ),
+              SizedBox(width: mobile ? AppSpacing.md : AppSpacing.sm),
+            ],
             Expanded(child: texts),
             if (trailing != null) ...[SizedBox(width: gap), trailing!],
           ],

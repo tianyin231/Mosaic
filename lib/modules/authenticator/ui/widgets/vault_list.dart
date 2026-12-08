@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/empty_state.dart';
+import 'package:mosaic/design/components/page_header.dart';
 import 'package:mosaic/design/components/text_field.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
@@ -193,7 +194,7 @@ class _NoResults extends StatelessWidget {
   }
 }
 
-class _Header extends StatefulWidget {
+class _Header extends ConsumerStatefulWidget {
   const _Header({
     required this.onQuery,
     required this.entryCount,
@@ -211,96 +212,80 @@ class _Header extends StatefulWidget {
   final Widget? groupFilter;
 
   @override
-  State<_Header> createState() => _HeaderState();
+  ConsumerState<_Header> createState() => _HeaderState();
 }
 
-class _HeaderState extends State<_Header> {
-  /// 拖宽拖窄时搜索框换了位置（单独一行 ↔ 和按钮一行）：靠它带着输入的字和焦点一起挪过去
+/// 顶上：大标题「密码」+ 一共几条，右边几个按钮；下面一行搜索框，再下面分组和提醒。
+/// 搜索框在窄的地方（手机、电脑两栏的左栏）占满一行，宽的地方和音乐页一样最宽 340
+class _HeaderState extends ConsumerState<_Header> {
+  /// 拖宽拖窄时搜索框外面包的不一样：靠它带着输入的字和焦点一起挪过去
   final _searchKey = GlobalKey(debugLabel: 'vaultSearch');
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
     final l10n = context.l10n;
-    final onQuery = widget.onQuery;
     final trashCount = widget.trashCount;
-    final entryCount = widget.entryCount;
     final groupFilter = widget.groupFilter;
-    final phone =
-        AppLayout.navStyleFor(MediaQuery.sizeOf(context).width) ==
-        NavStyle.dock;
+    final lockOn = ref.watch(
+      vaultLockProvider.select((v) => v.value?.enabled ?? false),
+    );
     final search = AppTextField(
       key: _searchKey,
       placeholder: l10n.authenticator_searchPlaceholder,
       icon: AppIcons.magnifyingGlass,
       clearable: true,
-      onChanged: onQuery,
+      onChanged: widget.onQuery,
       textInputAction: TextInputAction.search,
     );
-    final actions = [
-      const _LockNowButton(),
-      const SizedBox(width: AppSpacing.sm),
-      AppIconButton(
-        icon: AppIcons.arrowsDownUp,
-        tooltip: l10n.authenticator_backup,
-        onPressed: () => unawaited(context.push(VaultRoutes.backup)),
-      ),
-      const SizedBox(width: AppSpacing.sm),
-      AppIconButton(
-        icon: AppIcons.trash,
-        tooltip: trashCount == 0
-            ? l10n.authenticator_trash
-            : l10n.authenticator_trashWithCount(trashCount),
-        onPressed: () => unawaited(context.push(VaultRoutes.trash)),
-      ),
-      const SizedBox(width: AppSpacing.sm),
-      AppButton(
-        label: l10n.authenticator_new,
-        icon: AppIcons.plus,
-        variant: AppButtonVariant.primary,
-        onPressed: () => unawaited(context.push(VaultRoutes.create)),
-      ),
-    ];
     return LayoutBuilder(
       builder: (context, constraints) {
-        // 窄（手机、两栏的左栏）：按钮和标题一行，搜索框单独一行，提示文字不会被按钮挤掉
-        final compact =
-            phone || constraints.maxWidth < AppLayout.compactContentWidth;
+        final compact = constraints.maxWidth < AppLayout.compactContentWidth;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (compact) ...[
-              Row(
-                children: [
-                  Expanded(
-                    // 电脑上工具栏已经显示了模块名，这里显示一共几条；
-                    // 手机布局没有工具栏，页面自己显示大标题
-                    child: phone
-                        ? Text(
-                            l10n.authenticator_title,
-                            style: t.text.largeTitle,
-                            maxLines: 1,
-                          )
-                        : Text(
-                            l10n.authenticator_entryCount(entryCount),
-                            style: t.text.callout.copyWith(
-                              color: t.colors.textSecondary,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+            AppPageHeader.large(
+              title: l10n.authenticator_title,
+              subtitle: l10n.authenticator_entryCount(widget.entryCount),
+              actions: [
+                // 设了访问密码时：马上锁上（P6-9）
+                if (lockOn)
+                  AppIconButton(
+                    icon: AppIcons.lockSimple,
+                    tooltip: l10n.authenticator_lockNow,
+                    onPressed: ref.read(vaultLockProvider.notifier).lock,
                   ),
-                  ...actions,
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              search,
-            ] else
-              Row(
-                children: [
-                  Expanded(child: search),
-                  ...actions,
-                ],
+                AppIconButton(
+                  icon: AppIcons.arrowsDownUp,
+                  tooltip: l10n.authenticator_backup,
+                  onPressed: () => unawaited(context.push(VaultRoutes.backup)),
+                ),
+                AppIconButton(
+                  icon: AppIcons.trash,
+                  tooltip: trashCount == 0
+                      ? l10n.authenticator_trash
+                      : l10n.authenticator_trashWithCount(trashCount),
+                  onPressed: () => unawaited(context.push(VaultRoutes.trash)),
+                ),
+                AppButton(
+                  label: l10n.authenticator_new,
+                  icon: AppIcons.plus,
+                  variant: AppButtonVariant.primary,
+                  onPressed: () => unawaited(context.push(VaultRoutes.create)),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            if (compact)
+              search
+            else
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppLayout.toolbarSearchWidth,
+                  ),
+                  child: search,
+                ),
               ),
             if (groupFilter != null) ...[
               const SizedBox(height: AppSpacing.md),
@@ -310,27 +295,6 @@ class _HeaderState extends State<_Header> {
           ],
         );
       },
-    );
-  }
-}
-
-/// 设了访问密码时：马上锁上（P6-9）。前面带间距，没设时什么都没有
-class _LockNowButton extends ConsumerWidget {
-  const _LockNowButton();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final on = ref.watch(
-      vaultLockProvider.select((v) => v.value?.enabled ?? false),
-    );
-    if (!on) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(left: AppSpacing.sm),
-      child: AppIconButton(
-        icon: AppIcons.lockSimple,
-        tooltip: context.l10n.authenticator_lockNow,
-        onPressed: ref.read(vaultLockProvider.notifier).lock,
-      ),
     );
   }
 }

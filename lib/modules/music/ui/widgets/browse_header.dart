@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/context_menu.dart';
+import 'package:mosaic/design/components/page_header.dart';
 import 'package:mosaic/design/components/segmented_control.dart';
 import 'package:mosaic/design/components/text_field.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
@@ -78,13 +79,10 @@ class _BrowseHeaderState extends ConsumerState<BrowseHeader> {
     final view = widget.view;
 
     // 完整侧栏：视图切换在侧栏里，标题就是视图名。
-    // 图标侧栏：工具栏已经写了「音乐」，这里只放切换控件。
-    // 手机：大标题「音乐」+ 切换控件
-    final title = switch (nav) {
-      NavStyle.sidebar => musicViewLabel(context, view),
-      NavStyle.dock => l10n.music_title,
-      _ => null,
-    };
+    // 图标侧栏、手机：大标题「音乐」+ 切换控件
+    final title = nav == NavStyle.sidebar
+        ? musicViewLabel(context, view)
+        : l10n.music_title;
     final switcher = nav == NavStyle.sidebar
         ? null
         : SegmentedControl<MusicView>(
@@ -129,11 +127,7 @@ class _BrowseHeaderState extends ConsumerState<BrowseHeader> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (title != null) Text(title, style: t.text.largeTitle, maxLines: 1),
-        Text(
-          widget.meta,
-          style: t.text.callout.copyWith(color: t.colors.textSecondary),
-        ),
+        AppPageHeader.large(title: title, subtitle: widget.meta),
         if (widget.actions != null) ...[
           const SizedBox(height: AppSpacing.md),
           Align(alignment: Alignment.centerLeft, child: widget.actions),

@@ -5,8 +5,10 @@ import 'package:flutter/widgets.dart' show EditableText;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mosaic/design/components/list_tile.dart';
+import 'package:mosaic/design/components/text_field.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_data.dart';
 import 'package:mosaic/modules/authenticator/ui/controllers/vault_controller.dart';
+import 'package:mosaic/modules/authenticator/ui/widgets/vault_list.dart';
 
 import '../../../../helpers/io_harness.dart';
 import '../vault_harness.dart';
@@ -175,13 +177,28 @@ void main() {
     expect(find.text('Alpha'), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('左栏窄（UI-1）：搜索框单独一行、提示文字完整；备份提醒的按钮在文字下面；顶上写一共几条', (tester) async {
+  testWidgets('列表顶上（UI-1、UI-2）：大标题和条数；搜索框单独一行、提示文字完整；左栏窄时提醒的按钮在文字下面', (
+    tester,
+  ) async {
     await h.pumpApp(tester, seed: seed);
-    final search = vaultField('搜索名称、用户名、网址');
+    final field = find.widgetWithText(AppTextField, '搜索名称、用户名、网址');
+    final list = find.byType(VaultList);
+    expect(
+      find.descendant(of: list, matching: find.text('密码')),
+      findsOneWidget,
+    );
     expect(find.text('2 条'), findsOneWidget);
     expect(
-      tester.getRect(search).top,
+      tester.getRect(field).top,
       greaterThan(tester.getRect(find.text('新建')).bottom),
+    );
+    // 左栏窄：搜索框占满这一栏
+    expect(
+      tester.getSize(field).width,
+      moreOrLessEquals(
+        tester.getSize(list).width - 2 * 24 /* 页面边距 */,
+        epsilon: 1,
+      ),
     );
     final notice = find.textContaining('还没备份过。');
     expect(
@@ -191,13 +208,10 @@ void main() {
     // 一行里能放下好几个字（以前被挤成一列，一行一两个字）
     expect(tester.getSize(notice).width, greaterThan(200));
 
-    // 窄窗口、只有列表：地方够，搜索框和按钮一行，提醒的按钮在文字右边
+    // 窄窗口、只有列表：地方够，搜索框和音乐页一样最宽 340，提醒的按钮在文字右边
     await resize(tester, narrow);
-    expect(find.text('2 条'), findsNothing);
-    expect(
-      tester.getCenter(search).dy,
-      moreOrLessEquals(tester.getCenter(find.text('新建')).dy, epsilon: 4),
-    );
+    expect(find.text('2 条'), findsOneWidget);
+    expect(tester.getSize(field).width, lessThanOrEqualTo(340));
     expect(
       tester.getRect(find.text('以后再说')).left,
       greaterThan(tester.getRect(notice).right),

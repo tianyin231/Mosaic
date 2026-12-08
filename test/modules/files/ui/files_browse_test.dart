@@ -10,6 +10,7 @@ import 'package:mosaic/app/router.dart';
 import 'package:mosaic/core/platform/file_launcher.dart';
 import 'package:mosaic/core/platform/file_places.dart';
 import 'package:mosaic/core/platform/storage_access.dart';
+import 'package:mosaic/design/components/settings_rows.dart';
 import 'package:mosaic/modules/files/data/directory_lister.dart';
 import 'package:mosaic/modules/files/files_module.dart';
 import 'package:mosaic/modules/files/ui/controllers/files_prefs.dart';
@@ -141,7 +142,14 @@ void main() {
   testWidgets('位置 → 文件夹：文件夹在前、数字自然排序、隐藏文件不显示；点表头换排序', (tester) async {
     final container = await pumpApp(tester);
     expect(find.text('常用'), findsOneWidget);
-    expect(find.text('文档'), findsOneWidget);
+    // 「位置」和设置页一样一组一张卡片（UI-2）
+    expect(
+      find.descendant(
+        of: find.widgetWithText(SettingsGroup, '常用'),
+        matching: find.widgetWithText(SettingsRow, '文档'),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text('文档'));
     await settleIo(tester);
     expect(find.byType(FolderPage), findsOneWidget);

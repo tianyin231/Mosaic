@@ -9,7 +9,9 @@ import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/context_menu.dart';
 import 'package:mosaic/design/components/list_tile.dart';
+import 'package:mosaic/design/components/page_header.dart';
 import 'package:mosaic/design/components/segmented_control.dart';
+import 'package:mosaic/design/components/settings_rows.dart';
 import 'package:mosaic/design/components/toast.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
@@ -61,11 +63,12 @@ class FilesHomePage extends ConsumerWidget {
           child: CustomScrollView(
             slivers: [
               SliverPadding(
+                // 下面是一组组卡片（带小标题）时和设置页一样隔 xl
                 padding: EdgeInsets.fromLTRB(
                   inset,
                   inset,
                   inset,
-                  AppSpacing.lg,
+                  view == FilesView.places ? AppSpacing.xl : AppSpacing.lg,
                 ),
                 sliver: SliverToBoxAdapter(child: _Header(view: view)),
               ),
@@ -94,18 +97,17 @@ class _Header extends ConsumerWidget {
     final l10n = context.l10n;
     final mobile = t.formFactor == FormFactor.mobile;
     final nav = AppLayout.navStyleFor(MediaQuery.sizeOf(context).width);
-    final title = switch (nav) {
-      NavStyle.sidebar => filesViewLabel(context, view),
-      NavStyle.dock => l10n.files_title,
-      _ => null,
-    };
+    // 完整侧栏：视图切换在侧栏里，标题就是视图名；图标侧栏、手机：「文件」+ 切换控件
+    final title = nav == NavStyle.sidebar
+        ? filesViewLabel(context, view)
+        : l10n.files_title;
     final hasRecent = ref.watch(
       filesPrefsProvider.select((p) => p.recent.isNotEmpty),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (title != null) Text(title, style: t.text.largeTitle, maxLines: 1),
+        AppPageHeader.large(title: title),
         if (nav != NavStyle.sidebar) ...[
           const SizedBox(height: AppSpacing.md),
           Align(
@@ -139,40 +141,26 @@ class _Header extends ConsumerWidget {
   }
 }
 
-/// 一组的小标题（「收藏」「常用」「磁盘」）
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.lg, bottom: AppSpacing.xs),
-      child: Text(
-        text,
-        style: t.text.caption.copyWith(
-          color: t.colors.textSecondary,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-}
-
-/// 「位置」：收藏 → 常用文件夹 → 磁盘（电脑）/ 存储（手机）
+/// 「位置」：收藏 → 常用文件夹 → 磁盘（电脑）/ 存储（手机）。
+///
+/// 和设置页一样是一组一张卡片（UI-2：「去哪」这种入口列表用卡片分组，内容列表才铺开，DESIGN.md 第 9 节）
 class _PlacesSliver extends ConsumerWidget {
   const _PlacesSliver();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens;
     final l10n = context.l10n;
     final favorites = ref.watch(filesPrefsProvider.select((p) => p.favorites));
     final places = ref.watch(placesProvider).value;
     final android = ref.watch(filePlacesProvider).browseBase != null;
+    final caret = Icon(
+      AppIcons.caretRight,
+      size: AppIconSizes.list,
+      color: t.colors.textTertiary,
+    );
 
-    Widget folderTile({
+    Widget folderRow({
       required IconData icon,
       required String title,
       required String path,
@@ -184,50 +172,63 @@ class _PlacesSliver extends ConsumerWidget {
           onSecondaryTapUp: (d) => unawaited(
             showFileMenu(context, ref, entry, at: d.globalPosition),
           ),
-          child: AppListTile(
+          onLongPress: () => unawaited(showFileMenu(context, ref, entry)),
+          child: SettingsRow(
             icon: icon,
-            title: title,
-            subtitle: subtitle,
-            trailing: const Icon(AppIcons.caretRight),
+            label: title,
+            description: subtitle,
+            trailing: caret,
             onTap: () => openEntry(context, ref, entry),
-            onLongPress: () => unawaited(showFileMenu(context, ref, entry)),
           ),
         ),
       );
     }
 
+    final groups = [
+      if (favorites.isNotEmpty)
+        SettingsGroup(
+          title: l10n.files_sectionFavorites,
+          children: [
+            for (final f in favorites)
+              folderRow(
+                icon: AppIcons.folderStar,
+                title: f.name,
+                path: f.path,
+                subtitle: f.path,
+              ),
+          ],
+        ),
+      if (places != null && places.folders.isNotEmpty)
+        SettingsGroup(
+          title: l10n.files_sectionFolders,
+          children: [
+            for (final p in places.folders)
+              folderRow(
+                icon: placeIcon(p.kind),
+                title: placeLabel(context, p),
+                path: p.path,
+              ),
+          ],
+        ),
+      if (places != null && places.roots.isNotEmpty)
+        SettingsGroup(
+          title: android ? l10n.files_sectionStorage : l10n.files_sectionDrives,
+          children: [
+            for (final p in places.roots)
+              folderRow(
+                icon: placeIcon(p.kind),
+                title: placeLabel(context, p),
+                path: p.path,
+                subtitle: p.kind == PlaceKind.drive ? null : p.path,
+              ),
+          ],
+        ),
+    ];
     return SliverList.list(
       children: [
-        if (favorites.isNotEmpty) ...[
-          _SectionTitle(l10n.files_sectionFavorites),
-          for (final f in favorites)
-            folderTile(
-              icon: AppIcons.folderStar,
-              title: f.name,
-              path: f.path,
-              subtitle: f.path,
-            ),
-        ],
-        if (places != null && places.folders.isNotEmpty) ...[
-          _SectionTitle(l10n.files_sectionFolders),
-          for (final p in places.folders)
-            folderTile(
-              icon: placeIcon(p.kind),
-              title: placeLabel(context, p),
-              path: p.path,
-            ),
-        ],
-        if (places != null && places.roots.isNotEmpty) ...[
-          _SectionTitle(
-            android ? l10n.files_sectionStorage : l10n.files_sectionDrives,
-          ),
-          for (final p in places.roots)
-            folderTile(
-              icon: placeIcon(p.kind),
-              title: placeLabel(context, p),
-              path: p.path,
-              subtitle: p.kind == PlaceKind.drive ? null : p.path,
-            ),
+        for (var i = 0; i < groups.length; i++) ...[
+          if (i > 0) const SizedBox(height: AppSpacing.xl),
+          groups[i],
         ],
       ],
     );

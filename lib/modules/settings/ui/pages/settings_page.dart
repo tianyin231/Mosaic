@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:mosaic/core/module/module_providers.dart';
-
+import 'package:mosaic/design/components/page_header.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
@@ -15,7 +15,7 @@ import 'package:mosaic/modules/settings/ui/sections/plugins_section.dart';
 /// 设置首页：一页滚动到底，内容最宽 720、居中。
 /// 顺序：外观 → 背景与透明 → 插件 → 各模块自己的分区 → 关于。
 ///
-/// 侧栏布局里工具栏已经显示了「设置」，所以只在手机布局（Dock）下显示大标题（DESIGN.md 第 9 节）。
+/// 顶上是大标题「设置」（一级页面，DESIGN.md 第 9 节「页面骨架」）。
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
@@ -25,11 +25,9 @@ class SettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
     final inset = AppLayout.pageInset(t.formFactor);
-    final dock =
-        AppLayout.navStyleFor(MediaQuery.sizeOf(context).width) ==
-        NavStyle.dock;
     final sections = <Widget>[
-      if (dock) Text(context.l10n.settings_title, style: t.text.largeTitle),
+      // 电脑上也写：工具栏不写模块名（UI-2）
+      AppPageHeader.large(title: context.l10n.settings_title),
       const AppearanceSection(),
       const BackgroundSection(),
       const PluginsSection(),

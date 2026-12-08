@@ -78,7 +78,7 @@ void main() {
     expect(find.text('files 的页面'), findsOneWidget);
   });
 
-  testWidgets('三列：宽的占两列，一行里一样高', (tester) async {
+  testWidgets('三列：宽的占两列，一行里一样高；一行没排满时宽的占满', (tester) async {
     await pumpHome(
       tester,
       modules: [
@@ -91,7 +91,7 @@ void main() {
         ),
       ],
     );
-    // 第一行：快捷入口（宽）+ a；第二行：b（宽）
+    // 第一行：快捷入口（宽）+ a；第二行：b（宽，这一行只有它，放宽占满整行，UI-2）
     final quick = tester.getRect(find.byType(QuickLaunchWidget));
     final a = rectOf(tester, '小组件 a');
     final b = rectOf(tester, '小组件 b');
@@ -99,7 +99,8 @@ void main() {
     expect(a.height, closeTo(quick.height, 0.5));
     expect(quick.width, greaterThan(a.width * 1.9));
     expect(b.top, greaterThan(a.bottom));
-    expect(b.width, closeTo(quick.width, 0.5));
+    expect(b.left, closeTo(quick.left, 0.5));
+    expect(b.right, closeTo(a.right, 0.5));
   });
 
   testWidgets('手机宽度只有一列，宽的也占满', (tester) async {

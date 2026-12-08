@@ -7,6 +7,7 @@ import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/core/module/module_providers.dart';
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/empty_state.dart';
+import 'package:mosaic/design/components/page_header.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/layout.dart';
@@ -91,30 +92,10 @@ class _HomePageState extends ConsumerState<HomePage> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(inset, inset, inset, AppSpacing.xxl),
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            greetingText(context.l10n, now),
-                            style: t.text.largeTitle,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          dateText(context.l10n, now),
-                          style: t.text.callout.copyWith(
-                            color: t.colors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+              AppPageHeader.large(
+                title: greetingText(context.l10n, now),
+                subtitle: dateText(context.l10n, now),
+                actions: [
                   // 手机布局没有工具栏里的搜索框，在这里放一个搜索按钮
                   if (dock)
                     AppIconButton(

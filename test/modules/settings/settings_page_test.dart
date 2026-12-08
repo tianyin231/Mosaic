@@ -44,6 +44,12 @@ void main() {
     expect(find.text('设置'), findsNWidgets(2));
   });
 
+  testWidgets('电脑上页面也有大标题（工具栏不写模块名，UI-2）', (tester) async {
+    await pumpSettings(tester);
+    // 侧栏一个 + 页面的大标题
+    expect(find.text('设置'), findsNWidgets(2));
+  });
+
   testWidgets('切换外观模式马上生效，并且保存', (tester) async {
     final store = MemoryKeyValueStore();
     final c = await pumpSettings(tester, store: store);
