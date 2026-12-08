@@ -6,9 +6,9 @@
 ## 当前状态
 
 - **当前阶段：** Phase 6 · 密码与验证码（2FA），**提前到 Phase 5 之前做**（2026-12-04 用户决定，ADR-0021）。Phase 4 的任务都做完了，阶段验收和 tag `phase-4` 用户说「以后再说」
-- **界面精修（ROADMAP 新加的一组，`UI-1` 到 `UI-8`，插在 Phase 5 之前）**：2026-12-08 用户说界面「有点粗糙、不太利于人类使用」，选了方向 A（精修，保留现在的风格）。**UI-1 做完，等用户在 Windows、手机上试**（步骤见会话日志 2026-12-08）。用户确认后勾掉，再做 UI-2（统一页面骨架）
+- **界面精修（ROADMAP 新加的一组，`UI-1` 到 `UI-8`，插在 Phase 5 之前）**：2026-12-08 用户说界面「有点粗糙、不太利于人类使用」，选了方向 A（精修，保留现在的风格）。UI-1 用户回「可以，继续吧」，勾了（没说真机上试没试，UI-1 要看的几处并进了 UI-2 的步骤）。**UI-2（统一页面骨架）做完，等用户在 Windows、手机上试**（步骤见会话日志 2026-12-08 UI-2）。用户确认后勾掉，再做 UI-3（质感微调，先出截图对比给用户挑）
 - **P6-10 进行中**（Phase 6 最后一个任务，和界面精修不冲突，随时可以做）：AI 这边做完了（安全自查清单 11 条逐条对过、补了 `security_checklist_test`，已提交）；版本号改成 **0.3.0+3**。**等用户**：打包正式版装上（电脑、手机），照会话日志 2026-12-07 P6-10 的步骤整体走一遍。用户确认后勾掉 P6-10，Phase 6 结束，打 tag `phase-6`
-- **会话状态：** 2026-12-07 P6-6c 用户确认；P6-7 查了候选包、用户选了 zxing2 + camera 和「粘贴截图」（ADR-0024）；P6-7a 做完、用户确认；P6-7b 做完、用户确认；P6-8 做完、用户确认（面板里的复制方式是用户选的：行尾小按钮 + 快捷键）；AGENTS 拆出 `docs/GOTCHAS.md` 用户说「可以接收」，已提交；P6-9 用户改成访问密码（不用系统验证），重新上锁选了「离开一会儿再锁」，做完、用户确认；用户说「记录一下文档吧，先不继续做了」。同一天新会话：用户说「准备做一下功能性的收尾」，同意 AI 的计划（P6-10 分三步：AI 对清单 → 用户整体走一遍 → 勾掉、打 tag）和推荐（先发 0.3.0，直接在正式版上走一遍，顺带试安卓正式版的扫码和脚本插件）。2026-12-08：AI 加了截图工具；用户说界面不满意 → AI 截图列了问题清单 → 用户选方向 A（回复「a」，AI 当作排序也照推荐：界面精修插在 Phase 5 之前，P6-10 照常）→ 做了 UI-1。没有做到一半的代码
+- **会话状态：** 2026-12-07 P6-6c 用户确认；P6-7 查了候选包、用户选了 zxing2 + camera 和「粘贴截图」（ADR-0024）；P6-7a 做完、用户确认；P6-7b 做完、用户确认；P6-8 做完、用户确认（面板里的复制方式是用户选的：行尾小按钮 + 快捷键）；AGENTS 拆出 `docs/GOTCHAS.md` 用户说「可以接收」，已提交；P6-9 用户改成访问密码（不用系统验证），重新上锁选了「离开一会儿再锁」，做完、用户确认；用户说「记录一下文档吧，先不继续做了」。同一天新会话：用户说「准备做一下功能性的收尾」，同意 AI 的计划（P6-10 分三步：AI 对清单 → 用户整体走一遍 → 勾掉、打 tag）和推荐（先发 0.3.0，直接在正式版上走一遍，顺带试安卓正式版的扫码和脚本插件）。2026-12-08：AI 加了截图工具；用户说界面不满意 → AI 截图列了问题清单 → 用户选方向 A（回复「a」，AI 当作排序也照推荐：界面精修插在 Phase 5 之前，P6-10 照常）→ 做了 UI-1 → 用户「可以，继续吧」→ 做了 UI-2。没有做到一半的代码
 - **工作区：** 没提交的：`docs/plugins/examples/notes.zip`（用户测试时压的，**不要提交、不要删**，用户自己处理）
 - **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境和 Windows 都已安装）
 - **用户现在怎么用：** Windows 上是安装包装的「Mosaic」，手机上是正式版「Mosaic」（版本 0.2.0+2；2026-12-07 版本号已改成 0.3.0+3，等用户打包装上）；开发时 `flutter run` 出来的是另一个「Mosaic Dev」，数据分开。发新版本：改版本号（`pubspec.yaml` 和 `lib/core/app_info.dart`，`+` 后面的编号要变大）→ 用户跑 `tools/release/` 下的脚本（docs/RELEASE.md、ADR-0012）
@@ -233,6 +233,31 @@
 - 需要用户确认的：
 - 下一步：
 -->
+
+### 2026-12-08 · UI-2 · 统一页面骨架：标题两级、宽度、列表样式
+
+- 用户对 UI-1：「可以，继续吧」→ 勾掉 UI-1（没说真机上试没试，要看的几处并进下面的步骤）
+- **做了**（规则写进 DESIGN.md 第 9 节「页面骨架」）：
+  - 电脑工具栏**不写模块名**了，只有中间的搜索框：页面自己写标题，以前「音乐」下面又是大标题「歌曲」
+  - 侧栏去掉模块列表上面的小标题「插件」
+  - 标题两级，都用 `AppPageHeader`：一级页面 `AppPageHeader.large`（大标题 + 一行说明 + 右边按钮，没有返回），子页面是返回 + 标题。改成一级的：音乐（图标侧栏时以前没有标题，现在是「音乐」）、文件（同上）、设置（电脑上以前没有标题）、密码（电脑上以前没有标题；现在大标题「密码」+「N 条」，搜索框单独一行，宽的地方最宽 340、和音乐一样）、首页（问候语）。子页面的说明（文件夹的「6 项」）和标题的字对齐，不再和返回按钮对齐
+  - 文件「位置」：和设置页一样一组一张卡片（`SettingsRow` 加了可选的 `icon`）；「最近」是内容列表，照旧铺开
+  - 首页：三列时一行没排满、里面有宽的，宽的放宽占满（以前两个宽的各占一行，右边各空一列，看着整页靠左）。模块说明 `home.md` 第 3 节跟着改
+- 测试：改了 4 个（工具栏不写模块名、首页三列、密码列表顶上、首页网格），新加 4 处断言（侧栏没有「插件」、设置页电脑上有大标题、文件「位置」在卡片里、网格的两条新规则）。临时改回去三处（网格放宽、设置标题、搜索框宽度）测试都会红
+- 留给后面的：密码手机顶上设了访问密码时按钮太多（UI-7 写了）；文件夹页顶上路径、过滤、按钮还是散的（UI-6）；专辑、艺人页顶上的小标题「专辑」「艺人」（UI-5）；脚本插件的页面（`PageFrame`）还是铺满，没按「阅读类 720」
+- **需要用户试的**：Windows 终端 `cd E:\codexwork\new` → `flutter pub get`（删了文案，要重新生成）→ `flutter run -d windows`；手机 `flutter run -d <设备id>`
+  - 电脑：
+    1. 顶上一条只有搜索框，没有「音乐」「文件」这样的模块名；侧栏上面没有「插件」两个字，也没有「视频」了
+    2. 点一遍 首页、音乐（歌曲、专辑、艺人）、文件（位置、最近）、密码、设置：每页左上角都有一个大标题，字号一样、离顶上的距离一样
+    3. 把窗口拖窄到侧栏只剩图标：音乐、文件的大标题变成「音乐」「文件」，下面是切换的分段控件
+    4. 文件 → 位置：「常用」「磁盘」各是一张卡片，和设置页一样；点开一个文件夹，标题下面的「几项」和标题的字对齐
+    5. 密码，窗口拉宽到两栏：左栏顶上是大标题「密码」和「N 条」，下面一整行搜索框；**还没备份过**时提醒的按钮在字下面（备份过就看不到，跳过）。在搜索框里输几个字，把窗口拖窄再拖宽，字还在
+    6. 首页：卡片铺满整行，右边不再空一大块
+    7. 音乐 → 艺人、专辑：名字下面没有黄黑条纹
+  - 手机：
+    8. 底栏是 首页、音乐、文件、密码、设置
+    9. 文件 → 位置是一组组卡片；密码、音乐的搜索框提示完整
+- **下一步**：用户试完 → 勾掉 UI-2 → UI-3 质感微调（不换风格；先出几张截图对比给用户挑）
 
 ### 2026-12-08 · UI-1 · 截图工具；界面问题清单；修明显的毛病
 
@@ -547,27 +572,11 @@
 - 用户在 Windows 和手机上试完：「其他没问题」。报了一个问题：所有输入框要点两下才能打字（Phase 1 就有的老问题，不是这次改出来的；当天修了，见上一条）
 - 下一步：先修输入框（用户同意，已修，见上一条），再做 P6-4b
 
-### 2026-12-04 · P6-3 · 保险库存储：系统安全存储里的钥匙、加密文件、条目格式（用户确认）
-
-- **加了**：`flutter_secure_storage` ^11.2.0（ADR-0022 定好的）。锁的版本：主包 11.2.0、Windows 4.2.2（C++，要 ATL）、安卓在主包里
-- **代码**：
-  - `core/services/secure/key_store.dart`：`KeyStore` 接口 + `SystemKeyStore`（flutter_secure_storage，存 base64；出错只报错误码，不带插件的原话）
-  - `core/services/secure/encrypted_file.dart`：一把钥匙加密的文件。先写 `.tmp` 再换名、上一版留 `.bak`；读：正本 → 没正本时 `.tmp` → `.bak`（标记「恢复的」）；正本坏了时下一次写把坏的改名 `.broken`，不盖好的 `.bak`；`setAside` 整组改名留着
-  - `modules/authenticator/domain/vault_entry.dart`：条目（除了 id 和时间都能空着）、自定义字段；不认识的字段原样留着；验证码解不出时原样留在文件里不丢；`toString`、报错都不带内容
-  - `modules/authenticator/domain/vault_data.dart`：`{"schema":1,"entries":[…]}`、迁移框架（一步一步迁、更新版本存的不读不写）、加 / 改 / 删除进最近删除 / 恢复 / 彻底删 / 按时间清理
-  - `modules/authenticator/data/vault_store.dart`：读写保险库。没存过时是空的，**第一次存时**才建钥匙（存进系统后读回来对一遍；系统里已有能用的就接着用，读不出的删掉重建）。打不开分五种（钥匙没了、解不开、内容不对、更新版本存的、系统存储出错），**这些时候一律不能写**；「重新开始」把旧文件改名 `vault.bin.unreadable-<时间>` 留着。写是排队的，出错记日志。迁移前留一份 `vault.bin.schema<N>`
-  - `AuthenticatorModule`：不再是 const，`init` 只建 `VaultStore` 不读文件（打不开的情况交给 P6-4 的页面说明）；测试用 `AuthenticatorModule(keyStore: MemoryKeyStore())`
-  - 安卓：`res/xml/data_extraction_rules.xml`（安卓 12 起）和 `backup_rules.xml`（11 及以前）把 `modules/authenticator/` 和 flutter_secure_storage 的 4 个设置文件排除在系统备份、换机迁移之外，别的数据照旧备份；`AndroidManifest.xml` 引用它们
-- **测试**：新加 `encrypted_file_test`、`vault_entry_test`、`vault_data_test`、`vault_store_test`（每个测试结束时检查日志里没有密码、密钥）、`test/helpers/memory_key_store.dart`
-- 踩的坑：故意改坏时又写了 `x || true`，analyze 照样报 dead_code 挡住，补进了 CONVENTIONS「测试要证明真的会失败」那一条；Dart 3.14 的「私有命名参数」（`{required this._keys}`）可以用，lint 要求这样写
-- **用户要做的**：Windows 上 `flutter pub get` → `flutter run -d windows` 能编译、能打开；手机上 `flutter run` 能编译、能打开（新的备份规则文件）。「密码」页还是「即将推出」，没有新功能可以点
-- 用户在 Windows 和手机上编译、打开：「都没问题」
-- 下一步：P6-4
-
 ### 更早的记录（摘要）
 
-> 压缩前的原文：`git show 0653514:docs/PROGRESS.md --`（P6-1、P6-2 那两条：`git show f16a492:docs/PROGRESS.md --`；Phase 4 收尾测性能基线那一条：`git show 6f68045:docs/PROGRESS.md --`；P4-5b 那一条：`git cat-file -p d0ae14d:docs/PROGRESS.md`；P4-5a 那一条：`git show 3d59b6d:docs/PROGRESS.md --`；修启动时发暗那一条：`git show 93c29f8:docs/PROGRESS.md --`；P4-4c-2 那一条：`git show a3a6876:docs/PROGRESS.md --`；P4-4c-1 那一条：`git show 3d8e094:docs/PROGRESS.md --`；2026-12-01 收尾那一条：`git show c2c1757:docs/PROGRESS.md --`；P4-4b 那一条：`git show a6f90ab:docs/PROGRESS.md --`；P4-4a 那一条：`git show 8a4f767:docs/PROGRESS.md --`；P4-1、P4-2、P4-3 那三条：`git show add9752:docs/PROGRESS.md --`；P3-1 那一条：`git show f110528:docs/PROGRESS.md --`；P3-2 那一条：`git show cca9088:docs/PROGRESS.md --`；P3-3 那一条：`git show 22bc650:docs/PROGRESS.md --`；P3-4 那一条：`git show 1b521d6:docs/PROGRESS.md --`；P3-5 那一条：`git show fae19f4:docs/PROGRESS.md --`；P3-6 那一条：`git show 1b4efd8:docs/PROGRESS.md --`；插件化技术验证那一条：`git show 9d432c3:docs/PROGRESS.md --`；方向调整那一条：`git show 528a2bb:docs/PROGRESS.md --`）
+> 压缩前的原文：`git show 0653514:docs/PROGRESS.md --`（P6-1、P6-2、P6-3 那三条：`git show f16a492:docs/PROGRESS.md --`；Phase 4 收尾测性能基线那一条：`git show 6f68045:docs/PROGRESS.md --`；P4-5b 那一条：`git cat-file -p d0ae14d:docs/PROGRESS.md`；P4-5a 那一条：`git show 3d59b6d:docs/PROGRESS.md --`；修启动时发暗那一条：`git show 93c29f8:docs/PROGRESS.md --`；P4-4c-2 那一条：`git show a3a6876:docs/PROGRESS.md --`；P4-4c-1 那一条：`git show 3d8e094:docs/PROGRESS.md --`；2026-12-01 收尾那一条：`git show c2c1757:docs/PROGRESS.md --`；P4-4b 那一条：`git show a6f90ab:docs/PROGRESS.md --`；P4-4a 那一条：`git show 8a4f767:docs/PROGRESS.md --`；P4-1、P4-2、P4-3 那三条：`git show add9752:docs/PROGRESS.md --`；P3-1 那一条：`git show f110528:docs/PROGRESS.md --`；P3-2 那一条：`git show cca9088:docs/PROGRESS.md --`；P3-3 那一条：`git show 22bc650:docs/PROGRESS.md --`；P3-4 那一条：`git show 1b521d6:docs/PROGRESS.md --`；P3-5 那一条：`git show fae19f4:docs/PROGRESS.md --`；P3-6 那一条：`git show 1b4efd8:docs/PROGRESS.md --`；插件化技术验证那一条：`git show 9d432c3:docs/PROGRESS.md --`；方向调整那一条：`git show 528a2bb:docs/PROGRESS.md --`）
 
+- 2026-12-04 · P6-3：保险库存储。钥匙存系统安全存储（flutter_secure_storage），加密的 `vault.bin`（写一半不会坏、留上一版 `.bak`、schema 迁移、不认识的字段原样留着），安卓不进系统自动备份；用户编译、打开没问题
 - 2026-12-04 · P6-2：加密底座。用户选了 cryptography + crypto（ADR-0022，安全存储定 flutter_secure_storage）；`core/services/secure/` 的 PBKDF2、AES-GCM、口令加密的备份格式（和栖钥一样），模块里的 Base32、TOTP；RFC 向量和栖钥生成的备份都对上
 - 2026-12-04 · P6-1：用户想要密码管理器兼 2FA（参考栖钥 QuietKey，双向导入），选了原生模块、Phase 6 提前（ADR-0021）；写了 `docs/modules/authenticator.md`；App 锁做成开关默认关（后来改成访问密码，ADR-0025）
 - 2026-12-02 · Phase 4 收尾：测性能基线；正式版因为 rfw 在运行时生成图标编不过，打包和测量脚本加了 `--no-tree-shake-icons`（安装包多约 2.5 MB）；Windows 冷启动 947 ms、专用内存 356 MB（记进已知问题），安卓没测
