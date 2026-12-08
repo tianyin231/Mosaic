@@ -124,7 +124,7 @@ class AppShell extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _Toolbar(title: current?.label ?? ''),
+                        const _Toolbar(),
                         Expanded(
                           child: _BarLayout(
                             accessory: accessory,
@@ -150,12 +150,13 @@ class AppShell extends ConsumerWidget {
   }
 }
 
-/// 内容区顶部的工具栏：标题 + 可以拖动窗口的空白；「Windows 原生」样式的窗口按钮放在最右边。
-/// 中间是搜索框（点了打开命令面板）。
+/// 内容区顶部的工具栏：中间是搜索框（点了打开命令面板），两边是可以拖动窗口的空白；
+/// 「Windows 原生」样式的窗口按钮放在最右边。
+///
+/// 不写模块名（UI-2）：侧栏已经标着在哪个模块，页面自己有大标题，再写一遍就重复了
+/// （以前是「音乐」下面又是大标题「歌曲」）。
 class _Toolbar extends ConsumerWidget {
-  const _Toolbar({required this.title});
-
-  final String title;
+  const _Toolbar();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -175,28 +176,8 @@ class _Toolbar extends ConsumerWidget {
         child: LayoutBuilder(
           builder: (context, constraints) => Row(
             children: [
-              // 标题和右边的空白一样宽，搜索框正好在中间
-              Expanded(
-                child: WindowDragArea(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: AppLayout.pageInset(t.formFactor),
-                    ),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Semantics(
-                        header: true,
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.text.headline,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              // 左边和右边的空白一样宽，搜索框正好在中间
+              const Expanded(child: WindowDragArea()),
               SizedBox(
                 width: math.min(
                   AppLayout.toolbarSearchWidth,

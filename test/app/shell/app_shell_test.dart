@@ -73,13 +73,14 @@ void main() {
     });
   });
 
-  testWidgets('点侧栏切换模块，工具栏显示模块名', (tester) async {
+  testWidgets('点侧栏切换模块；工具栏不写模块名，侧栏也没有「插件」小标题（UI-2）', (tester) async {
     await pumpShell(tester, size: const Size(1280, 800));
     await tester.tap(inNav('假模块 files'));
     await tester.pumpAndSettle();
     expect(find.text('files 的页面'), findsOneWidget);
-    // 侧栏一个 + 工具栏一个（首页的快捷入口已经切走看不见了）
-    expect(find.text('假模块 files'), findsNWidgets(2));
+    // 只有侧栏里一个（首页的快捷入口已经切走看不见了）：页面自己写标题，工具栏再写一遍就重复了
+    expect(find.text('假模块 files'), findsOneWidget);
+    expect(inNav('插件'), findsNothing);
   });
 
   testWidgets('点 Dock 切换模块', (tester) async {

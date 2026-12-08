@@ -99,10 +99,6 @@
   "@shell_more": {
     "description": "Dock 里放不下的模块"
   },
-  "shell_modulesHeader": "插件",
-  "@shell_modulesHeader": {
-    "description": "侧栏里模块列表的标题"
-  },
   "shell_moduleFailed": "「{module}」没能启动",
   "@shell_moduleFailed": {
     "placeholders": {

@@ -13,7 +13,6 @@ import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/controls.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
-import 'package:mosaic/l10n/l10n.dart';
 
 /// 完整侧栏的宽度（用户可以拖动右边缘调整，200–280，保存在 `shell.sidebarWidth`）。
 final sidebarWidthProvider = NotifierProvider<SidebarWidthController, double>(
@@ -85,7 +84,6 @@ class Sidebar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final t = context.tokens;
     final width = ref.watch(sidebarWidthProvider);
     return Stack(
       children: [
@@ -102,21 +100,8 @@ class Sidebar extends ConsumerWidget {
                     height: AppLayout.titleBarHeight,
                     child: _SidebarTitleArea(),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.sm,
-                      AppSpacing.xs,
-                      AppSpacing.sm,
-                      AppSpacing.xs,
-                    ),
-                    child: Text(
-                      context.l10n.shell_modulesHeader,
-                      style: t.text.caption.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: t.colors.textSecondary,
-                      ),
-                    ),
-                  ),
+                  // 以前这里有一行小标题「插件」，下面列的却是首页、音乐、文件，容易让人糊涂（UI-2 拿掉了）
+                  const SizedBox(height: AppSpacing.xs),
                   Expanded(
                     child: ListView(
                       padding: const EdgeInsets.only(bottom: AppSpacing.md),
