@@ -174,8 +174,30 @@ class SettingsRow extends StatelessWidget {
       ],
     );
 
+    return LayoutBuilder(
+      builder: (context, box) {
+        // 电脑窗口拖得很窄时控件放不到右边，自动改成叠起来（控件在名字下面、靠左）
+        final squeezed =
+            !stacked &&
+            trailing != null &&
+            box.maxWidth < ControlSizes.settingsRowStackWidth;
+        return _layout(context, texts, pad, gap, minHeight, squeezed);
+      },
+    );
+  }
+
+  Widget _layout(
+    BuildContext context,
+    Widget texts,
+    double pad,
+    double gap,
+    double minHeight,
+    bool squeezed,
+  ) {
+    final t = context.tokens;
+    final mobile = t.formFactor == FormFactor.mobile;
     final Widget content;
-    if (stacked) {
+    if (stacked || squeezed) {
       content = Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         child: Column(
@@ -184,7 +206,10 @@ class SettingsRow extends StatelessWidget {
             texts,
             if (trailing != null) ...[
               const SizedBox(height: AppSpacing.md),
-              trailing!,
+              if (squeezed)
+                Align(alignment: Alignment.centerLeft, child: trailing)
+              else
+                trailing!,
             ],
           ],
         ),

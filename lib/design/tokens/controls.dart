@@ -139,6 +139,9 @@ class ControlSizes {
   /// 电脑上设置行的最小高度（原型：52）。手机上用密度里的手机列表行高
   static const double settingsRowMinHeight = 52;
 
+  /// 设置行（电脑）比这窄时，右边的控件自动挪到名字下面（窗口拖得很窄时）
+  static const double settingsRowStackWidth = 420;
+
   /// 带图标底块的设置行（模块列表）的最小高度（原型：56）
   static const double settingsIconRowMinHeight = 56;
 

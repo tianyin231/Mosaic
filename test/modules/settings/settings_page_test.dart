@@ -5,6 +5,7 @@ import 'package:mosaic/app/shell/dock.dart';
 import 'package:mosaic/app/shell/side_nav.dart';
 import 'package:mosaic/core/services/settings/key_value_store.dart';
 import 'package:mosaic/design/components/color_swatch.dart';
+import 'package:mosaic/design/components/segmented_control.dart';
 import 'package:mosaic/design/components/slider.dart';
 import 'package:mosaic/design/theme/appearance.dart';
 import 'package:mosaic/design/tokens/accent_presets.dart';
@@ -49,6 +50,24 @@ void main() {
     // 侧栏一个 + 页面的大标题
     expect(find.text('设置'), findsNWidgets(2));
   });
+
+  testWidgets('电脑窗口拖到很窄：放不下的控件挪到名字下面，不超出', (tester) async {
+    await pumpSettings(tester, size: const Size(360, 800));
+    expect(tester.takeException(), isNull);
+    final label = tester.getRect(find.text('外观模式'));
+    final control = tester.getRect(find.byType(SegmentedControl<ThemeMode>));
+    expect(control.top, greaterThan(label.bottom));
+    // 名字一行写得下（以前被挤成竖着一个字一行）
+    expect(label.height, lessThan(label.width));
+    // 拖宽：控件回到右边
+    tester.view.physicalSize =
+        const Size(1280, 900) * tester.view.devicePixelRatio;
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.byType(SegmentedControl<ThemeMode>)).left,
+      greaterThan(tester.getRect(find.text('外观模式')).right),
+    );
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('切换外观模式马上生效，并且保存', (tester) async {
     final store = MemoryKeyValueStore();
