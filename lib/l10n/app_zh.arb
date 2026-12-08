@@ -15,15 +15,6 @@
       }
     }
   },
-  "common_comingSoon": "{module} · 即将推出",
-  "@common_comingSoon": {
-    "description": "占位模块的页面标题",
-    "placeholders": {
-      "module": {
-        "type": "String"
-      }
-    }
-  },
   "shell_switchToLight": "切换到浅色模式",
   "shell_switchToDark": "切换到深色模式",
   "shell_themeKeywords": "主题 外观 夜间",
@@ -1145,8 +1136,6 @@
       }
     }
   },
-  "video_title": "视频",
-  "video_description": "本地视频、字幕、倍速、手势调节",
   "authenticator_title": "密码",
   "authenticator_description": "密码和两步验证码，加密保存在本机，不联网",
   "authenticator_untitled": "未命名",

@@ -5,7 +5,7 @@ import 'package:mosaic/design/tokens/spacing.dart';
 
 /// 空状态：页面或列表里还没有内容时显示（图标 + 一句标题 + 一句说明 + 可选的按钮）。
 ///
-/// 比如「还没有添加音乐文件夹」+「添加文件夹」按钮；占位模块的「即将推出」。
+/// 比如「还没有添加音乐文件夹」+「添加文件夹」按钮。
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,

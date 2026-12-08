@@ -6,6 +6,7 @@ import 'package:mosaic/app/app.dart';
 import 'package:mosaic/app/dev/gallery_page.dart';
 import 'package:mosaic/app/module_list.dart';
 import 'package:mosaic/app/router.dart';
+import 'package:mosaic/app/shell/dock.dart';
 import 'package:mosaic/core/dev/dev_tools.dart';
 import 'package:mosaic/design/components/switch.dart';
 import 'package:mosaic/modules/home/ui/pages/home_page.dart';
@@ -32,6 +33,22 @@ void main() {
   testWidgets('用真正的模块清单启动，第一页是首页', (tester) async {
     await pumpRealApp(tester);
     expect(find.byType(HomePage), findsOneWidget);
+  });
+
+  testWidgets('手机：常用的几个都在底栏上，不用点「更多」（UI-1）', (tester) async {
+    tester.view.physicalSize =
+        const Size(390, 844) * tester.view.devicePixelRatio;
+    addTearDown(tester.view.resetPhysicalSize);
+    await pumpRealApp(tester);
+    final dock = find.byType(Dock);
+    for (final label in ['首页', '音乐', '文件', '密码', '设置']) {
+      expect(
+        find.descendant(of: dock, matching: find.text(label)),
+        findsOneWidget,
+        reason: label,
+      );
+    }
+    expect(find.descendant(of: dock, matching: find.text('更多')), findsNothing);
   });
 
   for (final size in const [Size(390, 844), Size(1280, 800)]) {

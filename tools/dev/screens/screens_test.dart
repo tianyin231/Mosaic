@@ -47,7 +47,6 @@ import 'package:mosaic/modules/music/music_module.dart';
 import 'package:mosaic/modules/music/ui/controllers/music_providers.dart';
 import 'package:mosaic/modules/music/ui/controllers/player_providers.dart';
 import 'package:mosaic/modules/settings/settings_module.dart';
-import 'package:mosaic/modules/video/video_module.dart';
 
 import '../../../test/helpers/app_harness.dart';
 import '../../../test/helpers/fake_media.dart';
@@ -373,7 +372,6 @@ class _Screens {
             const HomeModule(),
             MusicModule(openDatabase: (_) => memoryDb(), scanRunner: scan),
             const FilesModule(),
-            const VideoModule(),
             AuthenticatorModule(keyStore: keys),
             const SettingsModule(),
           ],
@@ -459,8 +457,6 @@ void main() {
           final s = _Screens(tester, prefix);
           await s.start(size);
           await s.shot('01-home-empty');
-          await s.go('/video');
-          await s.shot('02-video');
           await s.go('/music');
           await s.shot('03-music-empty');
           await s.addMusic();
