@@ -53,9 +53,9 @@ powershell -ExecutionPolicy Bypass -File E:\codexwork\new\tools\release\android-
 
 ### 3.1 版本号
 
-`pubspec.yaml` 里的 `version: 0.2.0+2`：
+`pubspec.yaml` 里的 `version: 0.3.0+3`：
 
-- `0.2.0` 是给人看的版本号（第二阶段 = 0.2）
+- `0.3.0` 是给人看的版本号（0.2.0 是 Phase 2 结束时发的；0.3.0 带上了文件、插件、密码）
 - `+2` 是编号，**每次打包给手机装都要比上次大**（安卓靠它判断新旧，编号小了装不上）
 
 AI 在每次打包前会改好（`lib/core/app_info.dart` 里的版本号要一起改，有测试检查），你不用管。
@@ -66,7 +66,7 @@ AI 在每次打包前会改好（`lib/core/app_info.dart` 里的版本号要一�
 powershell -ExecutionPolicy Bypass -File E:\codexwork\new\tools\release\build-windows.ps1
 ```
 
-几分钟后得到 `build\release\Mosaic-Setup-0.2.0.exe`，脚本会在资源管理器里选中它。**双击安装**：
+几分钟后得到 `build\release\Mosaic-Setup-0.3.0.exe`，脚本会在资源管理器里选中它。**双击安装**：
 
 - 装在 `%LOCALAPPDATA%\Programs\Mosaic`，只给你自己这个账户装，不用管理员权限
 - 开始菜单里有「Mosaic」；桌面图标是可选的（安装时勾选）
@@ -80,7 +80,7 @@ powershell -ExecutionPolicy Bypass -File E:\codexwork\new\tools\release\build-wi
 powershell -ExecutionPolicy Bypass -File E:\codexwork\new\tools\release\build-android.ps1
 ```
 
-得到 `build\release\Mosaic-0.2.0-arm64.apk`。手机用 USB 连着时，脚本会问要不要直接装上（输入 `y`）。也可以把 APK 拷到手机上点开安装。
+得到 `build\release\Mosaic-0.3.0-arm64.apk`。手机用 USB 连着时，脚本会问要不要直接装上（输入 `y`）。也可以把 APK 拷到手机上点开安装。
 
 > ⚠️ 手机上**卸载 Mosaic 会把数据一起删掉**，「密码」里的内容也找不回来。要卸载、清除 App 数据、换手机之前，先在「密码」→ 导入导出里导出加密备份，存到手机以外的地方。覆盖升级（直接装新版本）不会丢数据。
 

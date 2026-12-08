@@ -4,5 +4,5 @@
 /// 用常量而不是运行时去读，省掉一个依赖（package_info_plus）。
 abstract final class AppInfo {
   static const String name = 'Mosaic';
-  static const String version = '0.2.0';
+  static const String version = '0.3.0';
 }
