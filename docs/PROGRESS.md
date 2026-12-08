@@ -6,12 +6,13 @@
 ## 当前状态
 
 - **当前阶段：** Phase 6 · 密码与验证码（2FA），**提前到 Phase 5 之前做**（2026-12-04 用户决定，ADR-0021）。Phase 4 的任务都做完了，阶段验收和 tag `phase-4` 用户说「以后再说」
-- **P6-9 做完了**（2026-12-07 用户确认：「没问题」，访问密码，ADR-0025）。**用户说先不继续做了**，下次从 **P6-10** 开始（安全自查清单逐条过；电脑和手机上整体走一遍：存、改、导入栖钥、备份后在另一台设备恢复），做完 Phase 6 就结束了
-- **会话状态：** 2026-12-07 P6-6c 用户确认；P6-7 查了候选包、用户选了 zxing2 + camera 和「粘贴截图」（ADR-0024）；P6-7a 做完、用户确认；P6-7b 做完、用户确认；P6-8 做完、用户确认（面板里的复制方式是用户选的：行尾小按钮 + 快捷键）；AGENTS 拆出 `docs/GOTCHAS.md` 用户说「可以接收」，已提交；P6-9 用户改成访问密码（不用系统验证），重新上锁选了「离开一会儿再锁」，做完、用户确认；用户说「记录一下文档吧，先不继续做了」，会话到这里停。没有做到一半的代码
+- **P6-10 进行中**（Phase 6 最后一个任务）：AI 这边做完了（安全自查清单 11 条逐条对过、补了 `security_checklist_test`，已提交）；版本号改成 **0.3.0+3**。**等用户**：打包正式版装上（电脑、手机），照会话日志 2026-12-07 P6-10 的步骤整体走一遍。用户确认后勾掉 P6-10，Phase 6 结束，打 tag `phase-6`
+- **会话状态：** 2026-12-07 P6-6c 用户确认；P6-7 查了候选包、用户选了 zxing2 + camera 和「粘贴截图」（ADR-0024）；P6-7a 做完、用户确认；P6-7b 做完、用户确认；P6-8 做完、用户确认（面板里的复制方式是用户选的：行尾小按钮 + 快捷键）；AGENTS 拆出 `docs/GOTCHAS.md` 用户说「可以接收」，已提交；P6-9 用户改成访问密码（不用系统验证），重新上锁选了「离开一会儿再锁」，做完、用户确认；用户说「记录一下文档吧，先不继续做了」。同一天新会话：用户说「准备做一下功能性的收尾」，同意 AI 的计划（P6-10 分三步：AI 对清单 → 用户整体走一遍 → 勾掉、打 tag）和推荐（先发 0.3.0，直接在正式版上走一遍，顺带试安卓正式版的扫码和脚本插件）。没有做到一半的代码
 - **工作区：** 没提交的：`docs/plugins/examples/notes.zip`（用户测试时压的，**不要提交、不要删**，用户自己处理）
 - **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境和 Windows 都已安装）
-- **用户现在怎么用：** Windows 上是安装包装的「Mosaic」，手机上是正式版「Mosaic」（版本 0.2.0+2）；开发时 `flutter run` 出来的是另一个「Mosaic Dev」，数据分开。发新版本：改版本号（`pubspec.yaml` 和 `lib/core/app_info.dart`，`+` 后面的编号要变大）→ 用户跑 `tools/release/` 下的脚本（docs/RELEASE.md、ADR-0012）
+- **用户现在怎么用：** Windows 上是安装包装的「Mosaic」，手机上是正式版「Mosaic」（版本 0.2.0+2；2026-12-07 版本号已改成 0.3.0+3，等用户打包装上）；开发时 `flutter run` 出来的是另一个「Mosaic Dev」，数据分开。发新版本：改版本号（`pubspec.yaml` 和 `lib/core/app_info.dart`，`+` 后面的编号要变大）→ 用户跑 `tools/release/` 下的脚本（docs/RELEASE.md、ADR-0012）
 - **最近一次验证：**
+  - 2026-12-07 P6-10（AI 部分）：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 1022/1022）；新的 `security_checklist_test` 临时改坏 8 处（设置里存了复制的内容、数据目录里多一份明文、日志里记了保险库内容、安全存储里多存一项、模块里用 HttpClient、import 没确认的包、插件那边 import 密码模块、换机迁移少排除一个文件），都会红。用户的整体走一遍还没做
   - 2026-12-07 P6-9：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 1017/1017）；临时改坏 16 处（打开就锁、回来时按时钟算、离开时的计时器、回来取消计时器、上锁关面板、别的模块的面板不关、藏起页面、输错清空、命令面板锁着不搜、锁着不复制、修改要先输对、两遍要一样、比较校验值、清空时访问密码最后删、清空后重读保险库、设好后是开着的），测试都会红（「最后删」一开始没红，给测试的假存储加了「只让某一项删不掉」）。用户试了：「没问题」（没有逐项反馈）
   - 2026-12-07 P6-8：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 999/999）；临时改坏 16 处（选中文字时让给输入框、选中文字不重新搜、按钮只在选中行 / 手机每行、快捷键、底下的提示、点按钮、用户名小字、不搜最近删除、验证码的时间、复制时才取、打开请求、窄的推入、生成器选项、新建、排序），测试都会红。用户在 Windows、手机上试了：「都没有问题」
   - 2026-12-07 P6-7b：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 989/989）；临时改坏 14 处（切后台关相机、从设置回来再开、提示、提示消失、手电筒没开成、打不开时重试、扫到就关、没有相机不显示按钮、亮度补位、两个长度检查、分类），测试都会红。相机是假的；2026-12-07 用户在手机上试完：「都没问题」（没有逐项反馈）
@@ -38,10 +39,10 @@
 - 已经定下来的（理由在 ADR 里）：密码模块做成原生、Phase 6 提前、硬盘加密、App 锁做成开关默认关（2026-12-07 改成自己设的访问密码，系统验证挪到想法池，ADR-0025）、界面叫「密码」、和栖钥双向兼容（ADR-0021，2026-12-04）；加密用 cryptography + crypto、安全存储用 flutter_secure_storage（ADR-0022，2026-12-04）；一切皆插件、路线图调整（ADR-0014）；JS 引擎换 jsf（ADR-0015）；zip 用 archive、卸载默认保留数据（ADR-0016）；P4-4 分三步、先定时器和剪贴板（ADR-0017）；文件只读亲手选的、图片只能显示（ADR-0018）；P4-4c 先做通知；通知用 flutter_local_notifications、安卓用装上就有的精确闹钟 USE_EXACT_ALARM（ADR-0019）；插件放声音：网址 + 选的文件、和音乐一次只放一个（ADR-0020）；P4-6 插件目录挪到想法池（2026-12-02）
 - [ ] （以后）Phase 4 阶段验收（照 `all-in-one.md` 写一个插件，电脑和手机上导入）和 tag `phase-4`：用户 2026-12-04 说以后再说
 - [ ] （可选）测安卓的冷启动和内存：手机连上电脑、屏幕亮着，再跑一次 `tools/perf/measure-baseline.ps1`（2026-12-02 只测了 Windows 和 APK 体积）
-- [ ] （可选）发新版本（现在装的 0.2.0+2 没有文件模块、没有插件系统）。**发之前要在正式版上试一遍脚本插件和密码模块的扫码**（安卓正式版有代码压缩，都没在正式版上试过）；正式版现在要加 `--no-tree-shake-icons`，用 `tools/release/` 的脚本就行
+- [ ] 发 0.3.0（2026-12-07 用户同意，版本号已改好）：用户跑 `tools/release/` 的两个脚本装上，P6-10 的整体走一遍就在正式版上做，**顺带试安卓正式版（有代码压缩）的扫码和脚本插件**（以前都没在正式版上试过）
 - [ ] （可选）设计 App 图标：现在 Windows 和安卓上都还是 Flutter 默认的图标
 - [ ] （可选，2026-11-25 用户说先不做）在 GitHub 建私有仓库做备份；推送前要先问用户
-- 已确认：Phase 0、1、2、3、4 的全部任务，Phase 6 的 P6-1 到 P6-7（Phase 4 还没做阶段验收、没打 tag）。每一项用户是怎么确认的，见下面的会话日志和 git 里的 `docs: 用户确认 …` 提交
+- 已确认：Phase 0、1、2、3、4 的全部任务，Phase 6 的 P6-1 到 P6-9（Phase 4 还没做阶段验收、没打 tag）。每一项用户是怎么确认的，见下面的会话日志和 git 里的 `docs: 用户确认 …` 提交
 
 ## 已知问题 / 技术债
 
@@ -129,16 +130,15 @@
   - 「新建」在两栏里还是整页表单（存好后回到两栏）；以后可以考虑在右边新建
   - 右边编辑时左边整个列表点不了（故意的，免得没存的内容丢）；没做「点别的条目时问一下放弃修改」
   - 窄窗口里点开的条目页，不返回就直接拖宽，还是整页（返回后才是两栏）
-  - **P6-8 要注意**：`VaultRoutes.entry` 在宽屏上也是推入整页；命令面板「打开条目」时，宽屏应该改成「选中 + 回到 `/authenticator`」（`vaultSelectionProvider`）
   - 新建、编辑的表单里，「编辑」打开后焦点放在表单上（不在哪个输入框里），要打字得先点一下输入框（和以前一样）
 - 密码生成器（P6-4b）：符号只有 `!@#$%^&*-_=+?` 这几个，不能自己加减；没有强度提示（想法池）
 - 填分组时没有「选已有的分组」：手打的「工作」和「工作 」会算一个（去掉空格），但打错字就成了新分组。以后可以在分组输入框下面列出已有的分组点选
-- 设置分区现在只有「复制后清空剪贴板」（P6-5）；App 锁跟着 P6-9 加。生成器的默认值不放设置页：生成器自己记住上次用的（P6-4b 定的）
+- 设置分区现在是「复制后清空剪贴板」（P6-5）和「访问密码」（P6-9）。生成器的默认值不放设置页：生成器自己记住上次用的（P6-4b 定的）
 - 拼音搜索：多音字只认一个读音（`core/utils/pinyin.dart`），「工商银行」用 `gsyh` 搜不到（「行」当成 xing），`gsyx` 才行；用汉字或者名称里别的字搜没问题。音乐、文件的排序和搜索也一样
 - 列表里的验证码每秒刷新是整行重画（只有看得见的行），1000 条时流畅不流畅还没测（模块说明第 8 节）
-- 钥匙丢了（重装 Windows、清除 App 数据、卸载）保险库就打不开，只能靠加密备份恢复（备份是 P6-6）。P6-6 之前别往里存真东西
+- 钥匙丢了（重装 Windows、清除 App 数据、手机上卸载）保险库就打不开，只能靠加密备份恢复。App 拦不住卸载：备份提醒、导出说明、`docs/RELEASE.md` 里写了先备份（P6-10）
 - 系统安全存储在 Windows 上是 `flutter_secure_storage.dat`（DPAPI，跟着当前 Windows 用户走），日常版和开发版各一份（数据目录分开）
-- 安卓备份规则排除的 `FlutterSecure*.xml` 文件名是照 flutter_secure_storage 11.2.0 的源码找的，升级这个包时要再对一遍（ADR-0022）
+- 安卓备份规则排除的 `FlutterSecure*.xml` 文件名是照 flutter_secure_storage 11.2.0 的源码找的，升级这个包时要再对一遍（ADR-0022；`security_checklist_test` 的 `_mustExclude` 也列着这几个名字，一起改）
 
 ### 文件（P3-3）
 
@@ -231,6 +231,34 @@
 - 需要用户确认的：
 - 下一步：
 -->
+
+### 2026-12-07 · P6-10 · 安全自查清单；发 0.3.0；等用户整体走一遍
+
+- 用户：「来看一下文档准备做一下功能性的收尾吧」→ AI 计划 P6-10 分三步（AI 对清单 → 用户整体走一遍 → 勾掉、打 tag `phase-6`），推荐先发 0.3.0 在正式版上走；用户：「可以」
+- **做了**：
+  - 安全自查清单（模块说明第 10 节）11 条逐条对代码，每条写上管着它的代码和测试，都勾了。代码本身没发现要修的地方
+  - 新测试 `test/modules/authenticator/security_checklist_test.dart`：走一遍以后设置、数据目录、系统安全存储、导出的备份、日志里没有明文；模块和它一层层 import 的 131 个文件只用确认过不联网的包（新加包会红，要先确认）、没有联网接口；整个 `lib/` 只有 `app/module_list.dart` import 密码模块；安卓两个备份规则文件三处都排除齐全
+  - 清单最后一条的缺口：手机上卸载 App 会删光数据，原来的提示只说了「重装系统、清除 App 数据」。备份提醒、导出说明改成「重装系统、手机上卸载 App、清除 App 数据以后」；`docs/RELEASE.md` 写了卸载、换设备之前先导出加密备份（电脑上卸载不删数据，但钥匙跟着 Windows 账户）
+  - 版本号 0.3.0+3（`pubspec.yaml`、`app_info.dart`、RELEASE 里的文件名）
+  - PROGRESS 已知问题删掉过时的两条（「P6-8 要注意」P6-8 已经做了；「P6-6 之前别存真东西」）
+- **需要用户做的**（照着做就行）：
+  - 准备：Windows 终端 `cd E:\codexwork\new` → `flutter pub get` → `powershell -ExecutionPolicy Bypass -File E:\codexwork\new\tools\release\build-windows.ps1` → 双击 `build\release\Mosaic-Setup-0.3.0.exe` 覆盖安装；手机 USB 连上 → `powershell -ExecutionPolicy Bypass -File E:\codexwork\new\tools\release\build-android.ps1`，问要不要装时输 `y`（覆盖升级，数据都在）。两边 设置 → 关于 是 0.3.0
+  - 电脑（正式版「Mosaic」，和「Mosaic Dev」的数据是分开的）：
+    1. 存：「密码」→ 新建：名称、用户名；密码点「生成密码」；「添加验证码」粘贴 `otpauth://totp/Test:me@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Test`；「添加字段」加一个 PIN → 完成
+    2. 改：编辑这条，改密码、写备注 → 完成；删掉 → 「最近删除」里恢复
+    3. 复制：复制密码 → 记事本 Ctrl+V 能粘出来；Win+V 的剪贴板历史里没有它；30 秒后再 Ctrl+V 是空的
+    4. Ctrl+K 搜这条的名字：Ctrl+C 复制密码、Ctrl+Shift+C 复制验证码
+    5. 导入栖钥：栖钥里导出加密备份 → 「密码」→ 导入导出 → 从文件导入 → 输栖钥主密码 → 预览 → 导入；在「栖钥」分组里，同一时刻验证码和栖钥一样
+    6. 认二维码：新建 → 添加验证码 →「粘贴截图」（先 Win+Shift+S 截一个二维码）或「从图片识别…」。任何二维码都行：不是验证码的会说「不是验证码」，也说明识别能用
+    7. 备份：导入导出 → 导出加密备份「导出…」→ 备份密码输两遍 → 存到能传到手机的地方
+  - 手机（正式版）：
+    8. 恢复：把备份传到手机 → 「密码」→「从备份恢复」（或 导入导出 → 从文件导入）→ 输备份密码 → 预览的条数对得上 → 导入
+    9. 核对：条数一样；点开两三条，用户名、密码、备注、自定义字段都在；同一时刻手机和电脑的验证码一样
+    10. 扫码（正式版没试过）：新建 → 添加验证码 → 扫码 → 对着任意二维码（电脑屏幕上的也行）；手电筒
+    11. 访问密码：设置 →「密码」→ 访问密码 打开、输两遍，重新上锁选 1 分钟 → 切到别的 App 超过 1 分钟再回来，要输密码
+    12. 脚本插件（正式版没试过）：设置 → 管理插件 → 导入 `notes.zip`，打开能用
+  - （可选）反过来：手机上新加一条 → 导出加密备份 → 电脑导入：新的那条进来，已有的跳过。两边都改过的同一条不会合并（导入导出不是同步，id 一样就跳过）
+- **下一步**：用户走完反馈 → 有问题先修；没问题就勾掉 P6-10、Phase 6 结束、打 tag `phase-6`（Phase 4 的验收和 tag 要不要一起补，问用户）
 
 ### 2026-12-07 · P6-9 · 访问密码（自己设的，不用系统验证）（用户确认）
 
@@ -534,18 +562,11 @@
 - 用户确认第 11 节：名字「密码」；**App 锁现在就做，开关默认关**（AI 推荐先不做，用户选了做，加成 P6-9，自查验收改成 P6-10）；和栖钥双向；任务拆分照推荐。模块说明、ADR、ROADMAP 跟着改了，ROADMAP 勾了 P6-1
 - 下一步：P6-2 加密底座（先查候选包）
 
-### 2026-12-02 · Phase 4 收尾 · 测性能基线（正式版编译不过，修了脚本重跑）
-
-- 用户跑 `tools/perf/measure-baseline.ps1`：**Windows 冷启动 936 ms**（936 / 919 / 960，profile 版；Phase 2 是 922 ms）；接着编 Windows 正式版失败：「Avoid non-constant invocations of IconData or try to build again with --no-tree-shake-icons」
-- 原因：脚本插件的界面库 rfw（P4-2 加的）在运行时用数字生成图标（`ArgumentDecoders.iconData`），Flutter 编正式版时裁剪图标字体要求所有图标都是写死的，就报错。rfw 自己的文档写了正式版要加 `--no-tree-shake-icons`。P4-2 以后一直没编过正式版，所以现在才发现（debug、profile 不裁剪，不受影响）
-- 改法：`tools/release/build-windows.ps1`、`build-android.ps1`、`tools/perf/measure-baseline.ps1` 的正式版编译都加了 `--no-tree-shake-icons`。代价是图标字体不再裁剪，安装包大约多 2.5 MB（已知问题里记了以后怎么省）。ADR-0014、AGENTS 记了
-- 用户重跑（提交 89746e3）：Windows 冷启动 947 ms，正式版文件夹 65.3 MB，APK 41.0 MB，空闲内存工作集 151 MB / 专用 356 MB；没连手机，安卓冷启动和内存没测。记进了「性能基线」。和 Phase 2 比启动、工作集正常，体积多了 12–14 MB，**专用内存多了 104 MB 没查原因**（已知问题「性能」）
-- 下一步：阶段验收（让 AI 照 `all-in-one.md` 写一个插件），然后打 tag `phase-4`
-
 ### 更早的记录（摘要）
 
-> 压缩前的原文：`git show 0653514:docs/PROGRESS.md --`（P4-5b 那一条：`git cat-file -p d0ae14d:docs/PROGRESS.md`；P4-5a 那一条：`git show 3d59b6d:docs/PROGRESS.md --`；修启动时发暗那一条：`git show 93c29f8:docs/PROGRESS.md --`；P4-4c-2 那一条：`git show a3a6876:docs/PROGRESS.md --`；P4-4c-1 那一条：`git show 3d8e094:docs/PROGRESS.md --`；2026-12-01 收尾那一条：`git show c2c1757:docs/PROGRESS.md --`；P4-4b 那一条：`git show a6f90ab:docs/PROGRESS.md --`；P4-4a 那一条：`git show 8a4f767:docs/PROGRESS.md --`；P4-1、P4-2、P4-3 那三条：`git show add9752:docs/PROGRESS.md --`；P3-1 那一条：`git show f110528:docs/PROGRESS.md --`；P3-2 那一条：`git show cca9088:docs/PROGRESS.md --`；P3-3 那一条：`git show 22bc650:docs/PROGRESS.md --`；P3-4 那一条：`git show 1b521d6:docs/PROGRESS.md --`；P3-5 那一条：`git show fae19f4:docs/PROGRESS.md --`；P3-6 那一条：`git show 1b4efd8:docs/PROGRESS.md --`；插件化技术验证那一条：`git show 9d432c3:docs/PROGRESS.md --`；方向调整那一条：`git show 528a2bb:docs/PROGRESS.md --`）
+> 压缩前的原文：`git show 0653514:docs/PROGRESS.md --`（Phase 4 收尾测性能基线那一条：`git show 6f68045:docs/PROGRESS.md --`；P4-5b 那一条：`git cat-file -p d0ae14d:docs/PROGRESS.md`；P4-5a 那一条：`git show 3d59b6d:docs/PROGRESS.md --`；修启动时发暗那一条：`git show 93c29f8:docs/PROGRESS.md --`；P4-4c-2 那一条：`git show a3a6876:docs/PROGRESS.md --`；P4-4c-1 那一条：`git show 3d8e094:docs/PROGRESS.md --`；2026-12-01 收尾那一条：`git show c2c1757:docs/PROGRESS.md --`；P4-4b 那一条：`git show a6f90ab:docs/PROGRESS.md --`；P4-4a 那一条：`git show 8a4f767:docs/PROGRESS.md --`；P4-1、P4-2、P4-3 那三条：`git show add9752:docs/PROGRESS.md --`；P3-1 那一条：`git show f110528:docs/PROGRESS.md --`；P3-2 那一条：`git show cca9088:docs/PROGRESS.md --`；P3-3 那一条：`git show 22bc650:docs/PROGRESS.md --`；P3-4 那一条：`git show 1b521d6:docs/PROGRESS.md --`；P3-5 那一条：`git show fae19f4:docs/PROGRESS.md --`；P3-6 那一条：`git show 1b4efd8:docs/PROGRESS.md --`；插件化技术验证那一条：`git show 9d432c3:docs/PROGRESS.md --`；方向调整那一条：`git show 528a2bb:docs/PROGRESS.md --`）
 
+- 2026-12-02 · Phase 4 收尾：测性能基线；正式版因为 rfw 在运行时生成图标编不过，打包和测量脚本加了 `--no-tree-shake-icons`（安装包多约 2.5 MB）；Windows 冷启动 947 ms、专用内存 356 MB（记进已知问题），安卓没测
 - 2026-12-02 · P4-5b：开发模式，插件「连接文件夹」（改了自动重新装上，要了新权限不装）、「新建插件」（从模板生成），用户说「都没有问题」
 - 2026-12-02 · P4-5a：调试日志面板（插件的 `console.log`）、插件模板 `docs/plugins/template/`、给 AI 的说明 `for-ai.md`（合成 `all-in-one.md`），用户说「都打勾吧」
 - 2026-12-01 · 修 bug：启动时浅色窗口像蒙了一层深色（初始化系统通知会让窗口材质丢掉，初始化后重新设一遍，ADR-0019），用户确认
