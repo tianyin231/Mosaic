@@ -38,7 +38,7 @@ void main() {
     return container;
   }
 
-  /// 导航里（侧栏、图标侧栏、Dock）的文字。首页的「快捷入口」里也有模块名，要排除掉
+  /// 导航里（侧栏、图标侧栏、Dock）的文字
   Finder inNav(String text) => find.descendant(
     of: find.byWidgetPredicate(
       (w) => w is Sidebar || w is NavRail || w is Dock,
@@ -78,7 +78,7 @@ void main() {
     await tester.tap(inNav('假模块 files'));
     await tester.pumpAndSettle();
     expect(find.text('files 的页面'), findsOneWidget);
-    // 只有侧栏里一个（首页的快捷入口已经切走看不见了）：页面自己写标题，工具栏再写一遍就重复了
+    // 只有侧栏里一个：页面自己写标题，工具栏再写一遍就重复了
     expect(find.text('假模块 files'), findsOneWidget);
     expect(inNav('插件'), findsNothing);
   });
@@ -102,7 +102,7 @@ void main() {
 
     await tester.tap(find.text('更多'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('假模块 e').last); // 菜单在最上面（首页快捷入口里也有一个）
+    await tester.tap(find.text('假模块 e').last); // 「更多」的菜单在最上面
     await tester.pumpAndSettle();
     expect(find.text('e 的页面'), findsOneWidget);
   });
@@ -129,7 +129,7 @@ void main() {
     final c = await pumpShell(tester, size: const Size(1280, 800));
     await c.read(moduleLayoutProvider.notifier).setEnabled('music', false);
     await tester.pumpAndSettle();
-    expect(find.text('假模块 music'), findsNothing); // 导航和快捷入口里都没有了
+    expect(find.text('假模块 music'), findsNothing);
     expect(inNav('假模块 files'), findsOneWidget);
   });
 

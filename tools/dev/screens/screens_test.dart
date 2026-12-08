@@ -418,6 +418,17 @@ class _Screens {
     await settle();
   }
 
+  /// 记几笔「最近看过的文件」（首页「最近文件」有内容）
+  Future<void> openSomeFiles() async {
+    final prefs = container.read(filesPrefsProvider.notifier);
+    await tester.runAsync(() async {
+      for (final name in ['main.dart', '预算.csv', 'notes.txt', '周报.md']) {
+        await prefs.recordOpened('${tmp.path}/文档/$name');
+      }
+    });
+    await settle();
+  }
+
   /// 加好曲库、放一首歌（迷你播放条）
   Future<void> addMusic() async {
     await go('/music');
@@ -494,7 +505,10 @@ void main() {
           await s.shot('15-settings');
           await s.go('/settings/plugins');
           await s.shot('16-settings-plugins');
+          // 首页有内容时：在放歌、看过几个文件
+          await s.openSomeFiles();
           await s.go('/home');
+          await s.shot('18-home-full');
           await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
           await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
           await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);

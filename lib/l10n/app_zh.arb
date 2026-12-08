@@ -571,7 +571,6 @@
   },
   "home_title": "首页",
   "home_description": "问候语和各个插件的小组件",
-  "home_quickLaunch": "快捷入口",
   "home_greetingLateNight": "夜深了",
   "@home_greetingLateNight": {
     "description": "0–5 点"
@@ -834,6 +833,7 @@
   "music_cmdRescan": "重新扫描曲库",
   "music_cmdRescanKeywords": "rescan scan 刷新 音乐",
   "music_nothingPlaying": "还没有在放的歌",
+  "music_nothingPlayingHint": "从曲库里随机挑几首放",
   "music_shuffleAnything": "随便听听",
   "music_searchAlbum": "专辑 · {artist}",
   "@music_searchAlbum": {
@@ -1006,6 +1006,7 @@
   "files_openWithPreview": "在文件里预览",
   "files_recentWidgetTitle": "最近文件",
   "files_recentWidgetEmpty": "还没有看过的文件",
+  "files_recentWidgetEmptyHint": "打开过的文件会出现在这里",
   "files_openFiles": "打开文件",
   "files_cmdRecent": "最近的文件",
   "files_cmdRecentKeywords": "recent 最近 文件 file",

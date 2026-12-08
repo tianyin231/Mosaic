@@ -10,12 +10,14 @@ import 'package:mosaic/app/commands/command_palette.dart';
 import 'package:mosaic/app/router.dart';
 import 'package:mosaic/core/platform/file_places.dart';
 import 'package:mosaic/modules/files/data/directory_lister.dart';
+import 'package:mosaic/modules/files/domain/file_paths.dart';
 import 'package:mosaic/modules/files/files_module.dart';
 import 'package:mosaic/modules/files/ui/controllers/files_prefs.dart';
 import 'package:mosaic/modules/files/ui/controllers/folder_providers.dart';
 import 'package:mosaic/modules/files/ui/files_routes.dart';
 import 'package:mosaic/modules/files/ui/pages/folder_page.dart';
 import 'package:mosaic/modules/files/ui/pages/preview_page.dart';
+import 'package:mosaic/modules/files/ui/widgets/recent_home_widget.dart';
 import 'package:mosaic/modules/home/home_module.dart';
 
 import '../../../helpers/app_harness.dart';
@@ -88,6 +90,14 @@ void main() {
         .read(filesPrefsProvider.notifier)
         .recordOpened('${dir.path}/周报.txt');
     await tester.pumpAndSettle();
+    // 每行：文件名 + 在哪个文件夹（UI-4）
+    expect(
+      find.descendant(
+        of: find.byType(RecentFilesHomeWidget),
+        matching: find.text(FilePaths.nameOf(dir.path)),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text('周报.txt'));
     await settleIo(tester, rounds: 30);
     expect(find.byType(PreviewPage), findsOneWidget);

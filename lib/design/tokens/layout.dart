@@ -149,8 +149,10 @@ abstract final class CoverSizes {
   static const double playerBar = 44;
   static const double playerSheet = 240;
 
-  /// 首页「正在播放」小组件
-  static const double homeWidget = 56;
+  /// 首页「正在播放」小组件：横着排（宽的格子、手机）时的封面；
+  /// 竖着排（窄的格子）时的大封面（UI-4）
+  static const double homeWidget = 64;
+  static const double homeWidgetLarge = 96;
 }
 
 /// 播放条（docs/modules/music.md 第 3 节「迷你播放条」）。

@@ -18,7 +18,6 @@ import 'package:mosaic/modules/home/ui/home_texts.dart';
 import 'package:mosaic/modules/home/domain/home_grid.dart';
 import 'package:mosaic/design/components/equal_height_row.dart';
 import 'package:mosaic/modules/home/ui/widgets/home_widget_host.dart';
-import 'package:mosaic/modules/home/ui/widgets/quick_launch_widget.dart';
 
 /// 现在的时间。测试里换成固定的时间
 final homeClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
@@ -26,9 +25,6 @@ final homeClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 /// 首页：问候语 + 日期，下面是各模块的小组件网格（docs/modules/home.md）。
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
-
-  /// 首页自带的「快捷入口」小组件的 id
-  static const String quickLaunchId = 'quickLaunch';
 
   @override
   ConsumerState<HomePage> createState() => _HomePageState();
@@ -65,12 +61,9 @@ class _HomePageState extends ConsumerState<HomePage> {
       for (final m in modules)
         if (m.navPin != NavPin.top) m,
     ];
-    final hasShortcuts = quickLaunchModules(ref).isNotEmpty;
     final entries = [
       for (final m in ordered)
-        for (final spec in m.homeWidgets(context))
-          // 没有能放进「快捷入口」的模块时，不显示一张空卡片
-          if (spec.id != HomePage.quickLaunchId || hasShortcuts) (m, spec),
+        for (final spec in m.homeWidgets(context)) (m, spec),
     ];
 
     final inset = AppLayout.pageInset(t.formFactor);

@@ -146,9 +146,12 @@ class ControlSizes {
   /// 带图标底块的设置行（模块列表）的最小高度（原型：56）
   static const double settingsIconRowMinHeight = 56;
 
-  /// 首页「快捷入口」：每个入口的宽度、图标底块的边长
-  static const double shortcutWidth = 72;
-  static const double shortcutIcon = 44;
+  /// 首页小组件空着时左边的图标底块边长（UI-4）
+  static const double homeEmptyIcon = 44;
+
+  /// 首页小组件的内容区比这窄时改成竖着排：空状态的按钮挪到下一行，
+  /// 「正在播放」封面放大、按钮挪到下面（UI-4）
+  static const double homeWidgetRowWidth = 420;
 
   /// 列表行左边的图标底块边长（原型：32，圆角 sm，底色 accentSoft）
   static const double iconBadge = 32;

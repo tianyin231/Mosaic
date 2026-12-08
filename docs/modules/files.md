@@ -84,7 +84,7 @@
   - `FileHandler`（放在 `core/module/`）：`id`、显示名字（「用音乐播放」）、能处理的扩展名、优先级、`open(BuildContext, String path)`
   - P3-5 实现：没有另做 FileOpener，`core` 里是 `fileHandlersProvider`（只汇总**打开着的模块**的）+ `handlersFor(all, path)`（ARCHITECTURE 第 4 节）。文件模块自己的预览注册成 `files.preview`（`*`，优先级 -100），点文件时交给第一个处理器、都记进「最近」；右键菜单「打开」下面列出其余的（比如音频的「在文件里预览」）
   - 音乐注册它认识的音频（`audioExtensions`，优先级 10）：**插到正在放的后面并马上放**（`MusicActions.playFile` → `MusicLibrary.trackForFile` → `MusicPlayer.playNow`）。在曲库里就用曲库那一行；不在就现读标签和封面（后台 isolate），`id` 是 -1、不写进曲库，所以下次打开 App 时不会恢复到队列里
-- **首页小组件「最近文件」（宽）**：最近 5 个文件（图标 + 名字 + 什么时候看的），点了直接打开；没有时显示「打开文件」按钮（进「位置」页）。只读设置，`needsInit: false`
+- **首页小组件「最近文件」（宽）**：最近 5 个文件（图标 + 名字 + 在哪个文件夹 + 什么时候看的，UI-4），点了直接打开；没有时是空状态 +「打开文件」按钮（进「位置」页）。只读设置，`needsInit: false`
 - **命令**：打开「最近」；收藏 / 取消收藏当前文件夹（在文件夹页时，不在时提示「先打开一个文件夹」）；外壳自动加「打开文件」。都没有快捷键
   - P3-6 实现：`ui/controllers/files_actions.dart`（`FilesActions`：从首页、命令面板打开文件和文件夹）、`ui/widgets/recent_home_widget.dart`
 - **全局搜索**：最近文件和收藏的文件夹，按名字匹配（可以用拼音），点了直接打开（文件交给文件处理器，音频就是播放）。**不搜整个磁盘**。名字或它的拼音、首字母以搜索词开头的在前；同样时收藏的文件夹在前，最近的按时间；最多 5 条（`searchFiles`）

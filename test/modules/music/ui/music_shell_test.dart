@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,12 +14,15 @@ import 'package:mosaic/core/module/module_providers.dart';
 import 'package:mosaic/core/platform/audio_access.dart';
 import 'package:mosaic/core/services/media/media_player.dart';
 import 'package:mosaic/core/services/media/media_session.dart';
+import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/modules/home/home_module.dart';
 import 'package:mosaic/modules/music/music_module.dart';
 import 'package:mosaic/modules/music/ui/controllers/music_providers.dart';
 import 'package:mosaic/modules/music/ui/controllers/player_providers.dart';
 import 'package:mosaic/modules/music/ui/pages/now_playing_page.dart';
 import 'package:mosaic/modules/music/ui/widgets/now_playing_home_widget.dart';
+import 'package:mosaic/modules/music/ui/widgets/player_controls.dart';
+import 'package:mosaic/modules/music/ui/widgets/track_cover.dart';
 import 'package:mosaic/modules/settings/settings_module.dart';
 
 import '../../../helpers/app_harness.dart';
@@ -220,7 +224,6 @@ void main() {
       expect(player.state.value.shuffle, isTrue);
       final title = player.state.value.track!.title;
       expect(inWidget(find.text(title)), findsOneWidget);
-
       // 暂停、下一首
       await tester.tap(inWidget(find.bySemanticsLabel('暂停')));
       await settleIo(tester);
@@ -228,6 +231,37 @@ void main() {
       await tester.tap(inWidget(find.bySemanticsLabel('下一首')));
       await settleIo(tester);
       expect(player.state.value.track!.title, isNot(title));
+
+      // 艺人 · 专辑；进度带时间、能拖（UI-4）。随机放的可能是没有标签的那首，换一首有专辑的
+      final tagged = player.queue.sequence
+          .map((e) => e.item)
+          .firstWhere((t) => t.album != null);
+      unawaited(player.playNow(tagged));
+      await settleIo(tester);
+      expect(
+        inWidget(find.text('${tagged.artist} · ${tagged.album}')),
+        findsOneWidget,
+      );
+      expect(inWidget(find.byType(ProgressBar)), findsOneWidget);
+
+      // 格子宽：按钮和歌名在一行；格子窄（窗口拖窄、并排的窄格子）：大封面在上、按钮在下（UI-4）
+      Future<Rect> nextButtonIn(double windowWidth) async {
+        tester.view.physicalSize =
+            Size(windowWidth, 900) * tester.view.devicePixelRatio;
+        await settleIo(tester);
+        return tester.getRect(inWidget(find.bySemanticsLabel('下一首')));
+      }
+
+      Rect cover() => tester.getRect(inWidget(find.byType(TrackCover)));
+      // 560 宽：只有一列，格子比 420 宽
+      expect((await nextButtonIn(560)).center.dy, lessThan(cover().bottom));
+      expect(cover().height, CoverSizes.homeWidget);
+      // 400 宽：格子比 420 窄
+      expect((await nextButtonIn(400)).top, greaterThan(cover().bottom));
+      expect(cover().height, CoverSizes.homeWidgetLarge);
+      await nextButtonIn(1280);
+      unawaited(player.pause());
+      await settleIo(tester);
 
       // 点歌名打开正在播放页（只盖住内容区）
       await tester.tap(inWidget(find.text(player.state.value.track!.title)));

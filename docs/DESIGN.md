@@ -309,7 +309,8 @@
 | AppToast | toast.dart | 底部轻提示，2 秒后消失，新的替换旧的 |
 | AppTooltip | tooltip.dart | 鼠标停留（手机长按）显示的文字提示 |
 | EmptyState | empty_state.dart | 空状态：图标 + 标题 + 说明 + 可选按钮 |
-| HomeWidgetCard | home_widget_card.dart | 首页小组件的卡片：标题（电脑 13 / 手机 15，600）+ 右上角可选内容 + 内容；样式同设置页卡片 |
+| HomeWidgetCard | home_widget_card.dart | 首页小组件的卡片：标题（电脑 13 / 手机 15，600）+ 右上角可选内容 + 内容；样式同设置页卡片。电脑上标题行至少和图标按钮一样高（28），并排的卡片标题对齐（UI-4） |
+| HomeWidgetEmpty | home_widget_card.dart | 小组件空着时：accentSoft 底的图标块（44）+ 一句标题 + 一句说明 + 按钮。内容区 ≥ 420 排成一行、按钮在右；更窄时按钮挪到下一行靠左（UI-4） |
 | AppPageHeader | page_header.dart | 页面顶部的标题，两级（第 9 节「页面骨架」）：`AppPageHeader.large` 一级页面的大标题、没有返回；默认的是子页面：返回按钮（能返回时才有；`showBack: false` 时不放，比如两栏右边的详情）+ 标题 + 可选说明；右边可以放一排按钮（`actions`，比如「编辑」「完成」） |
 | AppColorPicker | color_picker.dart | 取色器：饱和度/亮度方块 + 色相条 + 十六进制输入框；按 HSV 记颜色，拖到灰色时色相不丢 |
 | AppImageCropper | image_cropper.dart | 裁剪框：固定比例，拖框里面移动、拖四个角改大小（对角不动），框外变暗、有三分线；方向键移动。区域用相对比例（0–1）表示 |
