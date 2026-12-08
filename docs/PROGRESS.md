@@ -6,12 +6,14 @@
 ## 当前状态
 
 - **当前阶段：** Phase 6 · 密码与验证码（2FA），**提前到 Phase 5 之前做**（2026-12-04 用户决定，ADR-0021）。Phase 4 的任务都做完了，阶段验收和 tag `phase-4` 用户说「以后再说」
-- **P6-10 进行中**（Phase 6 最后一个任务）：AI 这边做完了（安全自查清单 11 条逐条对过、补了 `security_checklist_test`，已提交）；版本号改成 **0.3.0+3**。**等用户**：打包正式版装上（电脑、手机），照会话日志 2026-12-07 P6-10 的步骤整体走一遍。用户确认后勾掉 P6-10，Phase 6 结束，打 tag `phase-6`
-- **会话状态：** 2026-12-07 P6-6c 用户确认；P6-7 查了候选包、用户选了 zxing2 + camera 和「粘贴截图」（ADR-0024）；P6-7a 做完、用户确认；P6-7b 做完、用户确认；P6-8 做完、用户确认（面板里的复制方式是用户选的：行尾小按钮 + 快捷键）；AGENTS 拆出 `docs/GOTCHAS.md` 用户说「可以接收」，已提交；P6-9 用户改成访问密码（不用系统验证），重新上锁选了「离开一会儿再锁」，做完、用户确认；用户说「记录一下文档吧，先不继续做了」。同一天新会话：用户说「准备做一下功能性的收尾」，同意 AI 的计划（P6-10 分三步：AI 对清单 → 用户整体走一遍 → 勾掉、打 tag）和推荐（先发 0.3.0，直接在正式版上走一遍，顺带试安卓正式版的扫码和脚本插件）。没有做到一半的代码
+- **界面精修（ROADMAP 新加的一组，`UI-1` 到 `UI-8`，插在 Phase 5 之前）**：2026-12-08 用户说界面「有点粗糙、不太利于人类使用」，选了方向 A（精修，保留现在的风格）。**UI-1 做完，等用户在 Windows、手机上试**（步骤见会话日志 2026-12-08）。用户确认后勾掉，再做 UI-2（统一页面骨架）
+- **P6-10 进行中**（Phase 6 最后一个任务，和界面精修不冲突，随时可以做）：AI 这边做完了（安全自查清单 11 条逐条对过、补了 `security_checklist_test`，已提交）；版本号改成 **0.3.0+3**。**等用户**：打包正式版装上（电脑、手机），照会话日志 2026-12-07 P6-10 的步骤整体走一遍。用户确认后勾掉 P6-10，Phase 6 结束，打 tag `phase-6`
+- **会话状态：** 2026-12-07 P6-6c 用户确认；P6-7 查了候选包、用户选了 zxing2 + camera 和「粘贴截图」（ADR-0024）；P6-7a 做完、用户确认；P6-7b 做完、用户确认；P6-8 做完、用户确认（面板里的复制方式是用户选的：行尾小按钮 + 快捷键）；AGENTS 拆出 `docs/GOTCHAS.md` 用户说「可以接收」，已提交；P6-9 用户改成访问密码（不用系统验证），重新上锁选了「离开一会儿再锁」，做完、用户确认；用户说「记录一下文档吧，先不继续做了」。同一天新会话：用户说「准备做一下功能性的收尾」，同意 AI 的计划（P6-10 分三步：AI 对清单 → 用户整体走一遍 → 勾掉、打 tag）和推荐（先发 0.3.0，直接在正式版上走一遍，顺带试安卓正式版的扫码和脚本插件）。2026-12-08：AI 加了截图工具；用户说界面不满意 → AI 截图列了问题清单 → 用户选方向 A（回复「a」，AI 当作排序也照推荐：界面精修插在 Phase 5 之前，P6-10 照常）→ 做了 UI-1。没有做到一半的代码
 - **工作区：** 没提交的：`docs/plugins/examples/notes.zip`（用户测试时压的，**不要提交、不要删**，用户自己处理）
 - **Flutter 版本：** 3.50.0 / Dart 3.14.0（AI 环境和 Windows 都已安装）
 - **用户现在怎么用：** Windows 上是安装包装的「Mosaic」，手机上是正式版「Mosaic」（版本 0.2.0+2；2026-12-07 版本号已改成 0.3.0+3，等用户打包装上）；开发时 `flutter run` 出来的是另一个「Mosaic Dev」，数据分开。发新版本：改版本号（`pubspec.yaml` 和 `lib/core/app_info.dart`，`+` 后面的编号要变大）→ 用户跑 `tools/release/` 下的脚本（docs/RELEASE.md、ADR-0012）
 - **最近一次验证：**
+  - 2026-12-08 UI-1：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 1026/1026）；临时改回旧写法三处（格子高度、提醒按宽度、搜索框单独一行）新测试都会红；截图工具跑完没有报错（以前的 1 像素溢出没了），AI 看过密码、音乐的电脑和手机截图。用户还没在真机上试
   - 2026-12-07 P6-10（AI 部分）：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 1022/1022）；新的 `security_checklist_test` 临时改坏 8 处（设置里存了复制的内容、数据目录里多一份明文、日志里记了保险库内容、安全存储里多存一项、模块里用 HttpClient、import 没确认的包、插件那边 import 密码模块、换机迁移少排除一个文件），都会红。用户的整体走一遍还没做
   - 2026-12-07 P6-9：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 1017/1017）；临时改坏 16 处（打开就锁、回来时按时钟算、离开时的计时器、回来取消计时器、上锁关面板、别的模块的面板不关、藏起页面、输错清空、命令面板锁着不搜、锁着不复制、修改要先输对、两遍要一样、比较校验值、清空时访问密码最后删、清空后重读保险库、设好后是开着的），测试都会红（「最后删」一开始没红，给测试的假存储加了「只让某一项删不掉」）。用户试了：「没问题」（没有逐项反馈）
   - 2026-12-07 P6-8：Linux 镜像目录 check 全部通过（analyze 0 个问题，test 999/999）；临时改坏 16 处（选中文字时让给输入框、选中文字不重新搜、按钮只在选中行 / 手机每行、快捷键、底下的提示、点按钮、用户名小字、不搜最近删除、验证码的时间、复制时才取、打开请求、窄的推入、生成器选项、新建、排序），测试都会红。用户在 Windows、手机上试了：「都没有问题」
@@ -152,7 +154,7 @@
 ### 环境和工具
 
 - 建议用户把 Path 里的 `C:\platform-tools` 换成 `E:\Android_Studio_sdk\platform-tools`：两个不同版本的 adb 会互相抢着连手机（`flutter doctor` 有警告，不影响构建）
-- AI 截图检查还没做成正式工具：P1 时是临时在镜像目录里做的（测试环境的中文字体缺几个常用字）；2026-11-25 再试时，在 setUpAll 里用 FontLoader 加载字体后界面测试卡死（CPU 空闲，不加载中文字体也卡），没查出原因。测试环境默认是安卓平台，「电脑档」的字号只能在 Windows 真机上看
+- AI 截图工具（`tools/dev/screens.sh`，2026-12-08）：在测试环境里启动整个 App、放上示例数据，截电脑（Windows 档，1280×800）和手机（安卓档，390×844）× 浅色、深色。看不到的：动画和滚动手感、Windows 真正的云母 / 毛玻璃（截图里是测试环境的样子）；中文用思源黑体代替微软雅黑（从系统的 Noto Sans CJK 里抽出来，`extract_ttc.py`），字形、宽度和真机略有差别；时间是真实时间（首页的问候语跟着截图时的钟点变）
 - Windows 正式版要先删 `build\flutter_assets` 再编（否则混进调试版的 `kernel_blob.bin`）：打包脚本和测量脚本都自动处理了，手动 `flutter build windows --release` 时要记得
 - P2-1 验证页（没合并）在 tag `archive/spike-p2-1`（分支已删）；P3-1 验证页在 tag `archive/spike-p3-1`（分支已删）
 - `lib/` 下的空目录用 `.gitkeep` 占位，目录里有了真正的文件就删掉对应的 `.gitkeep`
@@ -166,11 +168,11 @@
 
 ### 外壳和设计（Phase 1 留下的）
 
-- 占位模块：`lib/app/module_list.dart` 里的视频只有「即将推出」页面，到 Phase 5 再做
+- 视频模块：原来的「即将推出」占位页 2026-12-08 拿掉了（UI-1，手机底栏上占了一格），Phase 5 做的时候重新加进 `module_list.dart`（P5-2 写了）
 - 设置页还没做的（docs/modules/settings.md「以后再做」）：恢复默认设置、删除「我的图片」、导出 / 导入主题、在命令面板里直接搜设置项
 - 命令面板还不支持拼音搜索：已经有 `core/utils/pinyin.dart`，可以直接接进 `search_match`（要先问用户要不要）；命令面板里音乐搜索每个模块最多 5 条（外壳的限制），没有「显示更多」
 - 外壳里没有通用的「返回」按钮：模块内的子页面在顶部放 `AppPageHeader`（带返回按钮）。以后子页面多了再考虑放进工具栏
-- 中文兜底字体（微软雅黑 UI、苹方、思源黑体）只在真机上看过，没有自动检查
+- 中文兜底字体（微软雅黑 UI、苹方、思源黑体）只在真机上看过；截图工具用思源黑体代替，测试里的字体是方块字（量不出真实的中文行高）
 - Sheet 里如果放了能滚动的长列表，滚到顶部再往下拖不会关闭 Sheet（iOS 会），以后需要时再做
 - 页面切换动画是自己写的（所有平台一样），iOS 上没有「从左边缘右滑返回」的手势。Phase 7 做 iOS 时再加
 - 模块被关掉后马上又打开时，旧的 dispose 可能还没结束新的 init 就开始了（两者都是异步的）。音乐模块已经在用数据库，暂时没遇到问题；出问题再加锁
@@ -231,6 +233,32 @@
 - 需要用户确认的：
 - 下一步：
 -->
+
+### 2026-12-08 · UI-1 · 截图工具；界面问题清单；修明显的毛病
+
+- 用户：「其实我对目前的前端表现并不满意，感觉有点粗糙了，不太利于人类使用，小细节方面也需要打磨，外观方面也可以调整甚至大改」
+- **做了**：
+  - 截图工具 `tools/dev/screens.sh`（f16a492）：测试环境里启动整个 App、放示例歌曲、密码、文件，截各页面（电脑 / 手机 × 浅色 / 深色），AI 改界面时自己先看。限制写在已知问题「环境和工具」
+  - 看完截图列了问题清单（明显的毛病 4 条、粗糙不顺手的 7 条、整体观感偏平），给了三个方向：A 精修（推荐）、B 换风格大改（先做原型）、A 加局部 B。用户回复「a」→ ROADMAP 新加「界面精修」一组 UI-1 到 UI-8，插在 Phase 5 之前（排序照 AI 的推荐，用户没另说；P6-10 照常，随时可以做）
+  - **UI-1**：
+    - 「密码」列表顶上：这块地方窄时（手机、电脑两栏的左栏，比 520 窄）搜索框单独一行，提示文字完整；按钮和标题一行（电脑左栏的标题位置写「N 条」）。拖宽拖窄时搜索框带着字挪过去（`GlobalKey`）
+    - 备份提醒：按这块地方的宽度决定按钮放文字右边还是下面（以前按是不是手机，电脑宽窗口的左栏里文字被挤成一列）
+    - 音乐专辑、艺人网格：格子高度量实际的文字（中文兜底字体比「字号 × 行高」高一点、跟着系统字体缩放），不再差一像素溢出
+    - 拿掉只有「即将推出」的「视频」占位模块（文件、文案都删了，Phase 5 重新加，P5-2 写了）：手机底栏变成 首页、音乐、文件、密码、设置，不用点「更多」；首页快捷入口、侧栏、命令面板里也没有了。用户保存的模块顺序里的 `video` 会被忽略
+    - 音乐搜索框提示改短：「搜索歌曲、艺人、专辑」（拼音照样能搜）
+    - `AppLayout.compactContentWidth`（520）和这条规则写进 DESIGN.md 第 9 节
+  - 新测试 3 个：左栏窄时的布局（真实模块的两栏）、手机底栏（真实模块清单）、系统字体 130% 时专辑和艺人格子不溢出（安卓档、电脑档）。临时改回旧写法三处（格子高度、提醒按宽度、搜索框单独一行）测试都会红
+- **需要用户试的**（UI-1）：Windows 终端 `cd E:\codexwork\new` → `flutter pub get`（删了文案，要重新生成）→ `flutter run -d windows`；手机 `flutter run -d <设备id>`。或者直接打 0.3.0 的包（会带上这些改动，P6-10 一起看）
+  - 电脑：
+    1. 侧栏里没有「视频」了
+    2. 「密码」，窗口拉宽到左右两栏：左栏顶上是「N 条」和几个按钮，下面一整行搜索框，提示「搜索名称、用户名、网址」完整；**还没备份过**时，提醒卡片里的字正常换行、两个按钮在字下面（备份过就看不到这条提醒，跳过）
+    3. 在搜索框里输几个字，把窗口拖窄（只剩列表）再拖宽：字还在；拖窄时搜索框和按钮回到一行
+    4. 「音乐」→ 艺人、专辑：名字下面没有黄黑条纹（调试版才会显示）。（可选）Windows 设置 → 辅助功能 → 文本大小调到 130%，格子里的名字不被切掉
+  - 手机：
+    5. 底栏是 首页、音乐、文件、密码、设置（装了脚本插件的话，最后一格是「更多」，里面是插件和设置；「密码」还在底栏上）
+    6. 「密码」：大标题右边是按钮，搜索框单独一行、提示完整
+    7. 「音乐」搜索框提示「搜索歌曲、艺人、专辑」完整
+- **下一步**：用户试完 → 勾掉 UI-1 → UI-2 统一页面骨架（标题层级、页面宽度、侧栏「插件」字样、列表分组样式）
 
 ### 2026-12-07 · P6-10 · 安全自查清单；发 0.3.0；等用户整体走一遍
 
@@ -536,36 +564,12 @@
 - 用户在 Windows 和手机上编译、打开：「都没问题」
 - 下一步：P6-4
 
-### 2026-12-04 · P6-2 · 加密底座：选包、TOTP、口令加密的备份（纯逻辑）
-
-- **选包**（用户选「cryptography + crypto（推荐）」，ADR-0022）：在 AI 的 Linux 上实测 60 万次 PBKDF2 / 加密 1 MB：`crypto` + 自己串 PBKDF2 1.6 秒；`cryptography` 3.4 秒 / 0.1 秒；`pointycastle` 8.5 秒 / 1.2 秒；`webcrypto` 要从源码编 BoringSSL、Windows 装 NASM，不选。系统安全存储定 `flutter_secure_storage` ^11.2.0（Windows DPAPI，`win32` 版本和我们一致），P6-3 用到时再加
-- **加了**：`cryptography` ^2.9.0、`crypto` ^3.0.8（原来是间接依赖）。都是纯 Dart
-- **代码**：
-  - `core/services/secure/`：`pbkdf2.dart`（PBKDF2-HMAC-SHA256）、`aes_gcm.dart`（AES-256-GCM，「密文 + 标签」和 WebCrypto 一样，钥匙不对 / 被改过抛 `DecryptFailure`）、`password_seal.dart`（口令加密的备份格式，和栖钥的加密备份一样；读文件时检查字段、长度、次数上限 1000 万；PBKDF2 在 `Isolate.run` 里算）、`secure_random.dart`
-  - `modules/authenticator/domain/`：`base32.dart`（规则和栖钥一样：去空格横线、长度、最后一位、至少 10 字节）、`totp.dart`（`OtpParams` 创建时就检查；6 / 8 位、15–120 秒；`toString` 不带密钥）、`otp_problem.dart`（哪里不对，界面以后按它显示文案）
-- **测试**：新加 32 个：RFC 6238 的 18 组、RFC 7914 的 PBKDF2 向量、OpenSSL 算的 AES-GCM、栖钥用自己的代码生成的加密备份（`test/fixtures/authenticator/quietkey_backup.json`，只有公开的测试密钥）。反过来：我们生成的栖钥格式备份，用栖钥的 `decryptVault` 在 Node 里解开了（一次性验证，没进测试）。临时改坏三处（TOTP 截取、Base32 最后一位、PBKDF2 的异或）测试都会红
-- 踩的坑：故意改坏时写成 `if (false)`，`flutter analyze` 报 dead_code 先挡住了，测试没跑；要用分析器看不出来的改法
-- 用户要做的：Windows 上 `flutter pub get`（加了包）。没有要在真机上看的
-- 下一步：P6-3 保险库存储
-
-### 2026-12-04 · P6-1 · 密码 + 2FA 模块说明（Phase 6 提前，用户确认）
-
-- 本来要做 Phase 4 收尾。用户改成想要一个**密码管理器兼 2FA 管理器**，参考栖钥 QuietKey（<https://github.com/tianyin231/QuietKey2fa>，MIT），最好能和它互相导入；「本地使用，没必要做层层限制」
-- AI 看了栖钥的源码（`dist/core.mjs`）：账号 = 服务名、账号、Base32 密钥、算法、位数、周期、分组、常用；加密备份 = PBKDF2-SHA256 60 万次 + AES-256-GCM，`{"format":"quietkey","version":1,…}`；另有明文 JSON、验证链接、CSV、原始密钥。只有验证码，没有密码
-- AI 说明做成脚本插件不行（每次只能跑 1 秒，读不了它的加密备份；插件存储是明文；不能写文件；还和铁律 2、7 冲突）。**用户选了原生模块**；「随意补全」是指条目的内容随时手动补、随时改（不是自动填充），兼容栖钥也可以不做（AI 推荐双向，等确认）；**Phase 4 验收和 tag 以后再说**
-- 做了什么（只有文档）：
-  - `docs/modules/authenticator.md`：功能（条目除了 id 和时间都可以空着、自定义字段、密码生成器、列表直接显示验证码、最近删除、复制不进历史）、我们自己的数据格式、加密方式（随机钥匙存系统安全存储，整个保险库一个加密文件）、和栖钥的对应关系和导入导出、合并规则、威胁模型和自查清单、待确认的四项
-  - ADR-0021：Phase 6 提前、扩成「密码 + 2FA」、不设 App 锁只做硬盘加密、模块 id 还是 `authenticator`
-  - ROADMAP：Phase 6 改名「密码与验证码（2FA）」，任务重排成 P6-1 到 P6-9；原 P6-4（指纹解锁、自动上锁、防截屏）和「安卓自动填充服务」放进想法池
-  - AGENTS、ARCHITECTURE、`docs/plugins/permissions.md` 里的「2FA」改成「密码和 2FA」
-- 发现：安卓 `AndroidManifest.xml` 没设 `allowBackup`（默认会备份 App 数据），P6-3 要把 `vault.bin` 排除掉
-- 用户确认第 11 节：名字「密码」；**App 锁现在就做，开关默认关**（AI 推荐先不做，用户选了做，加成 P6-9，自查验收改成 P6-10）；和栖钥双向；任务拆分照推荐。模块说明、ADR、ROADMAP 跟着改了，ROADMAP 勾了 P6-1
-- 下一步：P6-2 加密底座（先查候选包）
-
 ### 更早的记录（摘要）
 
-> 压缩前的原文：`git show 0653514:docs/PROGRESS.md --`（Phase 4 收尾测性能基线那一条：`git show 6f68045:docs/PROGRESS.md --`；P4-5b 那一条：`git cat-file -p d0ae14d:docs/PROGRESS.md`；P4-5a 那一条：`git show 3d59b6d:docs/PROGRESS.md --`；修启动时发暗那一条：`git show 93c29f8:docs/PROGRESS.md --`；P4-4c-2 那一条：`git show a3a6876:docs/PROGRESS.md --`；P4-4c-1 那一条：`git show 3d8e094:docs/PROGRESS.md --`；2026-12-01 收尾那一条：`git show c2c1757:docs/PROGRESS.md --`；P4-4b 那一条：`git show a6f90ab:docs/PROGRESS.md --`；P4-4a 那一条：`git show 8a4f767:docs/PROGRESS.md --`；P4-1、P4-2、P4-3 那三条：`git show add9752:docs/PROGRESS.md --`；P3-1 那一条：`git show f110528:docs/PROGRESS.md --`；P3-2 那一条：`git show cca9088:docs/PROGRESS.md --`；P3-3 那一条：`git show 22bc650:docs/PROGRESS.md --`；P3-4 那一条：`git show 1b521d6:docs/PROGRESS.md --`；P3-5 那一条：`git show fae19f4:docs/PROGRESS.md --`；P3-6 那一条：`git show 1b4efd8:docs/PROGRESS.md --`；插件化技术验证那一条：`git show 9d432c3:docs/PROGRESS.md --`；方向调整那一条：`git show 528a2bb:docs/PROGRESS.md --`）
+> 压缩前的原文：`git show 0653514:docs/PROGRESS.md --`（P6-1、P6-2 那两条：`git show f16a492:docs/PROGRESS.md --`；Phase 4 收尾测性能基线那一条：`git show 6f68045:docs/PROGRESS.md --`；P4-5b 那一条：`git cat-file -p d0ae14d:docs/PROGRESS.md`；P4-5a 那一条：`git show 3d59b6d:docs/PROGRESS.md --`；修启动时发暗那一条：`git show 93c29f8:docs/PROGRESS.md --`；P4-4c-2 那一条：`git show a3a6876:docs/PROGRESS.md --`；P4-4c-1 那一条：`git show 3d8e094:docs/PROGRESS.md --`；2026-12-01 收尾那一条：`git show c2c1757:docs/PROGRESS.md --`；P4-4b 那一条：`git show a6f90ab:docs/PROGRESS.md --`；P4-4a 那一条：`git show 8a4f767:docs/PROGRESS.md --`；P4-1、P4-2、P4-3 那三条：`git show add9752:docs/PROGRESS.md --`；P3-1 那一条：`git show f110528:docs/PROGRESS.md --`；P3-2 那一条：`git show cca9088:docs/PROGRESS.md --`；P3-3 那一条：`git show 22bc650:docs/PROGRESS.md --`；P3-4 那一条：`git show 1b521d6:docs/PROGRESS.md --`；P3-5 那一条：`git show fae19f4:docs/PROGRESS.md --`；P3-6 那一条：`git show 1b4efd8:docs/PROGRESS.md --`；插件化技术验证那一条：`git show 9d432c3:docs/PROGRESS.md --`；方向调整那一条：`git show 528a2bb:docs/PROGRESS.md --`）
 
+- 2026-12-04 · P6-2：加密底座。用户选了 cryptography + crypto（ADR-0022，安全存储定 flutter_secure_storage）；`core/services/secure/` 的 PBKDF2、AES-GCM、口令加密的备份格式（和栖钥一样），模块里的 Base32、TOTP；RFC 向量和栖钥生成的备份都对上
+- 2026-12-04 · P6-1：用户想要密码管理器兼 2FA（参考栖钥 QuietKey，双向导入），选了原生模块、Phase 6 提前（ADR-0021）；写了 `docs/modules/authenticator.md`；App 锁做成开关默认关（后来改成访问密码，ADR-0025）
 - 2026-12-02 · Phase 4 收尾：测性能基线；正式版因为 rfw 在运行时生成图标编不过，打包和测量脚本加了 `--no-tree-shake-icons`（安装包多约 2.5 MB）；Windows 冷启动 947 ms、专用内存 356 MB（记进已知问题），安卓没测
 - 2026-12-02 · P4-5b：开发模式，插件「连接文件夹」（改了自动重新装上，要了新权限不装）、「新建插件」（从模板生成），用户说「都没有问题」
 - 2026-12-02 · P4-5a：调试日志面板（插件的 `console.log`）、插件模板 `docs/plugins/template/`、给 AI 的说明 `for-ai.md`（合成 `all-in-one.md`），用户说「都打勾吧」

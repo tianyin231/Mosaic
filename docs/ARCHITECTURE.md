@@ -56,7 +56,7 @@ lib/
     settings/               设置，核心模块，不能关闭
     music/                  音乐（docs/modules/music.md）：data/ 里是数据库（drift）、扫描器、读标签、播放器（队列 + 引擎）；domain/ 里是播放队列等纯逻辑
     files/                  文件（docs/modules/files.md）：data/ 读文件夹（后台 isolate）；domain/ 文件类型、排序、路径、最近和收藏的规则；收藏、最近、视图都存在设置里，不建数据库
-    video/                  视频
+    video/                  视频（Phase 5 做；以前的「即将推出」占位页 UI-1 拿掉了，现在还没有这个目录）
     authenticator/          密码和验证码（docs/modules/authenticator.md，ADR-0021；id 是历史原因，不改）：domain/ 里是 Base32、TOTP、
                             条目和保险库的数据格式（迁移）、验证链接、列表的排序和搜索；data/vault_store.dart 读写保险库；
                             ui/controllers/ 是保险库的状态（`vaultControllerProvider`，先改界面再存，存不进去时提醒）、
