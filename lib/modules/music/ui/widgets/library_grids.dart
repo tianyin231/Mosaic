@@ -33,8 +33,19 @@ import 'package:mosaic/modules/music/ui/widgets/track_cover.dart';
   return (columns: cols, itemWidth: (width - gap * (cols - 1)) / cols);
 }
 
-/// 文字行高（字号 × 行高倍数）
-double _lineHeight(TextStyle s) => (s.fontSize ?? 14) * (s.height ?? 1.2);
+/// 一行文字实际有多高：量一行中英文混排的样子（中文用的是兜底字体，比「字号 × 行高倍数」高一点），
+/// 跟着系统的字体缩放走。往上取整，免得格子差一像素放不下（UI-1）
+double _lineHeight(BuildContext context, TextStyle s) {
+  final painter = TextPainter(
+    text: TextSpan(text: '国Ag', style: s),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final h = painter.height.ceilToDouble();
+  painter.dispose();
+  return h;
+}
 
 /// 专辑网格（sliver）：封面 + 专辑名 + 艺人（或年份）。点了打开专辑页
 class AlbumGridSliver extends ConsumerWidget {
@@ -59,7 +70,9 @@ class AlbumGridSliver extends ConsumerWidget {
     final titleStyle = t.text.callout.copyWith(fontWeight: FontWeight.w600);
     final subStyle = t.text.caption.copyWith(color: t.colors.textSecondary);
     final textHeight =
-        AppSpacing.sm + _lineHeight(titleStyle) + _lineHeight(subStyle);
+        AppSpacing.sm +
+        _lineHeight(context, titleStyle) +
+        _lineHeight(context, subStyle);
 
     return SliverLayoutBuilder(
       builder: (context, constraints) {
@@ -138,8 +151,8 @@ class ArtistGridSliver extends ConsumerWidget {
     final height =
         avatar +
         AppSpacing.sm +
-        _lineHeight(nameStyle) +
-        (mobile ? 0 : _lineHeight(subStyle));
+        _lineHeight(context, nameStyle) +
+        (mobile ? 0 : _lineHeight(context, subStyle));
 
     return SliverLayoutBuilder(
       builder: (context, constraints) {
@@ -224,7 +237,9 @@ class PlaylistGridSliver extends ConsumerWidget {
     final titleStyle = t.text.callout.copyWith(fontWeight: FontWeight.w600);
     final subStyle = t.text.caption.copyWith(color: t.colors.textSecondary);
     final textHeight =
-        AppSpacing.sm + _lineHeight(titleStyle) + _lineHeight(subStyle);
+        AppSpacing.sm +
+        _lineHeight(context, titleStyle) +
+        _lineHeight(context, subStyle);
     final all = [?favorites, ...playlists];
 
     Widget tile({

@@ -182,6 +182,26 @@ void main() {
     expect(find.text('未知专辑'), findsNothing);
   });
 
+  testWidgets(
+    '系统字体调大：专辑、艺人格子放得下名字，不溢出（UI-1）',
+    (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final c = await pumpMusic(tester);
+      await addLibrary(tester);
+      for (final path in ['/music/albums', '/music/artists']) {
+        c.read(routerProvider).go(path);
+        await settleIo(tester);
+        expect(tester.takeException(), isNull, reason: path);
+      }
+      expect(find.text('林间信号'), findsOneWidget);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.windows,
+    }),
+  );
+
   testWidgets('文件夹：曲库文件夹 → 子文件夹和歌', (tester) async {
     final c = await pumpMusic(tester);
     await addLibrary(tester);
