@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
 
 import 'package:mosaic/core/platform/form_factor.dart';
+import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/settings_rows.dart';
+import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 
@@ -86,19 +88,43 @@ class FormMessage extends StatelessWidget {
   }
 }
 
-/// 卡片下面一排按钮（「添加网址」「添加字段」）
+/// 一排按钮（「添加网址」、验证码的「扫码」「从图片认」……）
 class FormActions extends StatelessWidget {
-  const FormActions({super.key, required this.children});
+  const FormActions({super.key, required this.children, this.attached = true});
 
   final List<Widget> children;
 
+  /// 跟在一张卡片下面（和卡片隔一小段）；为 false 时上面没有卡片（还没加验证码、字段），
+  /// 不留这一小段，和别的几块隔得一样远（UI-7）
+  final bool attached;
+
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: AppSpacing.sm),
+    padding: EdgeInsets.only(top: attached ? AppSpacing.sm : 0),
     child: Wrap(
       spacing: AppSpacing.sm,
       runSpacing: AppSpacing.sm,
       children: children,
     ),
+  );
+}
+
+/// 「添加网址」「添加验证码」「添加字段」：三个长一样（加号 + 强调色的字，UI-7）
+class FormAddButton extends StatelessWidget {
+  const FormAddButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => AppButton(
+    label: label,
+    icon: AppIcons.plus,
+    variant: AppButtonVariant.plain,
+    onPressed: onPressed,
   );
 }

@@ -158,10 +158,8 @@ class _EntryFormState extends State<EntryForm> {
         ),
         FormActions(
           children: [
-            AppButton(
+            FormAddButton(
               label: l10n.authenticator_addUrl,
-              icon: AppIcons.plus,
-              variant: AppButtonVariant.plain,
               onPressed: () =>
                   _change(() => _d.urls.add(TextEditingController())),
             ),
@@ -180,21 +178,22 @@ class _EntryFormState extends State<EntryForm> {
             }),
           )
         else
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppButton(
-              label: l10n.authenticator_addOtp,
-              icon: AppIcons.lockKey,
-              onPressed: () => _change(() => _d.otp = OtpDraft()),
-            ),
+          FormActions(
+            attached: false,
+            children: [
+              FormAddButton(
+                label: l10n.authenticator_addOtp,
+                onPressed: () => _change(() => _d.otp = OtpDraft()),
+              ),
+            ],
           ),
         gap,
         FieldsEditor(fields: _d.fields, onChanged: () => _change(() {})),
         FormActions(
+          attached: _d.fields.isNotEmpty,
           children: [
-            AppButton(
+            FormAddButton(
               label: l10n.authenticator_addField,
-              icon: AppIcons.textbox,
               onPressed: () => _change(
                 () => _d.fields.add(FieldDraft.blank(widget.newId())),
               ),
