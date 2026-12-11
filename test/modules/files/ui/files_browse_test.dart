@@ -11,6 +11,7 @@ import 'package:mosaic/core/platform/file_launcher.dart';
 import 'package:mosaic/core/platform/file_places.dart';
 import 'package:mosaic/core/platform/storage_access.dart';
 import 'package:mosaic/design/components/settings_rows.dart';
+import 'package:mosaic/design/components/pressable.dart';
 import 'package:mosaic/design/components/text_field.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/tokens/layout.dart';
@@ -22,6 +23,7 @@ import 'package:mosaic/modules/files/ui/controllers/folder_providers.dart';
 import 'package:mosaic/modules/files/ui/pages/preview_page.dart';
 import 'package:mosaic/modules/files/ui/pages/folder_page.dart';
 import 'package:mosaic/modules/files/ui/widgets/file_rows.dart';
+import 'package:mosaic/modules/files/ui/widgets/folder_header.dart';
 import 'package:mosaic/modules/home/home_module.dart';
 import 'package:mosaic/modules/settings/settings_module.dart';
 
@@ -231,6 +233,45 @@ void main() {
     expect(find.byType(DesktopFileRow), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
+  testWidgets('面包屑放得下时靠左、和过滤框对齐；点面包屑换文件夹，过滤框清空（UI-6）', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('文档'));
+    await settleIo(tester);
+    final crumbs = find.descendant(
+      of: find.byType(Breadcrumbs),
+      matching: find.byType(Pressable),
+    );
+    final filter = tester.getRect(find.byType(AppTextField));
+    expect(tester.getRect(crumbs.first).left, filter.left);
+    expect(
+      tester.getRect(crumbs.last).right,
+      lessThan(tester.getRect(find.byType(Breadcrumbs)).right),
+    );
+
+    Finder crumb(String name) => find.descendant(
+      of: find.byType(Breadcrumbs),
+      matching: find.text(name),
+    );
+    // 从列表点进来是推入新的一页；在面包屑上点（换地址）才会用同一页，所以先点进子文件夹再点回来
+    await tester.tap(find.text('子文件夹'));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settleIo(tester);
+    await tester.tap(crumb('文档'));
+    await settleIo(tester);
+    await tester.enterText(find.byType(EditableText), 'zb');
+    await tester.pumpAndSettle();
+    expect(rowNames(tester), ['周报.md']);
+    // 再点上一级（临时文件夹）：换了文件夹，过滤框里不该还留着「zb」
+    await tester.tap(crumb(tmp.path.split('/').last));
+    await settleIo(tester);
+    expect(rowNames(tester), contains('文档'));
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+      isEmpty,
+    );
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
   testWidgets('键盘：↓ 选中、回车打开；打开的文件进「最近」；Backspace 到上一级', (tester) async {
     final launcher = _Launcher();
     final container = await pumpApp(tester, launcher: launcher);
@@ -295,6 +336,28 @@ void main() {
     ]);
     await tester.pump(const Duration(seconds: 3));
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('手机上「最近」和文件夹里的行一样，右边「⋯」能从最近中移除（UI-6）', (tester) async {
+    final container = await pumpApp(tester, size: const Size(390, 844));
+    final prefs = container.read(filesPrefsProvider.notifier);
+    await prefs.recordOpened('$docs/10.txt');
+    await prefs.recordOpened('$docs/2.txt');
+    container.read(routerProvider).go('/files/recent');
+    await settleIo(tester);
+    expect(find.byType(MobileFileRow), findsNWidgets(2));
+    await tester.tap(
+      find.descendant(
+        of: find.widgetWithText(MobileFileRow, '2.txt'),
+        matching: find.bySemanticsLabel('更多'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('从最近中移除'));
+    await tester.pumpAndSettle();
+    expect(container.read(filesPrefsProvider).recent.map((r) => r.path), [
+      '$docs/10.txt',
+    ]);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('没有存储权限时先说明，打开后显示位置', (tester) async {
     final access = _Access(StorageAccess.denied);

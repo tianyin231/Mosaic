@@ -27,6 +27,7 @@ import 'package:mosaic/modules/files/ui/files_routes.dart';
 import 'package:mosaic/modules/files/ui/files_texts.dart';
 import 'package:mosaic/modules/files/ui/widgets/file_actions.dart';
 import 'package:mosaic/modules/files/ui/widgets/file_icon.dart';
+import 'package:mosaic/modules/files/ui/widgets/file_rows.dart';
 import 'package:mosaic/modules/files/ui/widgets/files_notice.dart';
 import 'package:mosaic/modules/files/ui/widgets/storage_gate.dart';
 
@@ -261,6 +262,29 @@ class _RecentSliver extends ConsumerWidget {
         final parent = FilePaths.parentOf(r.path) ?? '';
         final when = formatModified(context, r.openedAtMs);
         void remove() => unawaited(prefs.removeRecent(r.path));
+        void open() {
+          if (missing) {
+            AppToast.show(context, l10n.files_fileMissing);
+            remove();
+            return;
+          }
+          openEntry(context, ref, entry);
+        }
+
+        final subtitle = missing ? l10n.files_missingShort : '$when · $parent';
+        // 手机上和文件夹里的行一样（大图标、右边「⋯」，UI-6）：长按之外也看得到菜单（「从最近中移除」在里面）
+        if (context.tokens.formFactor == FormFactor.mobile) {
+          return SizedBox(
+            height: context.tokens.density.mobileListRow,
+            child: MobileFileRow(
+              entry: entry,
+              index: i,
+              subtitle: subtitle,
+              onTap: (_) => open(),
+              onRemoveRecent: remove,
+            ),
+          );
+        }
         return GestureDetector(
           onSecondaryTapUp: (d) => unawaited(
             showAppMenu(
@@ -275,22 +299,10 @@ class _RecentSliver extends ConsumerWidget {
             ),
           ),
           child: AppListTile(
-            leading: FileIcon(
-              entry: entry,
-              size: context.tokens.formFactor == FormFactor.mobile
-                  ? AppIconSizes.mobileNav
-                  : AppIconSizes.list,
-            ),
+            leading: FileIcon(entry: entry, size: AppIconSizes.list),
             title: entry.name,
-            subtitle: missing ? l10n.files_missingShort : '$when · $parent',
-            onTap: () {
-              if (missing) {
-                AppToast.show(context, l10n.files_fileMissing);
-                remove();
-                return;
-              }
-              openEntry(context, ref, entry);
-            },
+            subtitle: subtitle,
+            onTap: open,
             onLongPress: () => unawaited(
               showFileMenu(context, ref, entry, onRemoveRecent: remove),
             ),

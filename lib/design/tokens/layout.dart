@@ -211,8 +211,10 @@ abstract final class FileBrowserSizes {
   static const double gridMinDesktop = 112;
   static const int gridColumnsMobile = 3;
 
-  /// 网格里图标 / 缩略图占每格宽度的多少
+  /// 网格里图标 / 缩略图占每格宽度的多少。手机上一格只有 110 左右，0.56 只剩 60 出头，
+  /// 格子显得空，放大一些（UI-6）
   static const double gridIconFraction = 0.56;
+  static const double gridIconFractionMobile = 0.72;
 
   /// 列表里修改时间、大小两列的宽度（电脑）
   static const double dateColumn = 148;

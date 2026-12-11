@@ -294,8 +294,10 @@ class _FileBrowserState extends ConsumerState<FileBrowser> {
                     .floor(),
               );
         final tileWidth = (width - gap * (columns - 1)) / columns;
-        final iconSize = (tileWidth * FileBrowserSizes.gridIconFraction)
-            .floorToDouble();
+        final fraction = mobile
+            ? FileBrowserSizes.gridIconFractionMobile
+            : FileBrowserSizes.gridIconFraction;
+        final iconSize = (tileWidth * fraction).floorToDouble();
         final tileHeight =
             AppSpacing.sm * 2 +
             iconSize +
