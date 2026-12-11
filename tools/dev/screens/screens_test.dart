@@ -44,8 +44,15 @@ import 'package:mosaic/modules/home/home_module.dart';
 import 'package:mosaic/modules/music/data/library_scanner.dart';
 import 'package:mosaic/modules/music/data/tag_reader.dart';
 import 'package:mosaic/modules/music/music_module.dart';
+import 'package:mosaic/modules/music/ui/controllers/browse_providers.dart';
 import 'package:mosaic/modules/music/ui/controllers/music_providers.dart';
 import 'package:mosaic/modules/music/ui/controllers/player_providers.dart';
+import 'package:mosaic/modules/music/ui/controllers/playlist_providers.dart';
+import 'package:mosaic/modules/music/ui/music_routes.dart';
+import 'package:mosaic/modules/music/ui/pages/now_playing_page.dart';
+import 'package:mosaic/modules/music/ui/pages/now_playing_route.dart';
+import 'package:mosaic/modules/music/ui/widgets/player_bar.dart';
+import 'package:mosaic/modules/music/ui/widgets/queue_view.dart';
 import 'package:mosaic/modules/settings/settings_module.dart';
 
 import '../../../test/helpers/app_harness.dart';
@@ -345,6 +352,23 @@ class _Screens {
         '${t.$1}|${t.$2}|${t.$3}|${t.$4}',
       );
     }
+    // 一开始在放的那首（曲库里的第一首：Afterglow/5.mp3「Midnight Drive」）有歌词
+    File('${music.path}/Afterglow/5.lrc').writeAsStringSync(
+      [
+        for (final (i, line) in const [
+          '晚风停靠在旧站台',
+          '路灯一盏一盏亮起来',
+          '你说海岸线很长',
+          '长到走不完一个夏天',
+          '',
+          '潮水退去的时候',
+          '我们把名字写在沙滩',
+          'Midnight comes, the city hums',
+          '晚风停靠 不说再见',
+        ].indexed)
+          '[00:${(i * 4).toString().padLeft(2, '0')}.00]$line',
+      ].join('\n'),
+    );
     TrackTags tags(String path) {
       final p = File(path).readAsStringSync().split('|');
       return TrackTags(
@@ -441,6 +465,74 @@ class _Screens {
     // 不在 runAsync 里等：假播放器的有些步骤靠假时钟走
     unawaited(container.read(musicPlayerProvider).playList(tracks, start: 0));
     await settle();
+    // 收藏几首、建两个歌单
+    final store = container.read(playlistStoreProvider);
+    final byTitle = {for (final t in tracks) t.title: t.trackKey};
+    // 和上面一样不在 runAsync 里等（数据库的写入要靠假时钟走），写完多等几轮
+    Future<void> seed() async {
+      for (final t in ['灯塔', 'City Lights', '纸短情长']) {
+        await store.setFavorite(byTitle[t]!, favorite: true);
+      }
+      await store.createPlaylist(
+        '通勤路上',
+        trackKeys: [
+          for (final t in ['Midnight Drive', '退潮以后', 'Morning Tea', '北方的雪'])
+            byTitle[t]!,
+        ],
+      );
+      await store.createPlaylist(
+        '睡前',
+        trackKeys: [byTitle['Window Seat']!, byTitle['雨落青石']!],
+      );
+    }
+
+    unawaited(seed());
+    await settle(rounds: 10);
+  }
+
+  /// 音乐的详情页、歌单、正在播放、播放队列（UI-5）
+  Future<void> musicPages() async {
+    final index = container.read(libraryIndexProvider).requireValue;
+    await go(albumLocation(index.albums.first.id));
+    await shot('19-music-album');
+    await go(artistLocation(index.artists.first.id));
+    await shot('20-music-artist');
+    await go('/music/folders');
+    await shot('21-music-folders');
+    await go(folderLocation('${tmp.path}/音乐/${_tracks.first.$3}'));
+    await shot('22-music-folder');
+    await go('/music/playlists');
+    await shot('23-music-playlists');
+    await go(playlistLocation('favorites'));
+    await shot('24-music-favorites');
+    await go('/music/songs');
+    // 从播放条打开（和点按钮一样），截完从它所在的导航栈关掉
+    BuildContext bar() => tester.element(find.byType(MusicPlayerBar).first);
+    Future<void> close(Type page) async {
+      tester
+          .state<NavigatorState>(
+            find
+                .ancestor(
+                  of: find.byType(page),
+                  matching: find.byType(Navigator),
+                )
+                .first,
+          )
+          .pop();
+      await settle();
+    }
+
+    unawaited(showQueue(bar()));
+    await shot('25-music-queue');
+    await close(QueueView);
+    unawaited(openNowPlaying(bar()));
+    await settle(rounds: 20); // 封面、歌词都要真的读文件
+    await shot('26-music-nowplaying');
+    // 下一首没有歌词
+    unawaited(container.read(musicPlayerProvider).next());
+    await settle(rounds: 20);
+    await shot('27-music-nowplaying-nolyrics');
+    await close(NowPlayingPage);
   }
 }
 
@@ -483,6 +575,7 @@ void main() {
           await s.shot('06-music-albums');
           await s.go('/music/artists');
           await s.shot('07-music-artists');
+          await s.musicPages();
           await s.go('/files');
           await s.shot('08-files');
           await s.go(
