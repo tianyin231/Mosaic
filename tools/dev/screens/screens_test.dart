@@ -575,13 +575,18 @@ class _Screens {
     await tester.tap(find.byIcon(AppIcons.magicWand));
     await settle();
     await shot('39-vault-generator');
-    // 点生成器里的「取消」（手机上按 Esc 会连新建页一起退出去）
     await tester.tap(find.text('取消').last);
     await settle();
-    await tester.tap(find.text('添加验证码'));
-    await tester.pump();
-    await tester.tap(find.text('添加字段'));
-    await settle();
+    // 手机上这两个按钮在屏幕下面（Dock 后面）：先滚到屏幕中间再点，不然点到的是 Dock
+    for (final label in ['添加验证码', '添加字段']) {
+      await Scrollable.ensureVisible(
+        tester.element(find.text(label)),
+        alignment: 0.4,
+      );
+      await settle(rounds: 2);
+      await tester.tap(find.text(label));
+      await settle(rounds: 2);
+    }
     await shot('38-vault-new-sections');
     final lock = container.read(vaultLockProvider.notifier);
     await tester.runAsync(() => lock.setPassword('1234'));
