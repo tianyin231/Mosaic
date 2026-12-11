@@ -101,6 +101,34 @@ void main() {
     expect(b.right, closeTo(a.right, 0.5));
   });
 
+  testWidgets('窄 + 宽：三列时并排；两列时窄的占满第一行（UI-4 小组件墙）', (tester) async {
+    final modules = [
+      FakeModule(
+        'music',
+        widgets: [
+          card('n'),
+          card('f', size: HomeWidgetSize.wide),
+        ],
+      ),
+    ];
+    await pumpHome(tester, modules: modules);
+    var n = rectOf(tester, '小组件 n');
+    var f = rectOf(tester, '小组件 f');
+    expect(f.top, closeTo(n.top, 0.5));
+    expect(f.left, greaterThan(n.right));
+    expect(f.width, greaterThan(n.width * 1.9));
+
+    // 820 宽的电脑窗口（图标侧栏）：内容区两列
+    tester.view.physicalSize =
+        const Size(820, 900) * tester.view.devicePixelRatio;
+    await tester.pumpAndSettle();
+    n = rectOf(tester, '小组件 n');
+    f = rectOf(tester, '小组件 f');
+    expect(f.top, greaterThan(n.bottom));
+    expect(n.left, closeTo(f.left, 0.5));
+    expect(n.right, closeTo(f.right, 0.5));
+  });
+
   testWidgets('手机宽度只有一列，宽的也占满', (tester) async {
     await pumpHome(
       tester,

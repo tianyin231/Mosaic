@@ -148,7 +148,7 @@ class MusicModule extends AppModule implements MusicLibraryOwner {
     HomeWidgetSpec(
       id: 'nowPlaying',
       title: context.l10n.music_nowPlaying,
-      size: HomeWidgetSize.wide,
+      size: HomeWidgetSize.small,
       needsInit: false,
       builder: (context) => const NowPlayingHomeWidget(),
     ),

@@ -14,6 +14,7 @@ import 'package:mosaic/core/module/module_providers.dart';
 import 'package:mosaic/core/platform/audio_access.dart';
 import 'package:mosaic/core/services/media/media_player.dart';
 import 'package:mosaic/core/services/media/media_session.dart';
+import 'package:mosaic/design/tokens/controls.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/modules/home/home_module.dart';
 import 'package:mosaic/modules/music/music_module.dart';
@@ -259,7 +260,13 @@ void main() {
       // 400 宽：格子比 420 窄
       expect((await nextButtonIn(400)).top, greaterThan(cover().bottom));
       expect(cover().height, CoverSizes.homeWidgetLarge);
-      await nextButtonIn(1280);
+      // 1280 宽：三列，「正在播放」是窄的、只占一列（UI-4 小组件墙），也是竖着排
+      expect((await nextButtonIn(1280)).top, greaterThan(cover().bottom));
+      expect(cover().height, CoverSizes.homeWidgetLarge);
+      expect(
+        tester.getSize(find.byType(NowPlayingHomeWidget)).width,
+        lessThan(ControlSizes.homeWidgetRowWidth),
+      );
       unawaited(player.pause());
       await settleIo(tester);
 
