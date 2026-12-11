@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -77,5 +78,41 @@ void main() {
       isSemantics(isSelected: false),
     );
     handle.dispose();
+  });
+
+  testWidgets('地方不够时字缩小一点、不截断；够的时候照原样（UI-5）', (tester) async {
+    Widget five(double? width) => Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(
+        width: width,
+        child: SegmentedControl<int>(
+          segments: [
+            for (final (i, label) in ['歌曲', '专辑', '艺人', '文件夹', '歌单'].indexed)
+              AppSegment(value: i, label: label),
+          ],
+          selected: 0,
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    final label = find.text('文件夹');
+
+    // 电脑窗口拖到最窄时音乐页顶上的宽度：一段放不下「文件夹」三个字加两边的空
+    await pumpThemed(tester, five(300));
+    expect(
+      tester.renderObject<RenderParagraph>(label).didExceedMaxLines,
+      isFalse,
+    );
+    final cell = tester.getRect(
+      find.ancestor(of: label, matching: find.byType(Expanded)),
+    );
+    final shown = tester.getRect(label);
+    expect(shown.width, lessThan(tester.getSize(label).width));
+    expect(shown.left, greaterThanOrEqualTo(cell.left));
+    expect(shown.right, lessThanOrEqualTo(cell.right));
+
+    // 地方够：不缩小
+    await pumpThemed(tester, five(null));
+    expect(tester.getRect(label).width, tester.getSize(label).width);
   });
 }

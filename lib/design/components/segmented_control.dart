@@ -154,15 +154,19 @@ class _SegmentedControlState<T> extends State<SegmentedControl<T>>
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
               child: Center(
-                child: Text(
-                  segment.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.text.callout.copyWith(
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    color: strong
-                        ? t.colors.textPrimary
-                        : t.colors.textSecondary,
+                // 放不下时（电脑窗口拖到最窄）字整体缩小一点，不截成「文…」（UI-5）。
+                // FittedBox 量宽度时照字原来的宽度，「每段一样宽、取最长的」不受影响
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    segment.label,
+                    maxLines: 1,
+                    style: t.text.callout.copyWith(
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      color: strong
+                          ? t.colors.textPrimary
+                          : t.colors.textSecondary,
+                    ),
                   ),
                 ),
               ),
