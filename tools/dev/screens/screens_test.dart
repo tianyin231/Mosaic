@@ -523,6 +523,7 @@ class _Screens {
     }
 
     unawaited(showQueue(bar()));
+    await settle(); // 只截一部分时 shot 不等，这里自己等面板出来
     await shot('25-music-queue');
     await close(QueueView);
     unawaited(openNowPlaying(bar()));
