@@ -29,7 +29,7 @@ copy
 pencil-simple
 share-network
 download-simple
-arrows-down-up
+database
 clipboard-text
 upload-simple
 arrow-left
@@ -116,7 +116,6 @@ link-simple
 password
 tag
 note
-textbox
 arrow-counter-clockwise
 shield-warning
 lock-key

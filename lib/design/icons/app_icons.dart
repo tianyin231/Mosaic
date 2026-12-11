@@ -40,10 +40,6 @@ abstract final class AppIcons {
   static const IconData arrowUp = IconData(0xe08e, fontFamily: _regular);
   static const IconData arrowUpFill = IconData(0xe08e, fontFamily: _fill);
 
-  /// arrows-down-up
-  static const IconData arrowsDownUp = IconData(0xe098, fontFamily: _regular);
-  static const IconData arrowsDownUpFill = IconData(0xe098, fontFamily: _fill);
-
   /// bell
   static const IconData bell = IconData(0xe0ce, fontFamily: _regular);
   static const IconData bellFill = IconData(0xe0ce, fontFamily: _fill);
@@ -89,6 +85,10 @@ abstract final class AppIcons {
   /// copy
   static const IconData copy = IconData(0xe1ca, fontFamily: _regular);
   static const IconData copyFill = IconData(0xe1ca, fontFamily: _fill);
+
+  /// database
+  static const IconData database = IconData(0xe1de, fontFamily: _regular);
+  static const IconData databaseFill = IconData(0xe1de, fontFamily: _fill);
 
   /// desktop
   static const IconData desktop = IconData(0xe560, fontFamily: _regular);
@@ -427,10 +427,6 @@ abstract final class AppIcons {
   /// tag
   static const IconData tag = IconData(0xe478, fontFamily: _regular);
   static const IconData tagFill = IconData(0xe478, fontFamily: _fill);
-
-  /// textbox
-  static const IconData textbox = IconData(0xeb0a, fontFamily: _regular);
-  static const IconData textboxFill = IconData(0xeb0a, fontFamily: _fill);
 
   /// trash
   static const IconData trash = IconData(0xe4a6, fontFamily: _regular);

@@ -5,7 +5,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/design/components/button.dart';
+import 'package:mosaic/design/components/context_menu.dart';
 import 'package:mosaic/design/components/empty_state.dart';
 import 'package:mosaic/design/components/page_header.dart';
 import 'package:mosaic/design/components/text_field.dart';
@@ -216,7 +218,10 @@ class _Header extends ConsumerStatefulWidget {
 }
 
 /// 顶上：大标题「密码」+ 一共几条，右边几个按钮；下面一行搜索框，再下面分组和提醒。
-/// 搜索框在窄的地方（手机、电脑两栏的左栏）占满一行，宽的地方和音乐页一样最宽 340
+/// 搜索框在窄的地方（手机、电脑两栏的左栏）占满一行，宽的地方和音乐页一样最宽 340。
+///
+/// 手机上按钮大（44），「导入导出」「最近删除」收进「⋯」：不然设了访问密码、多一个「上锁」时，
+/// 标题「密码」会被挤成「密…」（UI-7）
 class _HeaderState extends ConsumerState<_Header> {
   /// 拖宽拖窄时搜索框外面包的不一样：靠它带着输入的字和焦点一起挪过去
   final _searchKey = GlobalKey(debugLabel: 'vaultSearch');
@@ -229,6 +234,10 @@ class _HeaderState extends ConsumerState<_Header> {
     final lockOn = ref.watch(
       vaultLockProvider.select((v) => v.value?.enabled ?? false),
     );
+    final mobile = context.tokens.formFactor == FormFactor.mobile;
+    final trashLabel = trashCount == 0
+        ? l10n.authenticator_trash
+        : l10n.authenticator_trashWithCount(trashCount);
     final search = AppTextField(
       key: _searchKey,
       placeholder: l10n.authenticator_searchPlaceholder,
@@ -254,18 +263,28 @@ class _HeaderState extends ConsumerState<_Header> {
                     tooltip: l10n.authenticator_lockNow,
                     onPressed: ref.read(vaultLockProvider.notifier).lock,
                   ),
-                AppIconButton(
-                  icon: AppIcons.arrowsDownUp,
-                  tooltip: l10n.authenticator_backup,
-                  onPressed: () => unawaited(context.push(VaultRoutes.backup)),
-                ),
-                AppIconButton(
-                  icon: AppIcons.trash,
-                  tooltip: trashCount == 0
-                      ? l10n.authenticator_trash
-                      : l10n.authenticator_trashWithCount(trashCount),
-                  onPressed: () => unawaited(context.push(VaultRoutes.trash)),
-                ),
+                if (mobile)
+                  Builder(
+                    builder: (context) => AppIconButton(
+                      icon: AppIcons.dotsThree,
+                      tooltip: l10n.authenticator_more,
+                      onPressed: () =>
+                          unawaited(_showMore(context, trashLabel)),
+                    ),
+                  )
+                else ...[
+                  AppIconButton(
+                    icon: AppIcons.database,
+                    tooltip: l10n.authenticator_backup,
+                    onPressed: () =>
+                        unawaited(context.push(VaultRoutes.backup)),
+                  ),
+                  AppIconButton(
+                    icon: AppIcons.trash,
+                    tooltip: trashLabel,
+                    onPressed: () => unawaited(context.push(VaultRoutes.trash)),
+                  ),
+                ],
                 AppButton(
                   label: l10n.authenticator_new,
                   icon: AppIcons.plus,
@@ -295,6 +314,28 @@ class _HeaderState extends ConsumerState<_Header> {
           ],
         );
       },
+    );
+  }
+
+  /// 手机上的「⋯」：导入导出、最近删除
+  Future<void> _showMore(BuildContext buttonContext, String trashLabel) {
+    final l10n = buttonContext.l10n;
+    final box = buttonContext.findRenderObject()! as RenderBox;
+    return showAppMenu(
+      buttonContext,
+      position: box.localToGlobal(Offset(0, box.size.height)),
+      entries: [
+        AppMenuItem(
+          label: l10n.authenticator_backup,
+          icon: AppIcons.database,
+          onSelected: () => unawaited(context.push(VaultRoutes.backup)),
+        ),
+        AppMenuItem(
+          label: trashLabel,
+          icon: AppIcons.trash,
+          onSelected: () => unawaited(context.push(VaultRoutes.trash)),
+        ),
+      ],
     );
   }
 }
