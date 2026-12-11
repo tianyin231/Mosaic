@@ -61,15 +61,21 @@ class FilesModule extends AppModule {
             child: FilesHomePage(view: _viewOf(state)!),
           ),
           routes: [
+            // 换了文件夹 / 文件（面包屑、Backspace、命令面板都是在同一页上换地址）时按路径重建：
+            // 不然页面里的状态会留着上一个的（预览页标题、过滤框里的字，UI-6）
             GoRoute(
               path: 'open',
-              builder: (context, state) =>
-                  FolderPage(path: state.uri.queryParameters['path'] ?? ''),
+              builder: (context, state) {
+                final path = state.uri.queryParameters['path'] ?? '';
+                return FolderPage(key: ValueKey(path), path: path);
+              },
             ),
             GoRoute(
               path: 'view',
-              builder: (context, state) =>
-                  PreviewPage(path: state.uri.queryParameters['path'] ?? ''),
+              builder: (context, state) {
+                final path = state.uri.queryParameters['path'] ?? '';
+                return PreviewPage(key: ValueKey(path), path: path);
+              },
             ),
           ],
         ),

@@ -24,7 +24,7 @@ import 'package:mosaic/modules/files/ui/files_texts.dart';
 import 'package:mosaic/modules/files/ui/widgets/file_actions.dart';
 
 /// 面包屑：当前路径的每一段都能点，点了跳到那一层。手机上从「内部存储」开始。
-/// 太长时横着滚动，默认停在最右边（当前文件夹）
+/// 放得下时靠左（和下面的过滤框对齐，UI-6）；太长时横着滚动，默认停在最右边（当前文件夹）
 class Breadcrumbs extends ConsumerWidget {
   const Breadcrumbs({super.key, required this.path});
 
@@ -40,45 +40,55 @@ class Breadcrumbs extends ConsumerWidget {
       base: base != null && FilePaths.isWithin(path, base) ? base : null,
     );
     final view = currentFilesView(context);
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      reverse: true,
-      child: Row(
-        children: [
-          for (var i = 0; i < crumbs.length; i++) ...[
-            if (i > 0)
-              Icon(
-                AppIcons.caretRight,
-                size: AppIconSizes.list * 0.75,
-                color: t.colors.textTertiary,
-              ),
-            Pressable(
-              onPressed: i == crumbs.length - 1
-                  ? null
-                  : () =>
-                        context.go(folderLocation(crumbs[i].path, view: view)),
-              pressScale: null,
-              semanticLabel: crumbs[i].path,
-              builder: (context, states) => Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xs,
-                  vertical: AppSpacing.xxs,
-                ),
-                child: Text(
-                  crumbs[i].isBase ? l10n.files_placeStorage : crumbs[i].name,
-                  maxLines: 1,
-                  style: t.text.callout.copyWith(
-                    color: i == crumbs.length - 1
-                        ? t.colors.textPrimary
-                        : states.contains(WidgetState.hovered)
-                        ? t.colors.accentInk
-                        : t.colors.textSecondary,
+    // reverse 让长的时候停在最右边；短的时候 reverse 会把它推到右边，
+    // 所以里面至少和外面一样宽、从左边排
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        reverse: true,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: box.maxWidth),
+          child: Row(
+            children: [
+              for (var i = 0; i < crumbs.length; i++) ...[
+                if (i > 0)
+                  Icon(
+                    AppIcons.caretRight,
+                    size: AppIconSizes.list * 0.75,
+                    color: t.colors.textTertiary,
+                  ),
+                Pressable(
+                  onPressed: i == crumbs.length - 1
+                      ? null
+                      : () => context.go(
+                          folderLocation(crumbs[i].path, view: view),
+                        ),
+                  pressScale: null,
+                  semanticLabel: crumbs[i].path,
+                  builder: (context, states) => Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                      vertical: AppSpacing.xxs,
+                    ),
+                    child: Text(
+                      crumbs[i].isBase
+                          ? l10n.files_placeStorage
+                          : crumbs[i].name,
+                      maxLines: 1,
+                      style: t.text.callout.copyWith(
+                        color: i == crumbs.length - 1
+                            ? t.colors.textPrimary
+                            : states.contains(WidgetState.hovered)
+                            ? t.colors.accentInk
+                            : t.colors.textSecondary,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-          ],
-        ],
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

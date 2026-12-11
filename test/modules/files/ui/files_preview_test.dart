@@ -95,6 +95,17 @@ void main() {
     expect(find.text('4 B'), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
+  testWidgets('在预览页上换到另一个文件（命令面板、最近）：标题跟着换（UI-6）', (tester) async {
+    final container = await open(tester, '说明.md');
+    expect(find.text('说明.md'), findsOneWidget);
+    container.read(routerProvider).go(fileLocation('${dir.path}/main.dart'));
+    await settleIo(tester, rounds: 30);
+    expect(find.text('main.dart'), findsOneWidget);
+    expect(find.text('说明.md'), findsNothing);
+    // 源码 / 预览的切换只在 Markdown 上有
+    expect(find.text('源码'), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
   testWidgets('图片：同一文件夹里左右切换，标题跟着变', (tester) async {
     final png = await tester.runAsync(() => makePng(8, 8));
     File('${dir.path}/a.png').writeAsBytesSync(png!);
