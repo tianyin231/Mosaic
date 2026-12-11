@@ -200,20 +200,20 @@ void main() {
         epsilon: 1,
       ),
     );
-    final notice = find.textContaining('还没备份过。');
+    final notice = find.textContaining('还没备份过：');
     expect(
-      tester.getRect(find.text('以后再说')).top,
+      tester.getRect(find.text('去备份')).top,
       greaterThan(tester.getRect(notice).bottom),
     );
     // 一行里能放下好几个字（以前被挤成一列，一行一两个字）
-    expect(tester.getSize(notice).width, greaterThan(200));
+    expect(tester.getSize(notice).width, greaterThan(180));
 
     // 窄窗口、只有列表：地方够，搜索框和音乐页一样最宽 340，提醒的按钮在文字右边
     await resize(tester, narrow);
     expect(find.text('2 条'), findsOneWidget);
     expect(tester.getSize(field).width, lessThanOrEqualTo(340));
     expect(
-      tester.getRect(find.text('以后再说')).left,
+      tester.getRect(find.text('去备份')).left,
       greaterThan(tester.getRect(notice).right),
     );
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));

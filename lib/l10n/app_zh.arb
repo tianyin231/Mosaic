@@ -1476,7 +1476,7 @@
   },
   "authenticator_importFailed": "导入不了",
   "authenticator_restoreFromBackup": "从备份恢复",
-  "authenticator_backupReminderNever": "还没备份过。重装系统、手机上卸载 App、清除 App 数据以后，这些密码就找不回来了，备份一份放到别处吧",
+  "authenticator_backupReminderNever": "还没备份过：重装系统、手机上卸载 App 以后就找不回来了",
   "authenticator_backupReminderStale": "已经超过 {days} 天没备份了，最近加的、改的还不在备份里",
   "@authenticator_backupReminderStale": {
     "placeholders": {

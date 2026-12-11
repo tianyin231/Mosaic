@@ -478,13 +478,13 @@ void main() {
 
   testWidgets('列表顶上的备份提醒：以后再说就收起；去备份打开导入导出页', (tester) async {
     final c = await h.pumpApp(tester, seed: seed);
-    expect(find.textContaining('还没备份过。'), findsOneWidget);
+    expect(find.textContaining('还没备份过：'), findsOneWidget);
     await tapText(tester, '去备份');
     expect(find.text('上次备份'), findsOneWidget);
     await tapTooltip(tester, '返回');
 
-    await tapText(tester, '以后再说');
-    expect(find.textContaining('还没备份过。'), findsNothing);
+    await tapTooltip(tester, '以后再说');
+    expect(find.textContaining('还没备份过：'), findsNothing);
     expect(
       setting(c, AuthenticatorSettingKeys.backupSnoozedAt),
       vaultTestNow.millisecondsSinceEpoch,
@@ -509,7 +509,7 @@ void main() {
 
   testWidgets('还没有条目：不提醒；「从备份恢复」打开导入导出页', (tester) async {
     await h.pumpApp(tester);
-    expect(find.textContaining('还没备份过。'), findsNothing);
+    expect(find.textContaining('还没备份过：'), findsNothing);
     await tapText(tester, '从备份恢复');
     expect(find.text('上次备份'), findsOneWidget);
     expect(find.text('还没备份过'), findsOneWidget);

@@ -8,6 +8,7 @@ import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/surface.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
+import 'package:mosaic/design/tokens/controls.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/l10n/l10n.dart';
@@ -17,7 +18,7 @@ import 'package:mosaic/modules/authenticator/ui/controllers/vault_controller.dar
 import 'package:mosaic/modules/authenticator/ui/vault_routes.dart';
 
 /// 列表顶上的提醒：改动没存上（能重试）、打开的是上一版（知道了就收起）、该备份了
-/// （去备份 / 以后再说，`backup_reminder.dart`）。都没有时什么都不画。
+/// （去备份 / 「×」以后再说，`backup_reminder.dart`）。都没有时什么都不画。
 class VaultNotices extends ConsumerWidget {
   const VaultNotices({super.key});
 
@@ -36,7 +37,7 @@ class VaultNotices extends ConsumerWidget {
             message: l10n.authenticator_saveFailed,
             action: AppButton(
               label: l10n.common_retry,
-              icon: AppIcons.arrowClockwise,
+              variant: AppButtonVariant.plain,
               onPressed: () => unawaited(controller.retrySave()),
             ),
           ),
@@ -45,6 +46,7 @@ class VaultNotices extends ConsumerWidget {
             message: l10n.authenticator_recoveredNotice,
             action: AppButton(
               label: l10n.authenticator_dismiss,
+              variant: AppButtonVariant.plain,
               onPressed: controller.dismissRecovered,
             ),
           ),
@@ -56,43 +58,62 @@ class VaultNotices extends ConsumerWidget {
                 backupStaleDays,
               ),
             },
-            action: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                AppButton(
-                  label: l10n.authenticator_later,
-                  onPressed: () => unawaited(
-                    ref.read(backupStatusProvider.notifier).snooze(),
-                  ),
-                ),
-                AppButton(
-                  label: l10n.authenticator_goBackup,
-                  icon: AppIcons.arrowsDownUp,
-                  variant: AppButtonVariant.primary,
-                  onPressed: () => unawaited(context.push(VaultRoutes.backup)),
-                ),
-              ],
+            action: AppButton(
+              label: l10n.authenticator_goBackup,
+              variant: AppButtonVariant.plain,
+              onPressed: () => unawaited(context.push(VaultRoutes.backup)),
             ),
+            // 「以后再说」：7 天里不提醒
+            onClose: () =>
+                unawaited(ref.read(backupStatusProvider.notifier).snooze()),
+            closeTooltip: l10n.authenticator_later,
           ),
       ],
     );
   }
 }
 
+/// 一条提醒：小小的一条（UI-7：以前是一大块卡片，手机上占了小半屏）。
+/// 左边警告图标和一两句话，一个链接样式的按钮，能关掉的右边有「×」。
+///
+/// 地方够宽时排成一行；窄（手机、电脑两栏的左栏，看的是这块地方多宽）时按钮放到字下面，
+/// 字能占满一行，不会被挤成很窄的一条
 class _Notice extends StatelessWidget {
-  const _Notice({required this.message, required this.action});
+  const _Notice({
+    required this.message,
+    required this.action,
+    this.onClose,
+    this.closeTooltip,
+  });
 
   final String message;
   final Widget action;
+
+  /// 右边的「×」；null 就没有
+  final VoidCallback? onClose;
+  final String? closeTooltip;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    final icon = Icon(AppIcons.warningCircle, color: c.warning);
-    const gap = SizedBox(width: AppSpacing.md);
-    final text = Expanded(child: Text(message, style: t.text.callout));
+    final close = onClose;
+    final icon = Icon(
+      AppIcons.warningCircle,
+      size: AppIconSizes.toolbar,
+      color: c.warning,
+    );
+    final text = Text(message, style: t.text.callout);
+    final closeButton = close == null
+        ? null
+        : AppIconButton(
+            icon: AppIcons.x,
+            tooltip: closeTooltip ?? context.l10n.common_close,
+            onPressed: close,
+          );
+    // 链接样式的按钮自己左右有留白：字下面那个往左挪回去，和上面的字对齐
+    final buttonPadding = ControlSizes.of(t.formFactor).buttonPadding;
+    const gap = SizedBox(width: AppSpacing.sm);
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.md),
       child: Semantics(
@@ -102,24 +123,55 @@ class _Notice extends StatelessWidget {
           color: c.card,
           strokeColor: c.cardStroke,
           child: Padding(
-            padding: EdgeInsets.all(t.density.cardPadding),
-            // 窄（手机、电脑两栏的左栏）：按钮放到文字下面，文字不会被挤成一条。
-            // 看的是这块地方有多宽，不是窗口多宽
+            padding: EdgeInsets.fromLTRB(
+              t.density.cardPadding,
+              AppSpacing.sm,
+              AppSpacing.sm,
+              AppSpacing.sm,
+            ),
             child: LayoutBuilder(
-              builder: (context, constraints) =>
-                  constraints.maxWidth < AppLayout.compactContentWidth
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
+              builder: (context, constraints) {
+                final compact =
+                    constraints.maxWidth < AppLayout.compactContentWidth;
+                if (!compact) {
+                  return Row(
+                    children: [
+                      icon,
+                      gap,
+                      Expanded(child: text),
+                      gap,
+                      action,
+                      ?closeButton,
+                    ],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.sm),
+                      child: icon,
+                    ),
+                    gap,
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.sm),
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [icon, gap, text],
+                          children: [
+                            text,
+                            Transform.translate(
+                              offset: Offset(-buttonPadding, 0),
+                              child: action,
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: AppSpacing.md),
-                        Align(alignment: Alignment.centerRight, child: action),
-                      ],
-                    )
-                  : Row(children: [icon, gap, text, gap, action]),
+                      ),
+                    ),
+                    ?closeButton,
+                  ],
+                );
+              },
             ),
           ),
         ),
