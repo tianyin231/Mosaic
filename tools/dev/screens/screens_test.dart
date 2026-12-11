@@ -22,6 +22,7 @@ import 'package:mosaic/app/router.dart';
 import 'package:mosaic/core/platform/audio_access.dart';
 import 'package:mosaic/core/platform/clipboard_image.dart';
 import 'package:mosaic/core/platform/qr_camera.dart';
+import 'package:mosaic/design/tokens/typography.dart';
 import 'package:mosaic/core/platform/secure_clipboard.dart';
 import 'package:mosaic/core/services/app_paths.dart';
 import 'package:mosaic/core/services/media/media_player.dart';
@@ -89,7 +90,47 @@ Future<void> _loadFonts() async {
   cjk.addFont(file('$_fonts/NotoSansSC-Regular.otf'));
   cjk.addFont(file('$_fonts/NotoSansSC-Bold.otf'));
   await cjk.load();
+  const mono = '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf';
+  if (File(mono).existsSync()) {
+    await (FontLoader(AppTypography.monoFamily)..addFont(file(mono))).load();
+  }
 }
+
+/// 代码预览用的示例（几十行，看得出高亮、行号）
+const _sampleDart = r'''
+import 'dart:math';
+
+/// 一个简单的计数器
+class Counter {
+  Counter([this.value = 0]);
+
+  int value;
+
+  void increment() => value++;
+
+  /// 随机加 1 到 [max]
+  int roll(Random random, {int max = 6}) {
+    final n = random.nextInt(max) + 1;
+    value += n;
+    return n;
+  }
+
+  @override
+  String toString() => 'Counter($value)';
+}
+
+void main() {
+  final counter = Counter();
+  final random = Random(42);
+  for (var i = 0; i < 3; i++) {
+    counter.increment();
+    final n = counter.roll(random);
+    print('第 ${i + 1} 次：+$n → $counter');
+  }
+  const names = ['音乐', '文件', '密码'];
+  print(names.join(' · '));
+}
+''';
 
 /// 一张渐变的封面
 Future<Uint8List> _cover(int seed) async {
@@ -330,12 +371,23 @@ class _Screens {
       '# 周报\n\n## 本周完成\n\n- 密码模块的安全自查\n- 发布 0.3.0\n\n## 下周计划\n\n1. 界面打磨\n2. 视频播放器\n',
     );
     File('${docs.path}/notes.txt').writeAsStringSync('随手记\n' * 20);
-    File('${docs.path}/main.dart')
-        .writeAsStringSync("void main() {\n  print('hello');\n}\n");
+    File('${docs.path}/main.dart').writeAsStringSync(_sampleDart);
     File('${docs.path}/预算.csv').writeAsStringSync('a,b\n1,2\n');
-    for (final d in ['下载', '图片']) {
-      Directory('${tmp.path}/$d').createSync();
-    }
+    Directory('${tmp.path}/下载').createSync();
+    File('${tmp.path}/下载/安装包.zip').writeAsBytesSync(List.filled(2048, 7));
+    File('${tmp.path}/下载/发票-2026-11.pdf').writeAsStringSync('%PDF-1.4');
+    // 示例图片（和封面一样的渐变图），图片文件夹里网格能看到缩略图
+    final pictures = Directory('${tmp.path}/图片')..createSync();
+    await tester.runAsync(() async {
+      for (final (i, name) in [
+        '海边.png',
+        '夕阳.png',
+        '山路.png',
+        '街角.png',
+      ].indexed) {
+        File('${pictures.path}/$name').writeAsBytesSync(await _cover(i + 1));
+      }
+    });
     // 示例歌曲（封面是真的 PNG）
     final music = Directory('${tmp.path}/音乐')..createSync();
     final albums = _tracks.map((t) => t.$3).toSet().toList();
@@ -490,6 +542,35 @@ class _Screens {
     await settle(rounds: 10);
   }
 
+  /// 文件的其他几页（UI-6）：代码、图片、其他类型的预览，最近，网格视图，收藏的文件夹
+  Future<void> filesPages() async {
+    String view(String p) =>
+        '/files/places/view?path=${Uri.encodeQueryComponent('${tmp.path}/$p')}';
+    String open(String p) =>
+        '/files/places/open?path=${Uri.encodeQueryComponent('${tmp.path}/$p')}';
+    await go(view('文档/main.dart'));
+    await shot('28-files-preview-code');
+    await go(view('图片/海边.png'));
+    await settle(rounds: 12); // 图片要真的读文件、解码
+    await shot('29-files-preview-image');
+    await go(view('下载/安装包.zip'));
+    await shot('30-files-preview-info');
+    final prefs = container.read(filesPrefsProvider.notifier);
+    unawaited(prefs.addFavorite('${tmp.path}/文档/项目资料'));
+    await go(open('下载'));
+    await shot('31-files-folder-other');
+    unawaited(prefs.setViewMode(FileViewMode.grid));
+    await go(open('图片'));
+    await settle(rounds: 12); // 缩略图
+    await shot('32-files-folder-grid');
+    unawaited(prefs.setViewMode(FileViewMode.list));
+    await go('/files/places');
+    await shot('33-files-places-favorite');
+    await openSomeFiles();
+    await go('/files/recent');
+    await shot('34-files-recent');
+  }
+
   /// 音乐的详情页、歌单、正在播放、播放队列（UI-5）
   Future<void> musicPages() async {
     final index = container.read(libraryIndexProvider).requireValue;
@@ -587,6 +668,7 @@ void main() {
             '/files/places/view?path=${Uri.encodeQueryComponent('${s.tmp.path}/文档/周报.md')}',
           );
           await s.shot('10-files-preview-md');
+          await s.filesPages();
           await s.go('/authenticator');
           await s.shot('11-vault-list');
           await s.go('/authenticator/entry?id=gh');
