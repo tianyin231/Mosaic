@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
+import 'package:mosaic/design/tokens/accent_presets.dart';
 import 'package:mosaic/design/tokens/color_math.dart';
 
 /// 颜色 tokens（DESIGN.md 第 2 节）。
@@ -39,6 +40,7 @@ class AppColors {
     required this.warning,
     required this.danger,
     required this.dangerInk,
+    required this.tags,
   });
 
   /// 透明度的范围（DESIGN.md 7.2）：再高文字就容易看不清
@@ -112,7 +114,36 @@ class AppColors {
         4.5,
         dark ? ColorMath.white : ColorMath.black,
       ),
+      tags: [
+        for (final hue in tagHues)
+          TagColor._resolve(hue, dark: dark, surface: bgSurface),
+      ],
     );
+  }
+
+  /// 名字色用的几种颜色（UI-7）：强调色预设里去掉黄（当字太暗、发脏）和石墨（像禁用）
+  static final List<Color> tagHues = [
+    for (final p in [
+      AccentPreset.blue,
+      AccentPreset.indigo,
+      AccentPreset.purple,
+      AccentPreset.pink,
+      AccentPreset.red,
+      AccentPreset.orange,
+      AccentPreset.green,
+      AccentPreset.teal,
+    ])
+      p.color,
+  ];
+
+  /// 名字色里的第几种：同一个名字永远是同一种（大小写、前后的空格不算），换了设备、重装也一样。
+  /// 用 FNV-1a 自己算，不用 `String.hashCode`（Dart 不保证它每次运行都一样）
+  static int tagIndexOf(String name, int count) {
+    var h = 0x811c9dc5;
+    for (final unit in name.trim().toLowerCase().codeUnits) {
+      h = ((h ^ unit) * 0x01000193) & 0xffffffff;
+    }
+    return h % count;
   }
 
   /// 窗口和页面的最底层（不透明）
@@ -191,6 +222,12 @@ class AppColors {
   /// 危险色当文字或图标用时的颜色，和卡片底色对比度 ≥ 4.5（和 accentInk 同样的算法）
   final Color dangerInk;
 
+  /// 名字色（[tagHues] 每种一个）：按名字给头像之类配不同的颜色，一眼分得开。用 [tagFor] 取
+  final List<TagColor> tags;
+
+  /// 这个名字的名字色（[tagIndexOf]）
+  TagColor tagFor(String name) => tags[tagIndexOf(name, tags.length)];
+
   /// 浅色和深色之间的过渡（切换主题时的动画会用到）。
   static AppColors lerp(AppColors a, AppColors b, double t) {
     Color c(Color x, Color y) => Color.lerp(x, y, t)!;
@@ -223,8 +260,54 @@ class AppColors {
       warning: c(a.warning, b.warning),
       danger: c(a.danger, b.danger),
       dangerInk: c(a.dangerInk, b.dangerInk),
+      tags: [
+        for (var i = 0; i < a.tags.length; i++)
+          TagColor.lerp(a.tags[i], b.tags[i], t),
+      ],
     );
   }
+}
+
+/// 一种名字色：浅浅的底色 + 字的颜色（DESIGN 第 2 节「名字色」）
+@immutable
+class TagColor {
+  const TagColor({required this.soft, required this.ink});
+
+  /// 和 accentSoft 一样的算法：浅色模式下这种颜色 12%，深色 22%（先提亮 12%）
+  factory TagColor._resolve(
+    Color hue, {
+    required bool dark,
+    required Color surface,
+  }) {
+    final base = dark ? ColorMath.mix(hue, ColorMath.white, 0.12) : hue;
+    final soft = base.withValues(alpha: dark ? 0.22 : 0.12);
+    // 字放在底色上：和「底色叠在卡片上」的颜色对比度 ≥ 4.5（和 accentInk 一样往黑 / 往白调）
+    final ink = ColorMath.towards(
+      base,
+      Color.alphaBlend(soft, surface),
+      4.5,
+      dark ? ColorMath.white : ColorMath.black,
+    );
+    return TagColor(soft: soft, ink: ink);
+  }
+
+  /// 底色（半透明）
+  final Color soft;
+
+  /// 放在 [soft] 上的字、图标
+  final Color ink;
+
+  static TagColor lerp(TagColor a, TagColor b, double t) => TagColor(
+    soft: Color.lerp(a.soft, b.soft, t)!,
+    ink: Color.lerp(a.ink, b.ink, t)!,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is TagColor && other.soft == soft && other.ink == ink;
+
+  @override
+  int get hashCode => Object.hash(soft, ink);
 }
 
 /// 强调色的派生颜色（DESIGN.md 第 2 节「强调色按钮的文字颜色」）。

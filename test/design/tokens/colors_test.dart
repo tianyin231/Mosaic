@@ -127,5 +127,52 @@ void main() {
     );
     expect(AppColors.lerp(a, b, 0).bgBase, a.bgBase);
     expect(AppColors.lerp(a, b, 1).accentInk, b.accentInk);
+    expect(AppColors.lerp(a, b, 1).tags, b.tags);
+  });
+
+  group('名字色（UI-7）', () {
+    test('浅色、深色下每一种的字放在底色上都看得清（对比度 ≥ 4.5）', () {
+      for (final brightness in Brightness.values) {
+        final c = AppColors.resolve(
+          brightness: brightness,
+          accent: AccentPreset.blue.color,
+        );
+        expect(c.tags, hasLength(AppColors.tagHues.length));
+        for (final tag in c.tags) {
+          final under = Color.alphaBlend(tag.soft, c.bgSurface);
+          expect(
+            ColorMath.contrast(tag.ink, under),
+            greaterThanOrEqualTo(4.5),
+            reason: '${brightness.name} ${hex(tag.ink)}',
+          );
+        }
+      }
+    });
+
+    test('同一个名字永远是同一种（大小写、前后空格不算）；每次运行都一样', () {
+      final c = AppColors.resolve(
+        brightness: Brightness.light,
+        accent: AccentPreset.blue.color,
+      );
+      expect(c.tagFor('GitHub'), c.tagFor(' github '));
+      // 自己算的 FNV-1a，不随 Dart 版本、每次运行变：钉住几个值
+      expect(
+        [
+          for (final n in ['GitHub', 'Gmail', '微信', 'AWS', 'Steam'])
+            AppColors.tagIndexOf(n, 8),
+        ],
+        [2, 5, 0, 6, 3],
+      );
+    });
+
+    test('常见的名字分得开：16 个里至少用上 6 种', () {
+      const names = [
+        'GitHub', 'Gmail', '微信', '支付宝', 'AWS', 'Steam', '家里的 NAS', //
+        '哔哩哔哩', 'V2EX', 'Google', 'Apple', 'Microsoft', 'QQ', '淘宝', //
+        '京东', '旧邮箱',
+      ];
+      final used = {for (final n in names) AppColors.tagIndexOf(n, 8)};
+      expect(used.length, greaterThanOrEqualTo(6));
+    });
   });
 }
