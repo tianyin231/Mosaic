@@ -22,6 +22,7 @@ import 'package:mosaic/app/router.dart';
 import 'package:mosaic/core/platform/audio_access.dart';
 import 'package:mosaic/core/platform/clipboard_image.dart';
 import 'package:mosaic/core/platform/qr_camera.dart';
+import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/tokens/typography.dart';
 import 'package:mosaic/core/platform/secure_clipboard.dart';
 import 'package:mosaic/core/services/app_paths.dart';
@@ -34,6 +35,7 @@ import 'package:mosaic/modules/authenticator/domain/vault_data.dart';
 import 'package:mosaic/modules/authenticator/domain/totp.dart';
 import 'package:mosaic/modules/authenticator/domain/vault_entry.dart';
 import 'package:mosaic/modules/authenticator/ui/controllers/vault_controller.dart';
+import 'package:mosaic/modules/authenticator/ui/controllers/vault_lock.dart';
 import 'package:mosaic/modules/files/files_module.dart';
 import 'package:mosaic/modules/files/ui/controllers/files_prefs.dart';
 import 'package:mosaic/modules/files/ui/controllers/folder_providers.dart';
@@ -311,6 +313,19 @@ final _vault = VaultData(
       urls: ['http://192.168.1.10:5000'],
     ),
     _entry('bili', '哔哩哔哩', username: 'charlie', password: 'bili-bili-22'),
+    // 「最近删除」里的两条（UI-7）
+    _entry(
+      'old-mail',
+      '旧邮箱',
+      username: 'charlie@163.com',
+      password: 'old-163',
+    ).copyWith(deletedAt: _now.subtract(const Duration(days: 3))),
+    _entry(
+      'old-forum',
+      'V2EX',
+      username: 'charlie',
+      password: 'v2ex-pass',
+    ).copyWith(deletedAt: _now.subtract(const Duration(days: 20))),
   ],
 );
 
@@ -470,6 +485,8 @@ class _Screens {
         backupFilesProvider.overrideWithValue(FakeBackupFiles()),
         clipboardImageProvider.overrideWithValue(FakeClipboardImage()),
         qrCameraProvider.overrideWithValue(FakeQrCamera()),
+        // 访问密码直接算、次数少（截图里要设一次）
+        ...accessPasswordTestOverrides,
       ],
     );
     addTearDown(container.dispose);
@@ -540,6 +557,41 @@ class _Screens {
 
     unawaited(seed());
     await settle(rounds: 10);
+  }
+
+  /// 密码的其他几页（UI-7）：最近删除、有字段的条目、编辑、新建加上验证码和字段、生成器、
+  /// 设了访问密码的列表、锁屏。最后把访问密码关掉，后面的设置页照旧
+  Future<void> vaultPages() async {
+    await go('/authenticator/trash');
+    await shot('35-vault-trash');
+    await go('/authenticator/entry?id=zfb');
+    await shot('36-vault-entry-fields');
+    // 点了以后自己等：用关键词只截别的页面时，shot 不等
+    await go('/authenticator/entry?id=gh');
+    await tester.tap(find.text('编辑').last);
+    await settle();
+    await shot('37-vault-edit');
+    await go('/authenticator/new');
+    await tester.tap(find.byIcon(AppIcons.magicWand));
+    await settle();
+    await shot('39-vault-generator');
+    // 点生成器里的「取消」（手机上按 Esc 会连新建页一起退出去）
+    await tester.tap(find.text('取消').last);
+    await settle();
+    await tester.tap(find.text('添加验证码'));
+    await tester.pump();
+    await tester.tap(find.text('添加字段'));
+    await settle();
+    await shot('38-vault-new-sections');
+    final lock = container.read(vaultLockProvider.notifier);
+    await tester.runAsync(() => lock.setPassword('1234'));
+    await go('/authenticator');
+    await shot('40-vault-list-lock');
+    lock.lock();
+    await settle();
+    await shot('41-vault-locked');
+    await tester.runAsync(lock.turnOff);
+    await settle();
   }
 
   /// 文件的其他几页（UI-6）：代码、图片、其他类型的预览，最近，网格视图，收藏的文件夹
@@ -677,6 +729,7 @@ void main() {
           await s.shot('13-vault-new');
           await s.go('/authenticator/backup');
           await s.shot('14-vault-backup');
+          await s.vaultPages();
           await s.go('/settings');
           await s.shot('15-settings');
           await s.go('/settings/plugins');
