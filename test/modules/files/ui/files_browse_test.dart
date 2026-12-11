@@ -11,11 +11,11 @@ import 'package:mosaic/core/platform/file_launcher.dart';
 import 'package:mosaic/core/platform/file_places.dart';
 import 'package:mosaic/core/platform/storage_access.dart';
 import 'package:mosaic/design/components/settings_rows.dart';
+import 'package:mosaic/design/components/page_header.dart';
 import 'package:mosaic/design/components/pressable.dart';
 import 'package:mosaic/design/components/text_field.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/tokens/layout.dart';
-import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/modules/files/data/directory_lister.dart';
 import 'package:mosaic/modules/files/files_module.dart';
 import 'package:mosaic/modules/files/ui/controllers/files_prefs.dart';
@@ -160,7 +160,7 @@ void main() {
     await settleIo(tester);
     expect(find.byType(FolderPage), findsOneWidget);
     expect(rowNames(tester), ['子文件夹', '2.txt', '10.txt', '周报.md']);
-    expect(find.text('4 项'), findsOneWidget);
+    expect(find.text('· 4 项'), findsOneWidget);
 
     // 点「大小」：从大到小（文件夹仍然在前）
     await tester.tap(find.text('大小'));
@@ -197,21 +197,42 @@ void main() {
     expect(find.text('类型'), findsNothing);
     final name = tester.getSize(find.text('周报.md'));
     expect(name.width, greaterThan(0));
-    // 过滤框比电脑上平时的 260 还宽也行，反正占满按钮左边
-    final filter = tester.getRect(find.byType(AppTextField));
-    final star = tester.getRect(find.bySemanticsLabel('收藏这个文件夹'));
-    expect(star.left - filter.right, lessThanOrEqualTo(AppSpacing.sm + 1));
+    // 窄：按钮在标题那一行，过滤框挪到下面单独一行、占满（右边和按钮对齐）
+    var filter = tester.getRect(find.byType(AppTextField));
+    var star = tester.getRect(find.bySemanticsLabel('收藏这个文件夹'));
+    expect(filter.top, greaterThan(star.bottom));
+    expect(
+      filter.right,
+      moreOrLessEquals(
+        tester.getRect(find.bySemanticsLabel('网格')).right,
+        epsilon: 1,
+      ),
+    );
+    // 打了字再拖宽，过滤框搬到标题那一行，字还在
+    await tester.enterText(find.byType(EditableText), 'zb');
+    await tester.pumpAndSettle();
 
-    // 拖宽：几列都回来，过滤框回到最宽 260
+    // 拖宽：几列都回来，过滤框回到最宽 260、在标题那一行
     tester.view.physicalSize =
         const Size(1280, 900) * tester.view.devicePixelRatio;
     await tester.pumpAndSettle();
+    expect(rowNames(tester), ['周报.md']);
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+      'zb',
+    );
+    await tester.enterText(find.byType(EditableText), '');
+    await tester.pumpAndSettle();
     expect(find.text('修改时间'), findsOneWidget);
     expect(find.text('类型'), findsOneWidget);
+    filter = tester.getRect(find.byType(AppTextField));
+    star = tester.getRect(find.bySemanticsLabel('收藏这个文件夹'));
     expect(
-      tester.getSize(find.byType(AppTextField)).width,
-      FileBrowserSizes.filterWidth,
+      filter.width,
+      moreOrLessEquals(FileBrowserSizes.filterWidth, epsilon: 0.01),
     );
+    expect(filter.center.dy, moreOrLessEquals(star.center.dy, epsilon: 1));
+    expect(filter.right, lessThan(star.left));
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('过滤（可以用拼音）和网格视图', (tester) async {
@@ -233,7 +254,7 @@ void main() {
     expect(find.byType(DesktopFileRow), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('面包屑放得下时靠左、和过滤框对齐；点面包屑换文件夹，过滤框清空（UI-6）', (tester) async {
+  testWidgets('面包屑在标题下面、和标题的字对齐，后面是几项；点面包屑换文件夹，过滤框清空（UI-6）', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.text('文档'));
     await settleIo(tester);
@@ -241,8 +262,22 @@ void main() {
       of: find.byType(Breadcrumbs),
       matching: find.byType(Pressable),
     );
-    final filter = tester.getRect(find.byType(AppTextField));
-    expect(tester.getRect(crumbs.first).left, filter.left);
+    final title = find.descendant(
+      of: find.byType(AppPageHeader),
+      matching: find.text('文档'),
+    );
+    expect(tester.getRect(crumbs.first).left, tester.getRect(title).left);
+    expect(
+      tester.getRect(crumbs.first).top,
+      greaterThan(tester.getRect(title).bottom),
+    );
+    expect(
+      find.descendant(
+        of: find.byType(Breadcrumbs),
+        matching: find.text('· 4 项'),
+      ),
+      findsOneWidget,
+    );
     expect(
       tester.getRect(crumbs.last).right,
       lessThan(tester.getRect(find.byType(Breadcrumbs)).right),

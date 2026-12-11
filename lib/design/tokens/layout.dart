@@ -232,4 +232,8 @@ abstract final class FileBrowserSizes {
 
   /// 文件夹页的过滤框最宽多宽（电脑）
   static const double filterWidth = 260;
+
+  /// 文件夹页的内容区至少这么宽时，过滤框放在标题那一行（标题、过滤框、四个按钮都放得下）；
+  /// 窄了挪到下面单独一行（UI-6）
+  static const double inlineFilterMinWidth = 640;
 }

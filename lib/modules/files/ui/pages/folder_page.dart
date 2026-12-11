@@ -12,6 +12,7 @@ import 'package:mosaic/design/components/empty_state.dart';
 import 'package:mosaic/design/components/page_header.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/app_tokens.dart';
+import 'package:mosaic/design/tokens/controls.dart';
 import 'package:mosaic/design/tokens/layout.dart';
 import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/l10n/l10n.dart';
@@ -83,14 +84,10 @@ class FolderPage extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AppPageHeader(
-                  title: FilePaths.nameOf(path),
-                  subtitle: count == null ? null : l10n.files_itemCount(count),
+                _FolderHeader(
+                  path: path,
+                  count: count == null ? null : l10n.files_itemCount(count),
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Breadcrumbs(path: path),
-                const SizedBox(height: AppSpacing.md),
-                FolderToolbar(path: path),
                 if (!mobile &&
                     mode == FileViewMode.list &&
                     (entries?.isNotEmpty ?? false)) ...[
@@ -103,6 +100,63 @@ class FolderPage extends ConsumerWidget {
           Expanded(child: body),
         ],
       ),
+    );
+  }
+}
+
+/// 文件夹页顶上（UI-6 收拢成两行）：
+/// - 第一行：返回 + 文件夹名，右边（宽的时候）过滤框 + 几个按钮
+/// - 第二行：路径（面包屑）+ 几项，和标题的字对齐
+/// - 窄的时候（手机、电脑窗口拖窄）过滤框挪到下面单独一行、占满
+class _FolderHeader extends StatefulWidget {
+  const _FolderHeader({required this.path, required this.count});
+
+  final String path;
+  final String? count;
+
+  @override
+  State<_FolderHeader> createState() => _FolderHeaderState();
+}
+
+class _FolderHeaderState extends State<_FolderHeader> {
+  /// 宽窄切换时过滤框换了位置，用同一个 key 搬过去：打的字和焦点都不丢
+  final _filterKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final mobile = t.formFactor == FormFactor.mobile;
+    final back = Navigator.of(context).canPop();
+    return LayoutBuilder(
+      builder: (context, box) {
+        final inline =
+            !mobile && box.maxWidth >= FileBrowserSizes.inlineFilterMinWidth;
+        final filter = FolderFilterField(key: _filterKey, path: widget.path);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppPageHeader(
+              title: FilePaths.nameOf(widget.path),
+              actions: [
+                if (inline)
+                  SizedBox(width: FileBrowserSizes.filterWidth, child: filter),
+                FolderActions(path: widget.path),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Padding(
+              // 和 AppPageHeader 的说明一样：有返回按钮时和标题的字对齐
+              padding: EdgeInsets.only(
+                left: back
+                    ? ControlSizes.of(t.formFactor).iconButton + AppSpacing.sm
+                    : 0,
+              ),
+              child: Breadcrumbs(path: widget.path, trailing: widget.count),
+            ),
+            if (!inline) ...[const SizedBox(height: AppSpacing.md), filter],
+          ],
+        );
+      },
     );
   }
 }

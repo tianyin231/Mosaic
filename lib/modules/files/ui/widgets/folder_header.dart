@@ -24,11 +24,15 @@ import 'package:mosaic/modules/files/ui/files_texts.dart';
 import 'package:mosaic/modules/files/ui/widgets/file_actions.dart';
 
 /// 面包屑：当前路径的每一段都能点，点了跳到那一层。手机上从「内部存储」开始。
-/// 放得下时靠左（和下面的过滤框对齐，UI-6）；太长时横着滚动，默认停在最右边（当前文件夹）
+/// 放在标题下面（文件夹页的说明那一行，和标题的字对齐），后面跟着 [trailing]（几项）。
+/// 放得下时靠左（UI-6）；太长时横着滚动，默认停在最右边（当前文件夹）
 class Breadcrumbs extends ConsumerWidget {
-  const Breadcrumbs({super.key, required this.path});
+  const Breadcrumbs({super.key, required this.path, this.trailing});
 
   final String path;
+
+  /// 跟在最后一段后面的说明（几项）
+  final String? trailing;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -66,9 +70,12 @@ class Breadcrumbs extends ConsumerWidget {
                   pressScale: null,
                   semanticLabel: crumbs[i].path,
                   builder: (context, states) => Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xs,
-                      vertical: AppSpacing.xxs,
+                    // 第一段左边不留，和上面标题的字对齐
+                    padding: EdgeInsets.fromLTRB(
+                      i == 0 ? 0 : AppSpacing.xs,
+                      AppSpacing.xxs,
+                      AppSpacing.xs,
+                      AppSpacing.xxs,
                     ),
                     child: Text(
                       crumbs[i].isBase
@@ -86,6 +93,12 @@ class Breadcrumbs extends ConsumerWidget {
                   ),
                 ),
               ],
+              if (trailing != null)
+                Text(
+                  '· $trailing',
+                  maxLines: 1,
+                  style: t.text.callout.copyWith(color: t.colors.textSecondary),
+                ),
             ],
           ),
         ),
@@ -94,17 +107,18 @@ class Breadcrumbs extends ConsumerWidget {
   }
 }
 
-/// 文件夹页的工具条：过滤框、收藏、刷新、列表 / 网格、排序。
-class FolderToolbar extends ConsumerStatefulWidget {
-  const FolderToolbar({super.key, required this.path});
+/// 文件夹页的过滤框（按名字过滤这一层，可以用拼音）。
+/// 宽的时候在标题那一行（最宽 260），窄的时候单独一行占满（UI-6）
+class FolderFilterField extends ConsumerStatefulWidget {
+  const FolderFilterField({super.key, required this.path});
 
   final String path;
 
   @override
-  ConsumerState<FolderToolbar> createState() => _FolderToolbarState();
+  ConsumerState<FolderFilterField> createState() => _FolderFilterFieldState();
 }
 
-class _FolderToolbarState extends ConsumerState<FolderToolbar> {
+class _FolderFilterFieldState extends ConsumerState<FolderFilterField> {
   final _filter = TextEditingController();
 
   @override
@@ -114,88 +128,76 @@ class _FolderToolbarState extends ConsumerState<FolderToolbar> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AppTextField(
+    controller: _filter,
+    placeholder: context.l10n.files_filterPlaceholder,
+    icon: AppIcons.funnel,
+    clearable: true,
+    onChanged: ref.read(folderFilterProvider(widget.path).notifier).set,
+  );
+}
+
+/// 文件夹页标题右边的按钮：收藏、刷新（电脑）、列表 / 网格、排序（手机和网格）
+class FolderActions extends ConsumerWidget {
+  const FolderActions({super.key, required this.path});
+
+  final String path;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
     final l10n = context.l10n;
     final mobile = t.formFactor == FormFactor.mobile;
-    final path = widget.path;
     final favorite = ref.watch(
       filesPrefsProvider.select((p) => p.isFavorite(path)),
     );
     final mode = ref.watch(filesPrefsProvider.select((p) => p.viewMode));
-    final field = AppTextField(
-      controller: _filter,
-      placeholder: l10n.files_filterPlaceholder,
-      icon: AppIcons.funnel,
-      clearable: true,
-      onChanged: ref.read(folderFilterProvider(path).notifier).set,
-    );
-    return LayoutBuilder(
-      builder: (context, box) {
-        // 手机上、电脑窗口拖窄时过滤框占满按钮左边；宽的时候最宽 260、靠左。
-        // 两种排法里过滤框都是第一个、外面套的也一样，换的时候输入框不会重建（不丢焦点）
-        final full = mobile || box.maxWidth < AppLayout.compactContentWidth;
-        return Row(
-          children: [
-            Flexible(
-              flex: full ? 1 : 0,
-              fit: FlexFit.tight,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: full
-                      ? double.infinity
-                      : FileBrowserSizes.filterWidth,
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppIconButton(
+          icon: AppIcons.star,
+          selectedIcon: AppIcons.starFill,
+          selected: favorite,
+          tooltip: favorite
+              ? l10n.files_removeFavorite
+              : l10n.files_addFavorite,
+          onPressed: () =>
+              unawaited(toggleFavoriteWithToast(context, ref, path)),
+        ),
+        if (!mobile)
+          AppIconButton(
+            icon: AppIcons.arrowClockwise,
+            tooltip: l10n.files_refresh,
+            onPressed: () => ref.invalidate(directoryProvider(path)),
+          ),
+        AppIconButton(
+          icon: mode == FileViewMode.list
+              ? AppIcons.squaresFour
+              : AppIcons.rows,
+          tooltip: mode == FileViewMode.list
+              ? l10n.files_viewGrid
+              : l10n.files_viewList,
+          onPressed: () => unawaited(
+            ref
+                .read(filesPrefsProvider.notifier)
+                .setViewMode(
+                  mode == FileViewMode.list
+                      ? FileViewMode.grid
+                      : FileViewMode.list,
                 ),
-                child: field,
-              ),
+          ),
+        ),
+        // 电脑的列表有表头可以点；网格和手机上用菜单排序
+        if (mobile || mode == FileViewMode.grid)
+          Builder(
+            builder: (context) => AppIconButton(
+              icon: AppIcons.sortAscending,
+              tooltip: l10n.files_sort,
+              onPressed: () => unawaited(showSortMenu(context, ref)),
             ),
-            if (!full) const Spacer(),
-            const SizedBox(width: AppSpacing.sm),
-            AppIconButton(
-              icon: AppIcons.star,
-              selectedIcon: AppIcons.starFill,
-              selected: favorite,
-              tooltip: favorite
-                  ? l10n.files_removeFavorite
-                  : l10n.files_addFavorite,
-              onPressed: () =>
-                  unawaited(toggleFavoriteWithToast(context, ref, path)),
-            ),
-            if (!mobile)
-              AppIconButton(
-                icon: AppIcons.arrowClockwise,
-                tooltip: l10n.files_refresh,
-                onPressed: () => ref.invalidate(directoryProvider(path)),
-              ),
-            AppIconButton(
-              icon: mode == FileViewMode.list
-                  ? AppIcons.squaresFour
-                  : AppIcons.rows,
-              tooltip: mode == FileViewMode.list
-                  ? l10n.files_viewGrid
-                  : l10n.files_viewList,
-              onPressed: () => unawaited(
-                ref
-                    .read(filesPrefsProvider.notifier)
-                    .setViewMode(
-                      mode == FileViewMode.list
-                          ? FileViewMode.grid
-                          : FileViewMode.list,
-                    ),
-              ),
-            ),
-            // 电脑的列表有表头可以点；网格和手机上用菜单排序
-            if (mobile || mode == FileViewMode.grid)
-              Builder(
-                builder: (context) => AppIconButton(
-                  icon: AppIcons.sortAscending,
-                  tooltip: l10n.files_sort,
-                  onPressed: () => unawaited(showSortMenu(context, ref)),
-                ),
-              ),
-          ],
-        );
-      },
+          ),
+      ],
     );
   }
 }
