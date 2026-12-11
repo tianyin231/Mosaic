@@ -26,6 +26,7 @@ import 'package:mosaic/design/tokens/motion.dart';
 import 'package:mosaic/modules/music/ui/controllers/browse_providers.dart';
 import 'package:mosaic/modules/music/ui/pages/now_playing_page.dart';
 import 'package:mosaic/modules/music/ui/pages/now_playing_route.dart';
+import 'package:mosaic/design/components/slider.dart';
 import 'package:mosaic/modules/music/ui/widgets/track_cover.dart';
 import 'package:mosaic/modules/music/ui/widgets/queue_view.dart';
 import 'package:mosaic/modules/settings/settings_module.dart';
@@ -134,6 +135,16 @@ void main() {
     await tester.tap(inBar('c'));
     await tester.pumpAndSettle();
     expect(find.byType(NowPlayingPage), findsOneWidget);
+    // 进度条和音量条一样长、左右对齐（UI-5）
+    final sliders = find.descendant(
+      of: find.byType(NowPlayingPage),
+      matching: find.byType(AppSlider),
+    );
+    expect(sliders, findsNWidgets(2));
+    final progress = tester.getRect(sliders.at(0));
+    final volume = tester.getRect(sliders.at(1));
+    expect(volume.left, closeTo(progress.left, 0.5));
+    expect(volume.right, closeTo(progress.right, 0.5));
     // 设置里的「用封面颜色做背景」默认开（测试里的封面不是真图片，取不出颜色，用深灰底）
     await tester.tap(
       find.descendant(
@@ -423,6 +434,15 @@ void main() {
       await tester.pumpAndSettle();
       final queue = find.byType(QueueView);
       expect(queue, findsOneWidget);
+      // 「正在播放」那一行和下面能拖的几行，封面对齐（UI-5）
+      final covers = find.descendant(
+        of: queue,
+        matching: find.byType(TrackCover),
+      );
+      expect(covers, findsNWidgets(3));
+      expect({
+        for (var i = 0; i < 3; i++) tester.getTopLeft(covers.at(i)).dx,
+      }, hasLength(1));
       // 面板在右边，侧栏还在
       expect(tester.getTopLeft(queue).dx, greaterThan(800));
       expect(find.byType(Sidebar), findsOneWidget);

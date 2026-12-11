@@ -103,7 +103,14 @@ class _BrowseHeaderState extends ConsumerState<BrowseHeader> {
           Expanded(
             child: AppTextField(
               controller: _search,
-              placeholder: l10n.music_searchPlaceholder,
+              // 各视图搜的东西不一样，提示也照实写（UI-5）
+              placeholder: switch (view) {
+                MusicView.albums => l10n.music_searchAlbumsPlaceholder,
+                MusicView.artists => l10n.music_searchArtistsPlaceholder,
+                MusicView.playlists => l10n.music_searchPlaylistsPlaceholder,
+                MusicView.songs ||
+                MusicView.folders => l10n.music_searchPlaceholder,
+              },
               icon: AppIcons.magnifyingGlass,
               clearable: true,
               onChanged: ref.read(musicQueryProvider.notifier).set,

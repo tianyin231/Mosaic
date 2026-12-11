@@ -107,11 +107,13 @@ class DesktopSongRow extends ConsumerWidget {
     required this.data,
     required this.number,
     required this.showAlbum,
+    this.showArtist = true,
   });
 
   final SongRowData data;
   final int? number;
   final bool showAlbum;
+  final bool showArtist;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -121,6 +123,11 @@ class DesktopSongRow extends ConsumerWidget {
     final r = data.track.row;
     final secondary = t.text.callout.copyWith(color: c.textSecondary);
     final artist = r.artist ?? l10n.music_unknownArtist;
+    // 窄的时候写在歌名下面的那一行
+    final details = [
+      if (showArtist) artist,
+      if (showAlbum) r.album ?? l10n.music_unknownAlbum,
+    ].join(' · ');
     final title = Text(
       r.title,
       maxLines: 1,
@@ -195,32 +202,33 @@ class DesktopSongRow extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               title,
-                              Text(
-                                showAlbum
-                                    ? '$artist · ${r.album ?? l10n.music_unknownAlbum}'
-                                    : artist,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: t.text.caption.copyWith(
-                                  fontWeight: FontWeight.w400,
-                                  color: c.textSecondary,
+                              if (details.isNotEmpty)
+                                Text(
+                                  details,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: t.text.caption.copyWith(
+                                    fontWeight: FontWeight.w400,
+                                    color: c.textSecondary,
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                         )
                       else ...[
                         Expanded(flex: SongColumns.title, child: title),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          flex: SongColumns.artist,
-                          child: Text(
-                            artist,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: secondary,
+                        if (showArtist) ...[
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            flex: SongColumns.artist,
+                            child: Text(
+                              artist,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: secondary,
+                            ),
                           ),
-                        ),
+                        ],
                       ],
                       if (showAlbum && !compact) ...[
                         const SizedBox(width: AppSpacing.md),
@@ -286,11 +294,13 @@ class MobileSongRow extends ConsumerWidget {
     super.key,
     required this.data,
     required this.showAlbum,
+    this.showArtist = true,
     this.longPressMenu = true,
   });
 
   final SongRowData data;
   final bool showAlbum;
+  final bool showArtist;
 
   /// 长按弹菜单。歌单页里长按是拖动排序，菜单只能点「⋯」
   final bool longPressMenu;
@@ -303,11 +313,13 @@ class MobileSongRow extends ConsumerWidget {
     final liked = ref.watch(
       favoriteKeysProvider.select((s) => s.contains(r.trackKey)),
     );
+    final details = [
+      if (showArtist) artist,
+      if (showAlbum) r.album ?? l10n.music_unknownAlbum,
+    ].join(' · ');
     return AppListTile(
       title: r.title,
-      subtitle: showAlbum
-          ? '$artist · ${r.album ?? l10n.music_unknownAlbum}'
-          : artist,
+      subtitle: details.isEmpty ? null : details,
       selected: data.current,
       leading: TrackCover(
         file: r.coverFile == null ? null : data.library.coverFile(r.coverFile!),

@@ -11,6 +11,7 @@ import 'package:mosaic/design/tokens/motion.dart';
 import 'package:mosaic/core/utils/pinyin.dart';
 import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/music/data/library_index.dart';
+import 'package:mosaic/modules/music/domain/library_files.dart';
 import 'package:mosaic/modules/music/ui/controllers/browse_providers.dart';
 import 'package:mosaic/modules/music/ui/controllers/music_providers.dart';
 import 'package:mosaic/modules/music/ui/controllers/playlist_providers.dart';
@@ -109,11 +110,15 @@ class MusicBrowsePage extends ConsumerWidget {
         [
           SliverList.list(
             children: [
+              // 标题是文件夹名，整条路径放在几首后面（以前整条路径当标题，又长又难认，UI-5）
               for (final f in folders)
                 AppListTile(
                   icon: AppIcons.folderSimple,
-                  title: f,
-                  subtitle: l10n.music_metaSongs(index.countUnder(f)),
+                  title: fileNameOf(f),
+                  subtitle: [
+                    l10n.music_metaSongs(index.countUnder(f)),
+                    f,
+                  ].join(' · '),
                   trailing: const Icon(AppIcons.caretRight),
                   onTap: () => openMusicPage(context, folderLocation(f)),
                 ),

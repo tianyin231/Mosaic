@@ -163,6 +163,8 @@ class QueueView extends ConsumerWidget {
                 library: library,
                 trailing: LevelMeter(playing: state.playing),
                 selected: true,
+                // 下面「接下来」每行前面有拖动手柄：空出一样宽，封面和歌名对齐（UI-5）
+                indent: upcoming.isNotEmpty,
               ),
             ],
             heading(
@@ -227,7 +229,11 @@ class _QueueRow extends StatelessWidget {
     this.onTap,
     this.dragIndex,
     this.selected = false,
+    this.indent = false,
   });
+
+  /// 拖动手柄那一列多宽
+  static const double handleWidth = AppIconSizes.list + AppSpacing.xs * 2;
 
   final QueueEntry<TrackRow> entry;
   final MusicLibrary library;
@@ -237,6 +243,9 @@ class _QueueRow extends StatelessWidget {
   /// 能拖动时是它在「接下来」里的位置
   final int? dragIndex;
   final bool selected;
+
+  /// 不能拖、但前面空出手柄那一列（和能拖的行对齐）
+  final bool indent;
 
   @override
   Widget build(BuildContext context) {
@@ -256,14 +265,22 @@ class _QueueRow extends StatelessWidget {
       onTap: onTap,
     );
     final index = dragIndex;
-    if (index == null) return tile;
+    if (index == null) {
+      if (!indent) return tile;
+      return Row(
+        children: [
+          const SizedBox(width: handleWidth),
+          Expanded(child: tile),
+        ],
+      );
+    }
     // 电脑上按住手柄拖；手机上长按整行拖（手柄也能直接拖）
     final handle = ReorderableDragStartListener(
       index: index,
       child: Semantics(
         label: l10n.music_dragToReorder,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+        child: SizedBox(
+          width: handleWidth,
           child: Icon(
             AppIcons.dotsSixVertical,
             size: AppIconSizes.list,

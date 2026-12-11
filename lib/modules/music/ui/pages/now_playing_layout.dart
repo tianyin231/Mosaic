@@ -223,7 +223,11 @@ class _Controls extends StatelessWidget {
             playSize: NowPlayingSizes.playButton,
           ),
           const SizedBox(height: AppSpacing.lg),
-          VolumeControl(player: player, volume: state.volume, width: null),
+          VolumeControl(
+            player: player,
+            volume: state.volume,
+            alignWithProgress: true,
+          ),
         ],
       ),
     );

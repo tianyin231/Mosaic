@@ -28,11 +28,12 @@ class SongListSliver extends ConsumerWidget {
     this.trackNumbers = false,
     this.sortable = false,
     this.showAlbum = true,
+    this.showArtist = true,
   });
 
   final List<LibraryTrack> tracks;
 
-  /// 第一列显示曲号（专辑页），否则显示序号
+  /// 第一列显示曲号（专辑页），否则显示序号。有的歌没有曲号时整张都用序号（UI-5）
   final bool trackNumbers;
 
   /// 表头可以点着排序（歌曲视图）
@@ -41,8 +42,13 @@ class SongListSliver extends ConsumerWidget {
   /// 显示专辑那一列 / 副标题里的专辑（专辑页里不用）
   final bool showAlbum;
 
+  /// 显示艺人那一列 / 副标题里的艺人（专辑页里每首都是专辑艺人时不用，UI-5）
+  final bool showArtist;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ownNumbers =
+        trackNumbers && tracks.every((t) => t.row.trackNo != null);
     final t = context.tokens;
     final mobile = t.formFactor == FormFactor.mobile;
     final library = ref.watch(musicLibraryProvider);
@@ -69,11 +75,16 @@ class SongListSliver extends ConsumerWidget {
               playing: state.playing,
             );
             return mobile
-                ? MobileSongRow(data: data, showAlbum: showAlbum)
+                ? MobileSongRow(
+                    data: data,
+                    showAlbum: showAlbum,
+                    showArtist: showArtist,
+                  )
                 : DesktopSongRow(
                     data: data,
-                    number: trackNumbers ? tracks[i].row.trackNo : i + 1,
+                    number: ownNumbers ? tracks[i].row.trackNo : i + 1,
                     showAlbum: showAlbum,
+                    showArtist: showArtist,
                   );
           },
         );
@@ -83,7 +94,11 @@ class SongListSliver extends ConsumerWidget {
     return SliverMainAxisGroup(
       slivers: [
         SliverToBoxAdapter(
-          child: SongTableHeader(sortable: sortable, showAlbum: showAlbum),
+          child: SongTableHeader(
+            sortable: sortable,
+            showAlbum: showAlbum,
+            showArtist: showArtist,
+          ),
         ),
         list,
       ],
@@ -97,11 +112,13 @@ class SongTableHeader extends ConsumerWidget {
     super.key,
     required this.sortable,
     required this.showAlbum,
+    this.showArtist = true,
     this.handle = false,
   });
 
   final bool sortable;
   final bool showAlbum;
+  final bool showArtist;
 
   /// 每行前面有拖动手柄（歌单页），表头也空出这一列
   final bool handle;
@@ -191,7 +208,7 @@ class SongTableHeader extends ConsumerWidget {
             flex: SongColumns.title,
             child: col(l10n.music_sortTitle, SongSort.title),
           ),
-          if (!compact) ...[
+          if (showArtist && !compact) ...[
             const SizedBox(width: AppSpacing.md),
             Expanded(
               flex: SongColumns.artist,

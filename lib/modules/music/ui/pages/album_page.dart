@@ -39,6 +39,8 @@ class AlbumPage extends ConsumerWidget {
       );
     }
     final discs = album.discCount > 1;
+    // 每首都是专辑艺人时不用每行再写一遍（合辑、有「feat.」的才写，UI-5）
+    final showArtist = album.tracks.any((t) => t.row.artist != album.artist);
     return MusicPageFrame(
       header: _AlbumHeader(album: album),
       slivers: [
@@ -47,6 +49,7 @@ class AlbumPage extends ConsumerWidget {
             tracks: album.tracks,
             trackNumbers: true,
             showAlbum: false,
+            showArtist: showArtist,
           )
         else
           for (final disc in {for (final t in album.tracks) t.row.discNo ?? 1})
@@ -60,6 +63,7 @@ class AlbumPage extends ConsumerWidget {
                   ],
                   trackNumbers: true,
                   showAlbum: false,
+                  showArtist: showArtist,
                 ),
               ],
             ),

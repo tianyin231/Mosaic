@@ -128,6 +128,24 @@ void main() {
     expect(find.text('2 首 · 8 分钟'), findsOneWidget);
     expect(find.text('晚风停靠'), findsOneWidget);
     expect(find.text('c'), findsNothing);
+    // 两首都是专辑艺人：表格里不再每行写一遍；都没有曲号时按顺序写 1、2（UI-5）
+    expect(
+      find.descendant(
+        of: find.byType(SongTableHeader),
+        matching: find.text('艺人'),
+      ),
+      findsNothing,
+    );
+    expect(find.text('林间信号'), findsOneWidget); // 只有头部那个
+    for (final n in ['1', '2']) {
+      expect(
+        find.descendant(
+          of: find.byType(DesktopSongRow),
+          matching: find.text(n),
+        ),
+        findsOneWidget,
+      );
+    }
 
     // 头部的艺人名可以点（表格里的艺人列也有这几个字）
     await tester.tap(find.text('林间信号').first);
@@ -209,6 +227,21 @@ void main() {
     expect(find.text('未知专辑'), findsNothing);
   });
 
+  testWidgets('搜索框的提示照各视图能搜的东西写（UI-5）', (tester) async {
+    final c = await pumpMusic(tester);
+    await addLibrary(tester);
+    for (final (path, hint) in const [
+      ('/music/songs', '搜索歌曲、艺人、专辑'),
+      ('/music/albums', '搜索专辑、艺人'),
+      ('/music/artists', '搜索艺人'),
+      ('/music/playlists', '搜索歌单'),
+    ]) {
+      c.read(routerProvider).go(path);
+      await settleIo(tester);
+      expect(find.text(hint), findsOneWidget, reason: path);
+    }
+  });
+
   testWidgets(
     '系统字体调大：专辑、艺人格子放得下名字，不溢出（UI-1）',
     (tester) async {
@@ -234,10 +267,11 @@ void main() {
     await addLibrary(tester);
     c.read(routerProvider).go('/music/folders');
     await settleIo(tester);
-    expect(find.text(music.path), findsOneWidget);
-    expect(find.text('3 首'), findsOneWidget);
+    // 标题是文件夹名，路径写在几首后面（UI-5）
+    expect(find.text('3 首 · ${music.path}'), findsOneWidget);
+    expect(find.text(music.path), findsNothing);
 
-    await tester.tap(find.text(music.path));
+    await tester.tap(find.text('3 首 · ${music.path}'));
     await settleIo(tester);
     expect(find.text('音乐'), findsWidgets); // 标题是文件夹名
     expect(find.text('专辑'), findsWidgets); // 子文件夹

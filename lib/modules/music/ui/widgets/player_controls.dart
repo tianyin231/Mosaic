@@ -211,6 +211,7 @@ class VolumeControl extends StatelessWidget {
     required this.player,
     required this.volume,
     this.width = PlayerBarSizes.volumeWidth,
+    this.alignWithProgress = false,
   });
 
   final MusicPlayer player;
@@ -218,6 +219,9 @@ class VolumeControl extends StatelessWidget {
 
   /// 滑块的宽度；null 时铺满
   final double? width;
+
+  /// 放在 [ProgressBar] 下面（正在播放页）：滑块和进度条左右对齐，喇叭在左边时间那一格里（UI-5）
+  final bool alignWithProgress;
 
   @override
   Widget build(BuildContext context) {
@@ -230,14 +234,28 @@ class VolumeControl extends StatelessWidget {
       onChanged: (v) => unawaited(player.setVolume(v, save: false)),
       onChangeEnd: (v) => unawaited(player.setVolume(v)),
     );
+    final icon = Icon(
+      volume == 0 ? AppIcons.speakerX : AppIcons.speakerHigh,
+      size: AppIconSizes.list,
+      color: t.colors.textSecondary,
+    );
+    if (alignWithProgress) {
+      return Row(
+        children: [
+          SizedBox(
+            width: PlayerBarSizes.timeWidth,
+            child: Align(alignment: Alignment.centerRight, child: icon),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(child: slider),
+          const SizedBox(width: AppSpacing.sm + PlayerBarSizes.timeWidth),
+        ],
+      );
+    }
     return Row(
       mainAxisSize: width == null ? MainAxisSize.max : MainAxisSize.min,
       children: [
-        Icon(
-          volume == 0 ? AppIcons.speakerX : AppIcons.speakerHigh,
-          size: AppIconSizes.list,
-          color: t.colors.textSecondary,
-        ),
+        icon,
         const SizedBox(width: AppSpacing.sm),
         if (width == null)
           Expanded(child: slider)
