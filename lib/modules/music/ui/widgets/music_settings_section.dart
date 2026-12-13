@@ -63,8 +63,9 @@ class MusicSettingsSection extends ConsumerWidget {
               },
             ),
           ),
+        // 名字和按钮不写同一句话（UI-8）
         SettingsRow(
-          label: l10n.music_rescan,
+          label: l10n.music_settingsLibrary,
           description: lastScan,
           trailing: AppButton(
             label: l10n.music_rescan,

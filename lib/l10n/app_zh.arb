@@ -671,6 +671,7 @@
   "music_folderRemoved": "已移除（文件没有删除）",
   "music_rescan": "重新扫描",
   "music_rescanStarted": "正在重新扫描",
+  "music_settingsLibrary": "曲库",
   "music_lastScan": "上次扫描：{time} · {count} 首",
   "@music_lastScan": {
     "placeholders": {
@@ -1077,6 +1078,9 @@
   },
   "files_recentEmpty": "还没有看过的文件。在文件夹里点开一个文件，它就会出现在这里",
   "files_clearRecent": "清空最近",
+  "files_settingsRecent": "最近打开的文件",
+  "files_settingsRecentHint": "首页和「最近」里列出的文件",
+  "files_settingsClear": "清空",
   "files_removeRecent": "从最近中移除",
   "files_fileMissing": "找不到这个文件了，已经从最近中移除",
   "files_missingShort": "找不到文件",

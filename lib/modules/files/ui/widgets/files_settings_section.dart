@@ -37,10 +37,12 @@ class FilesSettingsSection extends ConsumerWidget {
             onChanged: (v) => unawaited(ctl.setShowHidden(v)),
           ),
         ),
+        // 名字和按钮不写同一句话（UI-8）
         SettingsRow(
-          label: l10n.files_clearRecent,
+          label: l10n.files_settingsRecent,
+          description: l10n.files_settingsRecentHint,
           trailing: AppButton(
-            label: l10n.files_clearRecent,
+            label: l10n.files_settingsClear,
             icon: AppIcons.trash,
             onPressed: prefs.recent.isEmpty
                 ? null
