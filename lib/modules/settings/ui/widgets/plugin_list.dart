@@ -14,7 +14,7 @@ import 'package:mosaic/modules/settings/ui/widgets/plugin_row.dart';
 
 /// 可以开关、拖动排序的插件列表。
 ///
-/// - 电脑：按住左边的把手拖动；手机：长按整行也能拖
+/// - 电脑：按住左边的把手拖动；手机：长按整行拖（没有把手，省出地方给说明，UI-8）
 /// - 读屏：每行有「上移」「下移」两个操作
 /// - 核心插件（不能关的）没有开关
 class PluginList extends StatelessWidget {
@@ -75,6 +75,7 @@ class PluginList extends StatelessWidget {
     final module = plugins[index];
     final last = index == plugins.length - 1;
     final hit = AppLayout.minHitTarget(t.formFactor);
+    final mobile = t.formFactor == FormFactor.mobile;
 
     Widget row = PluginRow(
       module: module,
@@ -87,22 +88,24 @@ class PluginList extends StatelessWidget {
           CustomSemanticsAction(label: l10n.settings_moveDown): () =>
               _move(index, index + 1),
       },
-      leading: ExcludeSemantics(
-        child: ReorderableDragStartListener(
-          index: index,
-          child: MouseRegion(
-            cursor: SystemMouseCursors.grab,
-            child: SizedBox.square(
-              dimension: hit,
-              child: Icon(
-                AppIcons.dotsSixVertical,
-                size: AppIconSizes.list,
-                color: t.colors.textTertiary,
+      leading: mobile
+          ? null
+          : ExcludeSemantics(
+              child: ReorderableDragStartListener(
+                index: index,
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.grab,
+                  child: SizedBox.square(
+                    dimension: hit,
+                    child: Icon(
+                      AppIcons.dotsSixVertical,
+                      size: AppIconSizes.list,
+                      color: t.colors.textTertiary,
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-      ),
       trailing: module.canDisable
           ? AppSwitch(
               value: isEnabled(module.id),
@@ -111,7 +114,7 @@ class PluginList extends StatelessWidget {
             )
           : null,
     );
-    if (t.formFactor == FormFactor.mobile) {
+    if (mobile) {
       row = ReorderableDelayedDragStartListener(index: index, child: row);
     }
     return Column(

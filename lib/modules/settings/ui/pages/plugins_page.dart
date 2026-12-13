@@ -8,9 +8,11 @@ import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/core/module/module_layout.dart';
 import 'package:mosaic/core/module/module_registry.dart';
 import 'package:mosaic/core/module/plugin_manager.dart';
+import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/design/components/button.dart';
 import 'package:mosaic/design/components/settings_rows.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
+import 'package:mosaic/design/theme/app_tokens.dart';
 import 'package:mosaic/l10n/l10n.dart';
 import 'package:mosaic/modules/settings/data/plugin_picker.dart';
 import 'package:mosaic/modules/settings/ui/plugin_actions.dart';
@@ -54,7 +56,10 @@ class PluginsPage extends ConsumerWidget {
 
     return SettingsSubPage(
       title: l10n.settings_plugins,
-      subtitle: l10n.settings_pluginsHint,
+      // 手机上没有拖动把手（长按整行拖），说一声
+      subtitle: context.tokens.formFactor == FormFactor.mobile
+          ? l10n.settings_pluginsHintMobile
+          : l10n.settings_pluginsHint,
       actions: [
         AppButton(
           label: l10n.settings_pluginImportZip,

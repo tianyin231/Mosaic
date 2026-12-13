@@ -40,6 +40,8 @@ class _ScriptModule extends FakeModule {
 }
 
 void main() {
+  final desktop = TargetPlatformVariant.only(TargetPlatform.windows);
+
   List<FakeModule> fakes() => [
     FakeModule('base', canDisable: false),
     FakeModule('music'),
@@ -190,7 +192,7 @@ void main() {
       expect(store.get('shell.moduleOrder'), expected);
       // 拖把手不会打开详情
       expect(find.byType(PluginDetailPage), findsNothing);
-    });
+    }, variant: desktop);
 
     testWidgets('有隐藏的插件时也能拖动排序，隐藏的留在原来的位置', (tester) async {
       final c = await pump(
@@ -209,7 +211,38 @@ void main() {
         'settings',
       ]);
       expect(c.read(moduleLayoutProvider).hidden, {'music'});
-    });
+    }, variant: desktop);
+
+    testWidgets(
+      '「›」都在最右边一列，几组之间对齐；开关、按钮在它左边（UI-8）',
+      (tester) async {
+        await pump(
+          tester,
+          store: MemoryKeyValueStore({
+            'shell.hiddenModules': ['files'],
+          }),
+        );
+        final carets = inPage(find.byIcon(AppIcons.caretRight));
+        // 能排序的 base、music，核心的首页、设置，隐藏的 files
+        expect(carets, findsNWidgets(5));
+        final xs = {
+          for (var i = 0; i < 5; i++) tester.getCenter(carets.at(i)).dx,
+        };
+        expect(xs, hasLength(1));
+        final toggle = inList(find.byType(AppSwitch));
+        expect(tester.getTopRight(toggle).dx, lessThan(xs.single));
+        final restore = inPage(find.text('恢复'));
+        expect(tester.getTopRight(restore).dx, lessThan(xs.single));
+        // 点「›」打开详情
+        await tester.tap(carets.first);
+        await tester.pumpAndSettle();
+        expect(find.byType(PluginDetailPage), findsOneWidget);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.windows,
+      }),
+    );
 
     testWidgets('读屏可以用「上移」「下移」排序', (tester) async {
       final handle = tester.ensureSemantics();
@@ -233,6 +266,9 @@ void main() {
 
     testWidgets('手机：长按整行拖动，点一下打开详情', (tester) async {
       final c = await pump(tester, size: const Size(390, 1400));
+      // 手机上没有把手（UI-8），上面的说明告诉用户长按拖
+      expect(inList(find.byIcon(AppIcons.dotsSixVertical)), findsNothing);
+      expect(find.textContaining('按住一行拖动排序'), findsOneWidget);
       final rows = inList(find.textContaining('假模块'));
       final start = tester.getCenter(rows.at(2));
       final target = tester.getCenter(rows.at(0)) - const Offset(0, 30);

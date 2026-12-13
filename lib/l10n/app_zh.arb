@@ -1782,6 +1782,7 @@
     }
   },
   "settings_pluginsHint": "开关和排序会马上反映到导航里；点一个插件看它提供什么",
+  "settings_pluginsHintMobile": "按住一行拖动排序，开关和排序马上反映到导航里；点一个插件看它提供什么",
   "settings_pluginsCore": "核心插件",
   "@settings_pluginsCore": {
     "description": "插件管理页的分组：首页、设置，位置固定、不能关"
