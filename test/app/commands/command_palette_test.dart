@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,11 +6,15 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/app/app.dart';
 import 'package:mosaic/app/commands/command_palette.dart';
+import 'package:mosaic/app/router.dart';
 import 'package:mosaic/app/shell/toolbar_search.dart';
 import 'package:mosaic/core/module/app_module.dart';
 import 'package:mosaic/core/platform/shortcuts.dart';
+import 'package:mosaic/design/components/key_hint.dart';
+import 'package:mosaic/design/components/pressable.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
 import 'package:mosaic/design/theme/appearance.dart';
+import 'package:mosaic/design/tokens/spacing.dart';
 import 'package:mosaic/modules/home/home_module.dart';
 import 'package:mosaic/modules/home/ui/pages/home_page.dart';
 import 'package:mosaic/modules/settings/settings_module.dart';
@@ -384,6 +389,158 @@ void main() {
       await tester.tap(find.bySemanticsLabel('复制密码').last);
       await tester.pumpAndSettle();
       expect(ran, ['密码 GitLab']);
+    });
+  });
+  group('样子（UI-8）', () {
+    final desktop = TargetPlatformVariant.only(TargetPlatform.windows);
+
+    /// 面板里现在选中（亮着）的行
+    List<String?> selectedRows(WidgetTester tester) => [
+      for (final p in tester.widgetList<Pressable>(
+        find.descendant(
+          of: find.byType(CommandPalette),
+          matching: find.byType(Pressable),
+        ),
+      ))
+        if (p.selected ?? false) p.semanticLabel,
+    ];
+
+    Future<void> pumpWithResults(WidgetTester tester, {Size? size}) => pumpApp(
+      tester,
+      size: size ?? const Size(1280, 800),
+      extra: [
+        FakeModule(
+          'files',
+          searchFor: (q) async => [
+            SearchResult(
+              title: 'GitHub',
+              subtitle: 'me@example.com',
+              icon: AppIcons.key,
+              open: (_) {},
+            ),
+          ],
+        ),
+      ],
+    );
+
+    testWidgets('电脑：快捷键是靠右的小方块；一打开就选中第一行', (tester) async {
+      await pumpApp(tester);
+      await pressCtrl(tester, LogicalKeyboardKey.keyK);
+      final hint = find.ancestor(
+        of: find.text('Ctrl ,'),
+        matching: find.byType(KeyHint),
+      );
+      expect(hint, findsOneWidget);
+      final row = find
+          .ancestor(of: hint, matching: find.byType(Pressable))
+          .first;
+      // 行的右边只隔着行的内边距
+      expect(
+        tester.getTopRight(row).dx - tester.getTopRight(hint).dx,
+        AppSpacing.sm,
+      );
+      expect(selectedRows(tester), ['打开首页']);
+    }, variant: desktop);
+
+    testWidgets('灰字紧跟在标题后面，不是从行中间开始', (tester) async {
+      await pumpWithResults(tester);
+      await pressCtrl(tester, LogicalKeyboardKey.keyK);
+      await type(tester, 'git');
+      final title = find.descendant(
+        of: find.byType(CommandPalette),
+        matching: find.text('GitHub'),
+      );
+      final subtitle = find.text('me@example.com');
+      // 按字实际多宽量（文字框可能被撑得比字宽）
+      final titleWidth = tester
+          .renderObject<RenderParagraph>(
+            find.descendant(of: title, matching: find.byType(RichText)),
+          )
+          .getMaxIntrinsicWidth(double.infinity);
+      expect(
+        tester.getTopLeft(subtitle).dx - tester.getTopLeft(title).dx,
+        closeTo(titleWidth + AppSpacing.sm, 1),
+      );
+      // 字的底线对齐（标题、灰字字号不一样）
+      expect(
+        tester.getBottomLeft(subtitle).dy,
+        closeTo(tester.getBottomLeft(title).dy, 3),
+      );
+    }, variant: desktop);
+
+    testWidgets('标题短时灰字用完后面的地方；都长时灰字至少留 45%', (tester) async {
+      const longTitle = '一个名字特别特别长的条目一直写到这一行放不下为止还要再长一点点';
+      // 测试字体里每个字一样宽（字号那么宽）：14 个字比这一块的 45% 宽、比剩下的窄
+      const subtitle = 'me@example.com';
+      const longSubtitle = 'someone.with.a.long.address@example.com';
+      await pumpApp(
+        tester,
+        size: const Size(390, 844),
+        extra: [
+          FakeModule(
+            'files',
+            searchFor: (q) async => [
+              for (final (title, sub) in [
+                ('短', subtitle),
+                (longTitle, longSubtitle),
+              ])
+                SearchResult(
+                  title: title,
+                  subtitle: sub,
+                  icon: AppIcons.key,
+                  open: (_) {},
+                ),
+            ],
+          ),
+        ],
+      );
+      await tester.tap(find.bySemanticsLabel('搜索'));
+      await tester.pumpAndSettle();
+      await type(tester, 'x');
+      RenderParagraph paragraph(Finder text) =>
+          tester.renderObject<RenderParagraph>(
+            find.descendant(of: text, matching: find.byType(RichText)),
+          );
+      // 标题短：灰字完整显示（以前限死 45%，后面空着也被截成「…」）
+      expect(paragraph(find.text(subtitle)).didExceedMaxLines, isFalse);
+      // 都长：标题被截，灰字至少留这一块的 45%
+      final title = find.descendant(
+        of: find.byType(CommandPalette),
+        matching: find.text(longTitle),
+      );
+      expect(paragraph(title).didExceedMaxLines, isTrue);
+      final row = tester.getSize(
+        find.ancestor(of: title, matching: find.byType(Expanded)).first,
+      );
+      expect(
+        tester.getSize(find.text(longSubtitle)).width,
+        greaterThanOrEqualTo(row.width * 0.45 - 1),
+      );
+    });
+
+    testWidgets('手机：打开时不选中哪一行；接了键盘按方向键才选', (tester) async {
+      await pumpApp(tester, size: const Size(390, 844));
+      await tester.tap(find.bySemanticsLabel('搜索'));
+      await tester.pumpAndSettle();
+      expect(selectedRows(tester), isEmpty);
+      // 打了字也不选
+      await type(tester, '打开');
+      expect(selectedRows(tester), isEmpty);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(selectedRows(tester), ['打开首页']);
+    });
+
+    testWidgets('手机：没选中时按回车（接了键盘）执行第一行', (tester) async {
+      final c = await pumpApp(tester, size: const Size(390, 844));
+      await tester.tap(find.bySemanticsLabel('搜索'));
+      await tester.pumpAndSettle();
+      await type(tester, '设置');
+      expect(selectedRows(tester), isEmpty);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.byType(CommandPalette), findsNothing);
+      expect(c.read(routerProvider).state.uri.path, '/settings');
     });
   });
 }

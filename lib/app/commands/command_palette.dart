@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +14,7 @@ import 'package:mosaic/core/platform/form_factor.dart';
 import 'package:mosaic/core/platform/shortcuts.dart';
 import 'package:mosaic/core/utils/search_match.dart';
 import 'package:mosaic/design/components/button.dart';
+import 'package:mosaic/design/components/key_hint.dart';
 import 'package:mosaic/design/components/pressable.dart';
 import 'package:mosaic/design/components/surface.dart';
 import 'package:mosaic/design/icons/app_icons.dart';
@@ -124,13 +127,19 @@ class _Item {
     required this.title,
     required this.icon,
     required this.run,
-    this.hint,
+    this.subtitle,
+    this.shortcut,
     this.actions = const [],
   });
 
   final String title;
   final IconData icon;
-  final String? hint;
+
+  /// 跟在标题后面的灰字（搜索结果的用户名、艺人、文件夹）
+  final String? subtitle;
+
+  /// 命令的快捷键（只在电脑上有），靠右画成小方块
+  final String? shortcut;
   final void Function(BuildContext context) run;
 
   /// 搜索结果的附加操作（P6-8）
@@ -175,6 +184,9 @@ class _Group {
 ///
 /// 上下方向键选择、回车执行、Esc 关闭；点一行也能执行。搜索结果的附加操作（P6-8）：
 /// 选中那一行右边的小按钮（手机上每行都有）、它们的快捷键；电脑上底下一行写着有哪些快捷键。
+///
+/// 电脑上一打开就选中第一行（回车直接执行）；手机上没有方向键和回车，一开始不选中，
+/// 不然第一行一直亮着、像是按住了（UI-8）。
 class CommandPalette extends ConsumerStatefulWidget {
   const CommandPalette({super.key});
 
@@ -195,7 +207,10 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
   final _log = appLogger('palette');
   final _query = TextEditingController();
   late final _searchAction = _SearchActionAction(this);
-  int _selected = 0;
+
+  /// 选中第几行；-1 是没选中（手机上）
+  int _selected = -1;
+  bool _started = false;
   Timer? _debounce;
 
   /// 上一次搜的文字：只是光标动了、选中了文字时，不用重新搜
@@ -212,6 +227,18 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    _selected = _firstSelection;
+  }
+
+  /// 打开、改了搜索词以后选中哪一行：电脑第一行，手机不选
+  int get _firstSelection =>
+      context.tokens.formFactor == FormFactor.desktop ? 0 : -1;
+
+  @override
   void dispose() {
     _debounce?.cancel();
     _query.dispose();
@@ -221,7 +248,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
   void _onQueryChanged() {
     if (_query.text == _lastText) return;
     _lastText = _query.text;
-    setState(() => _selected = 0);
+    setState(() => _selected = _firstSelection);
     _debounce?.cancel();
     final q = _query.text.trim();
     final searchable = [
@@ -282,7 +309,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
               title: c.title,
               icon: c.icon,
               // 手机上用不到键盘快捷键，不显示
-              hint: c.shortcut == null || !showShortcuts
+              shortcut: c.shortcut == null || !showShortcuts
                   ? null
                   : AppShortcuts.label(c.shortcut!),
               run: c.run,
@@ -302,7 +329,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
               _Item(
                 title: r.title,
                 icon: r.icon,
-                hint: r.subtitle,
+                subtitle: r.subtitle,
                 run: r.open,
                 actions: r.actions,
               ),
@@ -328,7 +355,9 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
     final t = context.tokens;
     final groups = _groups(context);
     final items = [for (final g in groups) ...g.items];
-    final selected = items.isEmpty ? -1 : _selected.clamp(0, items.length - 1);
+    final selected = items.isEmpty || _selected < 0
+        ? -1
+        : _selected.clamp(0, items.length - 1);
     final media = MediaQuery.of(context);
     final narrow = AppLayout.navStyleFor(media.size.width) == NavStyle.dock;
     final desktop = t.formFactor == FormFactor.desktop;
@@ -340,7 +369,9 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
 
     void move(int delta) {
       if (items.isEmpty) return;
-      setState(() => _selected = (selected + delta) % items.length);
+      // 没选中时（手机接了键盘）：往下从第一行开始，往上从最后一行
+      final from = selected < 0 ? (delta > 0 ? -1 : 0) : selected;
+      setState(() => _selected = (from + delta) % items.length);
     }
 
     final panel = GlassPanel(
@@ -357,8 +388,9 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
               const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
                   move(1),
               const SingleActivator(LogicalKeyboardKey.arrowUp): () => move(-1),
+              // 没选中（手机接了键盘）时执行第一行
               const SingleActivator(LogicalKeyboardKey.enter): () {
-                if (selected >= 0) _run(items[selected]);
+                if (items.isNotEmpty) _run(items[selected < 0 ? 0 : selected]);
               },
               const SingleActivator(LogicalKeyboardKey.escape): () =>
                   Navigator.of(context).maybePop(),
@@ -579,7 +611,12 @@ class _Row extends StatelessWidget {
         builder: (context, states) => AnimatedSurface(
           stateKey: (states.key, selected),
           radius: t.radii.md,
-          color: selected ? c.fill : const Color(0x00000000),
+          // 手机上没有「选中」，按下时要有反应
+          color: states.contains(WidgetState.pressed)
+              ? c.fillStrong
+              : selected
+              ? c.fill
+              : const Color(0x00000000),
           child: SizedBox(
             height: height,
             child: Padding(
@@ -597,26 +634,14 @@ class _Row extends StatelessWidget {
                           ),
                           const SizedBox(width: AppSpacing.md),
                           Expanded(
-                            child: Text(
-                              item.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: t.text.callout,
+                            child: _TitleAndSubtitle(
+                              title: item.title,
+                              subtitle: item.subtitle,
                             ),
                           ),
-                          if (item.hint != null) ...[
+                          if (item.shortcut != null) ...[
                             const SizedBox(width: AppSpacing.sm),
-                            Flexible(
-                              child: Text(
-                                item.hint!,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: t.text.caption.copyWith(
-                                  fontWeight: FontWeight.w400,
-                                  color: c.textSecondary,
-                                ),
-                              ),
-                            ),
+                            KeyHint(item.shortcut!),
                           ],
                         ],
                       ),
@@ -642,6 +667,189 @@ class _Row extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 标题，后面紧跟着灰字（UI-8；以前灰字从行的正中间开始，像单独的一列）。
+///
+/// 两段是分开的 [Text]（测试、读屏都按段找）。放不下时标题优先，但灰字至少留
+/// [_subtitleMinFraction] 这么宽（灰字本身更短就按它的宽）；标题短的话灰字可以用完剩下的地方。
+/// 都放不下就各自省略成「…」。两段字号不一样，按文字底线对齐。
+class _TitleAndSubtitle extends StatelessWidget {
+  const _TitleAndSubtitle({required this.title, this.subtitle});
+
+  final String title;
+  final String? subtitle;
+
+  static const double _subtitleMinFraction = 0.45;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final titleText = Text(
+      title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: t.text.callout,
+    );
+    if (subtitle == null) return titleText;
+    return _TitleThenSubtitle(
+      gap: AppSpacing.sm,
+      subtitleMinFraction: _subtitleMinFraction,
+      children: [
+        titleText,
+        Text(
+          subtitle!,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: t.text.caption.copyWith(
+            fontWeight: FontWeight.w400,
+            color: t.colors.textSecondary,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TitleThenSubtitle extends MultiChildRenderObjectWidget {
+  const _TitleThenSubtitle({
+    required this.gap,
+    required this.subtitleMinFraction,
+    required super.children,
+  });
+
+  final double gap;
+  final double subtitleMinFraction;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderTitleThenSubtitle(gap, subtitleMinFraction);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderTitleThenSubtitle renderObject,
+  ) {
+    renderObject
+      ..gap = gap
+      ..subtitleMinFraction = subtitleMinFraction;
+  }
+}
+
+class _TitleThenSubtitleParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderTitleThenSubtitle extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _TitleThenSubtitleParentData>,
+        RenderBoxContainerDefaultsMixin<
+          RenderBox,
+          _TitleThenSubtitleParentData
+        > {
+  _RenderTitleThenSubtitle(this._gap, this._subtitleMinFraction);
+
+  double _gap;
+  set gap(double v) {
+    if (v == _gap) return;
+    _gap = v;
+    markNeedsLayout();
+  }
+
+  double _subtitleMinFraction;
+  set subtitleMinFraction(double v) {
+    if (v == _subtitleMinFraction) return;
+    _subtitleMinFraction = v;
+    markNeedsLayout();
+  }
+
+  RenderBox get _title => firstChild!;
+  RenderBox get _subtitle => lastChild!;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _TitleThenSubtitleParentData) {
+      child.parentData = _TitleThenSubtitleParentData();
+    }
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => 0;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _title.getMaxIntrinsicWidth(height) +
+      _gap +
+      _subtitle.getMaxIntrinsicWidth(height);
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _heightFor(width);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _heightFor(width);
+
+  double _heightFor(double width) => math.max(
+    _title.getMaxIntrinsicHeight(double.infinity),
+    _subtitle.getMaxIntrinsicHeight(double.infinity),
+  );
+
+  /// 标题、灰字各给多宽
+  (double, double) _widths(double width) {
+    final title = _title.getMaxIntrinsicWidth(double.infinity);
+    final subtitle = _subtitle.getMaxIntrinsicWidth(double.infinity);
+    final room = math.max(0.0, width - _gap);
+    if (title + subtitle <= room) return (title, subtitle);
+    final keep = math.min(subtitle, width * _subtitleMinFraction);
+    final titleWidth = math.min(title, math.max(0.0, room - keep));
+    return (titleWidth, math.min(subtitle, room - titleWidth));
+  }
+
+  @override
+  void performLayout() {
+    final (titleWidth, subtitleWidth) = _widths(constraints.maxWidth);
+    _title.layout(BoxConstraints(maxWidth: titleWidth), parentUsesSize: true);
+    _subtitle.layout(
+      BoxConstraints(maxWidth: subtitleWidth),
+      parentUsesSize: true,
+    );
+    // 按文字底线对齐
+    final titleBase =
+        _title.getDistanceToBaseline(TextBaseline.alphabetic) ??
+        _title.size.height;
+    final subtitleBase =
+        _subtitle.getDistanceToBaseline(TextBaseline.alphabetic) ??
+        _subtitle.size.height;
+    final base = math.max(titleBase, subtitleBase);
+    final titleTop = base - titleBase;
+    final subtitleTop = base - subtitleBase;
+    (_title.parentData! as _TitleThenSubtitleParentData).offset = Offset(
+      0,
+      titleTop,
+    );
+    (_subtitle.parentData! as _TitleThenSubtitleParentData).offset = Offset(
+      _title.size.width + _gap,
+      subtitleTop,
+    );
+    size = constraints.constrain(
+      Size(
+        _title.size.width + _gap + _subtitle.size.width,
+        math.max(
+          titleTop + _title.size.height,
+          subtitleTop + _subtitle.size.height,
+        ),
+      ),
+    );
+  }
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      defaultComputeDistanceToHighestActualBaseline(baseline);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }
 
 /// 电脑上，选中的搜索结果有快捷键时，底下一行写出来：「Enter 打开 · Ctrl C 复制密码 · …」
