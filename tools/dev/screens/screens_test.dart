@@ -18,6 +18,9 @@ import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:mosaic/app/app.dart';
+import 'package:mosaic/app/commands/command_palette.dart';
+import 'package:mosaic/app/plugins/plugin_package.dart';
+import 'package:mosaic/app/plugins/plugin_store.dart';
 import 'package:mosaic/app/router.dart';
 import 'package:mosaic/core/platform/audio_access.dart';
 import 'package:mosaic/core/platform/clipboard_image.dart';
@@ -56,12 +59,15 @@ import 'package:mosaic/modules/music/ui/pages/now_playing_page.dart';
 import 'package:mosaic/modules/music/ui/pages/now_playing_route.dart';
 import 'package:mosaic/modules/music/ui/widgets/player_bar.dart';
 import 'package:mosaic/modules/music/ui/widgets/queue_view.dart';
+import 'package:mosaic/modules/settings/data/plugin_picker.dart';
 import 'package:mosaic/modules/settings/settings_module.dart';
+import 'package:mosaic/modules/settings/ui/pages/settings_page.dart';
 
 import '../../../test/helpers/app_harness.dart';
 import '../../../test/helpers/fake_media.dart';
 import '../../../test/helpers/fake_secure_clipboard.dart';
 import '../../../test/helpers/memory_key_store.dart';
+import '../../../test/helpers/plugins.dart';
 import '../../../test/modules/authenticator/ui/vault_harness.dart';
 import '../../../test/modules/music/music_test_helpers.dart';
 
@@ -97,6 +103,9 @@ Future<void> _loadFonts() async {
     await (FontLoader(AppTypography.monoFamily)..addFont(file(mono))).load();
   }
 }
+
+/// 截图里装好的脚本插件（docs/plugins/examples/ 下的例子）
+const _scriptPlugin = 'wordcount';
 
 /// 代码预览用的示例（几十行，看得出高亮、行号）
 const _sampleDart = r'''
@@ -454,6 +463,18 @@ class _Screens {
       yield* Stream.fromIterable(events);
     }
 
+    // 装好一个脚本插件（例子「字数统计」：没有首页小组件），插件管理页、详情页看得到
+    var plugins = const PluginLoad();
+    await tester.runAsync(() async {
+      final store = PluginStore(Directory('${tmp.path}/_plugins'));
+      await store.install(
+        await PluginPackage.fromDirectory(
+          Directory('docs/plugins/examples/$_scriptPlugin'),
+          pluginL10n,
+        ),
+      );
+      plugins = await store.loadAll(pluginL10n);
+    });
     final keys = MemoryKeyStore();
     final engine = FakeMediaPlayer();
     container = ProviderContainer(
@@ -466,6 +487,11 @@ class _Screens {
             AuthenticatorModule(keyStore: keys),
             const SettingsModule(),
           ],
+          plugins: plugins,
+        ),
+        // 真机上只有电脑能从文件夹导入、新建插件（测试环境里看的是 Linux，总是电脑）
+        canImportFolderProvider.overrideWithValue(
+          defaultTargetPlatform == TargetPlatform.windows,
         ),
         audioAccessProvider.overrideWithValue(_Granted()),
         pickMusicFolderProvider.overrideWithValue(
@@ -628,6 +654,51 @@ class _Screens {
     await shot('34-files-recent');
   }
 
+  /// 设置的其他几页（UI-8）：拉到底、自定义强调色、插件详情（原生、脚本）、调试日志。
+  /// 开源许可不截：测试环境里没有登记许可，是空的
+  Future<void> settingsPages() async {
+    await go('/settings');
+    final list = find.descendant(
+      of: find.byType(SettingsPage),
+      matching: find.byType(Scrollable),
+    );
+    final position = tester.state<ScrollableState>(list.first).position;
+    position.jumpTo(position.maxScrollExtent);
+    await settle(rounds: 2);
+    await shot('42-settings-bottom');
+    position.jumpTo(0);
+    await settle(rounds: 2);
+    await tester.tap(find.byIcon(AppIcons.plus).first);
+    await settle();
+    await shot('43-settings-accent');
+    await tester.tapAt(const Offset(4, 4)); // 点外面关掉
+    await settle();
+    await go('/settings/plugins/music');
+    await shot('44-plugin-native');
+    await go('/settings/plugins/$_scriptPlugin');
+    await shot('45-plugin-script');
+    await go('/settings/plugins/$_scriptPlugin/logs');
+    await shot('46-plugin-logs');
+  }
+
+  /// 命令面板里搜东西：命令和歌曲（灰字是艺人）；密码（灰字是用户名，带复制按钮）
+  Future<void> paletteSearch() async {
+    for (final (query, name) in [
+      ('g', '48-palette-search'),
+      ('git', '47-palette-vault'),
+    ]) {
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(CommandPalette),
+          matching: find.byType(EditableText),
+        ),
+        query,
+      );
+      await settle(rounds: 10);
+      await shot(name);
+    }
+  }
+
   /// 音乐的详情页、歌单、正在播放、播放队列（UI-5）
   Future<void> musicPages() async {
     final index = container.read(libraryIndexProvider).requireValue;
@@ -747,6 +818,10 @@ void main() {
           await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
           await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
           await s.shot('17-palette');
+          await s.paletteSearch();
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await s.settle();
+          await s.settingsPages();
           await tester.pumpWidget(const SizedBox());
           await s.settle();
         } finally {
