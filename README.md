@@ -1,38 +1,42 @@
 # Mosaic
 
-macOS 风格的模块化工具箱 App，支持 Windows、Android、macOS、iOS。
-轻量、精致、流畅；功能以模块形式存在，可以自由开关和定制。
+Mosaic 是一款 macOS 风格的模块化工具箱。你可以按需启用、关闭和排序工具，也可以导入脚本插件。
 
-## 文档在哪
+目前支持 **Windows 和 Android**。macOS 和 iOS 在[路线图](docs/ROADMAP.md)的 Phase 7 中规划。
 
-| 文件 | 给谁看 | 内容 |
-|---|---|---|
-| `AGENTS.md` | AI | 协作规则、会话流程、常用命令 |
-| `docs/PROGRESS.md` | 你和 AI | **现在做到哪了、下一步做什么** |
-| `docs/ROADMAP.md` | 你和 AI | 分阶段的任务清单（带编号） |
-| `docs/ARCHITECTURE.md` | AI | 架构、模块协议、目录结构 |
-| `docs/CONVENTIONS.md` | AI | 代码规范 |
-| `docs/DESIGN.md` | 你和 AI | 设计系统（颜色、字体、动效……） |
-| `docs/decisions/` | 你和 AI | 技术决定的记录：为什么这么选 |
-| `docs/modules/` | 你和 AI | 每个模块的需求说明 |
-| `docs/SETUP.md` | 你 | 开发环境怎么装（Windows / 安卓手机 / Mac） |
-| `docs/CONVENTIONS.md` 第 11 节 | 你和 AI | git 提交格式（你自己提交时也照这个写） |
+## 功能
 
-## 怎么和 AI 开新会话
+- **音乐** · 播放本地音乐，管理曲库和播放列表。
+- **文件** · 浏览目录，预览文件。
+- **密码** · 在本地加密保存密码和双重验证密钥，生成动态验证码。
+- **脚本插件** · 用 JavaScript 和声明式界面扩展工具箱，参见[插件开发指南](docs/plugins/all-in-one.md)。
 
-开头直接复制这句：
+## 在 Windows 上运行
 
-> 读一下 AGENTS.md 和 docs/PROGRESS.md，告诉我上次做到哪了，然后继续下一个任务。
+先按[环境搭建指南](docs/SETUP.md)安装 Flutter 3.50.0（含 Dart 3.14.0）和 Windows 桌面开发工具。在 PowerShell 中运行以下命令。
 
-常用说法：
+```powershell
+git clone https://github.com/tianyin231/Mosaic.git
+cd Mosaic
+git config core.hooksPath tools/git-hooks
+flutter pub get
+flutter run -d windows
+```
 
-| 你说 | AI 会做什么 |
+已有本地仓库时，从项目根目录执行最后三行即可。调试版显示为 **Mosaic Dev**，数据与正式版分开存放。
+
+## 项目标识
+
+| 用途 | 名称 |
 |---|---|
-| 「做 P1-3」 | 做路线图里指定的那个任务 |
-| 「这个任务收尾」 | 跑检查和测试、更新进度、准备提交 |
-| 「这个阶段完成了吗？」 | 对照路线图里的完成标准逐项检查 |
-| 「我有个新想法：……」 | 记进路线图的「想法池」，不打乱当前进度 |
-| 「把这个决定记下来」 | 写一份 ADR |
-| 「这里感觉不够高级 / 不够流畅」 | 对照 DESIGN.md 找问题并优化 |
+| 应用名 | Mosaic |
+| GitHub 仓库 | [tianyin231/Mosaic](https://github.com/tianyin231/Mosaic) |
+| 主分支 | `main` |
+| Dart 包名 | `mosaic` |
+| Android 正式版应用 ID | `com.mosaic.mosaic` |
 
-> 一个会话只做一两个任务，做完就收尾、提交。这样上下文不会太长，AI 也不容易「忘事」。
+## 开发与协作
+
+- [开发进度](docs/PROGRESS.md) · [路线图](docs/ROADMAP.md) · [打包与安装](docs/RELEASE.md)
+- [架构](docs/ARCHITECTURE.md) · [设计系统](docs/DESIGN.md) · [技术决策](docs/decisions/)
+- [代码与提交规范](docs/CONVENTIONS.md) · [AI 协作说明](AGENTS.md)

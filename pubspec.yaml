@@ -1,8 +1,7 @@
 name: mosaic
-description: "macOS 风格的模块化工具箱"
-# The following line prevents the package from being accidentally published to
-# pub.dev using `flutter pub publish`. This is preferred for private packages.
-publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+description: "Mosaic 是一款支持原生模块和脚本插件的跨平台工具箱。"
+repository: https://github.com/tianyin231/Mosaic
+publish_to: 'none'
 
 # The following defines the version and build number for your application.
 # A version number is three numbers separated by dots, like 1.2.43

@@ -43,6 +43,7 @@
 - **编正式版要加 `--no-tree-shake-icons`**（`flutter build windows --release`、`flutter build apk --release`）：rfw 在运行时生成图标，不加会报「Avoid non-constant invocations of IconData」编译失败（ADR-0014）。`tools/release/`、`tools/perf/` 的脚本已经加了；debug、profile 不受影响
 - **rfw 按 import 的先后找组件**：两个库里有同名的组件时，先 import 的那个赢。我们的组件和 rfw 自带的重名（比如 `Icon`）时，要从自带的库里去掉（`docs/plugins/ui.md`）
 - **脚本插件的 JS 引擎是 jsf，版本写死 1.2.1**（ADR-0015）：不要换回 flutter_js（它的 Windows DLL 没有打断接口，插件写个死循环整个 App 就卡死）。只有 `jsf_engine.dart` 能 import 它
+- **Windows 上直接跑测试可能跳过插件用例**。如果看到 `Failed to load dynamic library 'jsf.dll'`，按 [SETUP 第五节](SETUP.md) 把 jsf 包的 `windows` 目录临时加入当前终端的 PATH，再跑测试。无需复制 DLL 到仓库。
 - **archive 包不要用 `ZipDecoder` 读来路不明的 zip**：它解析时就把「符号链接」条目整个解压，几百 KB 的压缩包能吃掉几百 MB 内存。只读目录、自己挑文件（`plugin_zip.dart`，ADR-0016）
 - **排队的 Future**（`_queue = result.then(..., onError: ...)`）：后面那个 `onError` 算「接住了」，前面的错误就不会再报出来，一定要在里面记日志（P4-2 的安装器因此一开始装插件悄悄失败）
 - **flutter_local_notifications 23**（ADR-0019）：`initialize`、`show`、`zonedSchedule`、`cancel` 的参数**全是命名参数**（`show(id: …, title: …)`，不是旧版的位置参数）；`zonedSchedule` 必须传 `androidScheduleMode`。安卓要开 core library desugaring（`build.gradle.kts`，别删）；通知栏小图标 `ic_stat_mosaic` 靠 `res/raw/keep.xml` 才不会被正式版删掉。`LocalSystemNotifications` 里 Windows 的 AUMID、GUID **不能改**。Windows 编译要 VS 的 **C++ ATL 组件**（它 `#include <atlbase.h>`），「使用 C++ 的桌面开发」默认不带，没装报 C1083；**要装「最新 MSVC」、不带版本号的那个**（ID `Microsoft.VisualStudio.Component.VC.ATL`），带 v143 / 14.44 的是给旧编译器的，装了没用（docs/SETUP.md 第 3 步）

@@ -24,6 +24,7 @@
 - [x] **P0-7** 架构守卫测试 `test/architecture_test.dart`：检查模块之间没有互相 import，core/design 没有反向依赖
 - [x] **P0-8** 空壳 App 在 Windows 和安卓手机上都能跑起来
 - [x] **P0-9** git 首次提交，打 tag `phase-0`
+- [x] **P0-10** 统一 Mosaic 项目标识、仓库地址和克隆说明，配置本地 `origin`（2026-12-14 补充）
 
 **阶段完成标准：** 双击就能在 Windows 上运行空壳，安卓手机上也能装上运行；AI 环境能跑检查和测试。
 

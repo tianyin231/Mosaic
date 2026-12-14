@@ -134,10 +134,13 @@ flutter doctor
 
 ## 四、在 Windows 上第一次运行项目（P0-8）
 
+新电脑先在存放项目的父目录执行 `git clone https://github.com/tianyin231/Mosaic.git`，默认目录名为 `Mosaic`。已有仓库可直接进入项目根目录，后续文档中的 `E:\codexwork\new` 均为原工作区示例路径。
+
 ```powershell
-cd E:\codexwork\new
+cd Mosaic                    # 已在项目根目录时跳过
+git config core.hooksPath tools/git-hooks
 flutter pub get
-flutter run -d windows        # 会弹出一个显示「Mosaic」的窗口；在终端按 q 退出
+flutter run -d windows        # 调试版窗口显示「Mosaic Dev」，在终端按 q 退出
 flutter devices               # 找到安卓手机的设备 id
 flutter run -d <设备id>       # 第一次构建安卓版要下载 Gradle，会比较慢
 ```
@@ -156,11 +159,27 @@ flutter run -d <设备id>       # 第一次构建安卓版要下载 Gradle，会
 
 为什么一定要 NDK：Flutter 官方的 `path_provider_android` 和 `shared_preferences_android` 都依赖 `jni` 包，它在安卓上要编译一小段 C++ 代码。
 
-## 五、新克隆仓库之后要做的
+## 五、检查仓库配置
+
+在项目根目录确认 `origin` 指向 `https://github.com/tianyin231/Mosaic.git`，主分支为 `main`，提交钩子目录为 `tools/git-hooks`。
 
 ```bash
-git config core.hooksPath tools/git-hooks   # 启用提交信息格式检查
-flutter pub get
+git remote -v
+git branch --show-current
+git config --get core.hooksPath
+```
+
+### 在 Windows 上运行测试
+
+在项目根目录执行过 `flutter pub get` 后，用 PowerShell 从实际解析的依赖中找到 JS 引擎。下面的路径设置只影响当前终端和它启动的进程。
+
+```powershell
+$jsf = (Get-Content .dart_tool/package_config.json -Raw | ConvertFrom-Json).packages | Where-Object name -eq jsf
+$jsfDir = Join-Path ([uri]$jsf.rootUri).LocalPath 'windows'
+if (!(Test-Path "$jsfDir\jsf.dll")) { throw '找不到 jsf.dll，请检查依赖缓存' }
+$env:Path = "$jsfDir;$env:Path"
+flutter analyze --no-pub
+flutter test --no-pub
 ```
 
 ## 六、打包和安装正式版（P2-13）
